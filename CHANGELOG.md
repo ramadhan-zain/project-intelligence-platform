@@ -19,6 +19,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   users see their own memberships across organizations (OQ-041) [T-021].
 - `make db-schema` renders `docs/db-schema.md` from the latest migration snapshot; `pnpm db:generate` creates
   migrations [T-021].
+- **Task schema:** tasks with source reference and provenance, task versions, comments, dependencies and
+  milestones, with RLS; `createTask` / `updateTask` write a version row in the same transaction; tasks are unique
+  per project, source and external id (OQ-043) [T-022].
 
 ### Deployment
 
@@ -27,5 +30,6 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `make dev-env` adds the new keys to an existing `infra/.env` [T-020].
 - Migrations are forward-only: roll back by restoring the pre-deploy backup (D-007) [T-020].
 - New migration `0001_tenancy`: run `make db-migrate` before starting the apps [T-021].
+- New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main

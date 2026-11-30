@@ -43,7 +43,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-020](done/T-020-db-foundation-tenant-context-rls.md) db foundation tenant context rls | R1 | M | done 2026-11-21 — D-007 | NFR-2, NFR-6 |
 | [T-021](done/T-021-schema-tenancy-projects-repositories.md) schema tenancy projects repositories | R1 | M | done 2026-11-24 | FR-10.1, FR-2.10 |
-| [T-022](backlog/T-022-schema-tasks-milestones-history.md) schema tasks milestones history | R1 | M | ready | FR-2.2, FR-2.11, FR-2.14, FR-5.5 |
+| [T-022](done/T-022-schema-tasks-milestones-history.md) schema tasks milestones history | R1 | M | done 2026-11-30 | FR-2.2, FR-2.11, FR-2.14, FR-5.5 |
 | [T-023](backlog/T-023-schema-documents-decisions.md) schema documents decisions | R1 | M | ready | FR-2.4, FR-2.5, FR-11.4 |
 | [T-024](backlog/T-024-schema-events-sync-audit.md) schema events sync audit | R1 | M | ready | FR-2.6, FR-9.7, FR-9.9, FR-10.5 |
 | [T-025](backlog/T-025-schema-git-activity.md) schema git activity | R2 | M | ready | FR-2.7, FR-2.12, FR-2.13, FR-4.8 |

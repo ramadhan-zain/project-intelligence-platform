@@ -20,3 +20,4 @@ Platform-native tasks can be created and updated (assignment, status, priority, 
 
 - 2026-11-20: created by bootstrap.
 - 2026-11-20: `start_date` added for the Gantt view (D-006, OQ-035).
+- 2026-11-30: write tasks only through `createTask` / `updateTask` (`packages/db/src/tasks.ts`, T-022); a direct update writes no version row.
