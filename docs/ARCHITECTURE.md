@@ -84,7 +84,8 @@ a tenant context and run in a transaction that sets `app.org_id` / `app.user_id`
 * **PostgreSQL** — every canonical entity, raw events, sync results, dead letters, audit log, document
   versions, cached context and summaries with their input versions, sessions and tokens. History is kept
   by append-only `*_versions` tables written in the same transaction as the update (FR-5.5, FR-11.4,
-  BR-005). Unique key `(source, external_event_id)` on `project_events` gives deduplication (FR-9.6).
+  BR-005). Unique key `(integration_id, source_name,
+  external_event_id)` on `project_events` gives deduplication (FR-9.6).
 * **Redis** — BullMQ queues only (NFR-2). Losing Redis loses queued jobs, not data: raw events are
   already stored, and a recovery job re-enqueues events with no sync result (FR-3.20).
 

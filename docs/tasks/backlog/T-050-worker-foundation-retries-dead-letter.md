@@ -1,6 +1,6 @@
 # T-050 — Worker foundation retries dead letter
 
-**Phase:** 6 — Workers / background · **Release:** R1 · **Status:** blocked (by T-024) · **Size:** M
+**Phase:** 6 — Workers / background · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-9.11, FR-9.12, NFR-10 · **Depends on:** T-024 · **Gated by:** —
 **Files:** `apps/worker/src/runtime/`
 

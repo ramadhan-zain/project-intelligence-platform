@@ -18,3 +18,4 @@
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-11-30: store events with `recordEvents` (`packages/db/src/events.ts`, T-024), passing the received body as `rawText`. jsonb refuses `\u0000` in strings: answer 400, not 500. Set `enqueued_at` once enqueued; check that the event's repository is the integration's own (the foreign keys only keep both in one project).

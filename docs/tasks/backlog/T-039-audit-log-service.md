@@ -1,6 +1,6 @@
 # T-039 — Audit log service
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-024) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** S
 **Satisfies:** FR-10.5, AC-30 · **Depends on:** T-024 · **Gated by:** —
 **Files:** `apps/api/src/services/audit.ts`
 

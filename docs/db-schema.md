@@ -2,8 +2,67 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
+
+## audit_log
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  | → organizations.id |
+| project_id | uuid | yes |  |  |
+| actor_type | text | no |  |  |
+| actor_id | uuid | yes | `app.current_user_id()` |  |
+| action | text | no |  |  |
+| target_type | text | no |  |  |
+| target_id | text | no |  |  |
+| before | jsonb | yes |  |  |
+| after | jsonb | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `audit_log_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `audit_log_actor_type_check`: `actor_type in ('user', 'agent', 'system')`
+- check `audit_log_actor_check`: `actor_type = 'system' or actor_id is not null`
+- index `audit_log_organization_idx` (organization_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## dead_letter_events
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  | → organizations.id |
+| project_id | uuid | yes |  |  |
+| event_id | uuid | yes |  |  |
+| queue | text | no |  |  |
+| job_name | text | no |  |  |
+| job_data | jsonb | no |  |  |
+| error | text | no |  |  |
+| attempts | integer | no |  |  |
+| replayed_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `dead_letter_events_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `dead_letter_events_event_fk` (event_id, project_id, organization_id) → project_events (id, project_id, organization_id)
+- check `dead_letter_events_event_project_check`: `event_id is null or project_id is not null`
+- check `dead_letter_events_attempts_check`: `attempts >= 1`
+- index `dead_letter_events_organization_idx` (organization_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## milestones
 
@@ -79,6 +138,51 @@ Policies:
 
 - `tenant_isolation` (all): using `id = app.current_org_id()`; check `id = app.current_org_id()`
 - `member_read` (select): using `exists (select 1 from organization_members m where m.organization_id = organizations.id and m.user_id = app.current_user_id())`
+
+## project_events
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | yes |  |  |
+| integration_id | uuid | yes |  |  |
+| event_type | text | no |  |  |
+| schema_version | integer | no |  |  |
+| source_type | text | no |  |  |
+| source_name | text | no |  |  |
+| adapter_version | text | yes |  |  |
+| entity_type | text | no |  |  |
+| entity_external_id | text | no |  |  |
+| external_event_id | text | no |  |  |
+| occurred_at | timestamp with time zone | no |  |  |
+| sequence | bigint | yes |  |  |
+| payload | jsonb | yes |  |  |
+| payload_sha256 | text | no |  |  |
+| enqueued_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `project_events_id_project_organization_key` (id, project_id, organization_id)
+- unique `project_events_source_event_key` (integration_id, source_name, external_event_id)
+- foreign key `project_events_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `project_events_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- foreign key `project_events_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- check `project_events_source_type_check`: `source_type in ('repository_adapter', 'git_provider', 'agent', 'cli', 'manual', 'external_service', 'platform')`
+- check `project_events_integration_check`: `integration_id is not null or source_type in ('manual', 'platform')`
+- check `project_events_schema_version_check`: `schema_version >= 1`
+- check `project_events_external_event_id_check`: `char_length(external_event_id) between 1 and 200`
+- check `project_events_payload_check`: `jsonb_typeof(payload) = 'object'`
+- check `project_events_payload_sha256_check`: `payload_sha256 ~ '^[0-9a-f]{64}$'`
+- index `project_events_project_occurred_idx` (project_id, occurred_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## project_members
 
@@ -190,6 +294,32 @@ Constraints:
 - foreign key `repository_integrations_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
 - check `repository_integrations_sync_mode_check`: `sync_mode in ('push', 'pull', 'hybrid')`
 - check `repository_integrations_status_check`: `status in ('pending', 'active', 'paused', 'error')`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## sync_results
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| event_id | uuid | no |  |  |
+| result | text | no |  |  |
+| reason | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `sync_results_event_key` (event_id)
+- foreign key `sync_results_event_fk` (event_id, project_id, organization_id) → project_events (id, project_id, organization_id)
+- check `sync_results_result_check`: `result in ('applied', 'skipped', 'conflict', 'failed')`
+- check `sync_results_reason_check`: `result = 'applied' or reason is not null`
 
 Policies:
 
