@@ -22,6 +22,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Task schema:** tasks with source reference and provenance, task versions, comments, dependencies and
   milestones, with RLS; `createTask` / `updateTask` write a version row in the same transaction; tasks are unique
   per project, source and external id (OQ-043) [T-022].
+- **Event and audit schema:** project events deduplicated per integration, source and external event id
+  (`recordEvents`), sync results, dead-letter events and an audit log the app role can only append to, all with
+  RLS (OQ-044) [T-024].
 
 ### Deployment
 

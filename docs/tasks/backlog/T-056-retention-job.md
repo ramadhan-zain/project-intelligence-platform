@@ -17,3 +17,4 @@ A daily job applies the retention periods of OQ-023: drops raw payloads after th
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-11-30: `audit_log` is append-only for `pip_app` (T-024): pruning needs an owner-run job or a narrow `SECURITY DEFINER` function. Dropping a raw payload is `project_events.payload = null`; the app role may do that.

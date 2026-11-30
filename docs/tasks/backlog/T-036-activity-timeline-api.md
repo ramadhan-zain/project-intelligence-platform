@@ -1,6 +1,6 @@
 # T-036 — Activity timeline api
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-024) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** S
 **Satisfies:** FR-1.8 · **Depends on:** T-024 · **Gated by:** —
 **Files:** `apps/api/src/routes/activity.ts`
 
