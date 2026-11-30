@@ -19,3 +19,4 @@ The adapter contract is code: `.project-sync.yaml` v1 schema, canonical task and
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-11-30: T-022 put `TASK_PRIORITIES` and `TASK_TYPES` in `packages/db/src/schema/tasks.ts`; move them to contracts here and import them in the schema.

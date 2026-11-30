@@ -2,8 +2,36 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
+
+## milestones
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| name | text | no |  |  |
+| description | text | yes |  |  |
+| target_date | date | yes |  |  |
+| status | text | no | `'planned'` |  |
+| position | integer | no | `0` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `milestones_id_project_organization_key` (id, project_id, organization_id)
+- foreign key `milestones_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `milestones_status_check`: `status in ('planned', 'active', 'completed', 'cancelled')`
+- index `milestones_project_idx` (project_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## organization_members
 
@@ -157,10 +185,138 @@ RLS: enabled
 
 Constraints:
 
+- unique `repository_integrations_id_project_organization_key` (id, project_id, organization_id)
 - unique `repository_integrations_repository_adapter_key` (repository_id, adapter_type)
 - foreign key `repository_integrations_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
 - check `repository_integrations_sync_mode_check`: `sync_mode in ('push', 'pull', 'hybrid')`
 - check `repository_integrations_status_check`: `status in ('pending', 'active', 'paused', 'error')`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_comments
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| author_id | uuid | no |  | → users.id |
+| body | text | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `task_comments_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- index `task_comments_task_idx` (task_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_dependencies
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| blocking_task_id | uuid | no |  |  |
+| blocked_task_id | uuid | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `task_dependencies_pair_key` (blocking_task_id, blocked_task_id)
+- foreign key `task_dependencies_blocking_fk` (blocking_task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- foreign key `task_dependencies_blocked_fk` (blocked_task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `task_dependencies_self_check`: `blocking_task_id <> blocked_task_id`
+- index `task_dependencies_blocked_idx` (blocked_task_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_versions
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| version | integer | no |  |  |
+| status | text | no |  |  |
+| changed_fields | text[] | no |  |  |
+| snapshot | jsonb | no |  |  |
+| changed_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `task_versions_task_version_key` (task_id, version)
+- foreign key `task_versions_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## tasks
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| integration_id | uuid | yes |  |  |
+| source | text | no |  |  |
+| external_id | text | yes |  |  |
+| title | text | no |  |  |
+| description | text | yes |  |  |
+| type | text | no | `'task'` |  |
+| status | text | no | `'backlog'` |  |
+| original_status | text | yes |  |  |
+| priority | text | yes |  |  |
+| labels | text[] | no | `'{}'::text[]` |  |
+| assignee_id | uuid | yes |  |  |
+| milestone_id | uuid | yes |  |  |
+| start_date | date | yes |  |  |
+| due_date | date | yes |  |  |
+| source_type | text | no | `'platform'` |  |
+| source_path | text | yes |  |  |
+| source_reference | text | yes |  |  |
+| source_url | text | yes |  |  |
+| source_version | text | yes |  |  |
+| source_updated_at | timestamp with time zone | yes |  |  |
+| version | integer | no | `1` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `tasks_id_project_organization_key` (id, project_id, organization_id)
+- unique `tasks_project_source_external_key` (project_id, source, external_id)
+- foreign key `tasks_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `tasks_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- foreign key `tasks_milestone_fk` (milestone_id, project_id, organization_id) → milestones (id, project_id, organization_id)
+- foreign key `tasks_assignee_fk` (organization_id, assignee_id) → organization_members (organization_id, user_id)
+- check `tasks_type_check`: `type in ('task', 'bug')`
+- check `tasks_status_check`: `status in ('backlog', 'todo', 'in_progress', 'in_review', 'blocked', 'done', 'cancelled')`
+- check `tasks_priority_check`: `priority in ('low', 'medium', 'high', 'urgent')`
+- check `tasks_source_type_check`: `(integration_id is null) = (source_type = 'platform')`
+- check `tasks_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
+- check `tasks_dates_check`: `integration_id is not null or start_date is null or due_date is null or due_date >= start_date`
 
 Policies:
 

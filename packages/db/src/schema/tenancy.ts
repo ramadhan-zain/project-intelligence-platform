@@ -1,7 +1,7 @@
 // Tenancy, projects and repositories (T-021, FR-1.1–FR-1.7, FR-2.10, FR-10.1).
 // Allowed values: OQ-007 (roles), OQ-042 (statuses). RLS: OQ-004, OQ-041.
 import { INTEGRATION_MODES } from "@pip/contracts";
-import { type SQL, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -16,6 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 
 export const ORGANIZATION_ROLES = ["owner", "admin", "member"] as const;
 export const MEMBERSHIP_STATUSES = ["invited", "active", "suspended"] as const;
@@ -24,27 +25,6 @@ export const PROJECT_STATUSES = ["planned", "active", "on_hold", "completed", "a
 export const PROJECT_VISIBILITIES = ["organization", "members"] as const;
 export const REPOSITORY_PROVIDERS = ["github"] as const;
 export const INTEGRATION_STATUSES = ["pending", "active", "paused", "error"] as const;
-
-/** `<column> in ('a', 'b')` for a check constraint. */
-function oneOf(column: string, values: readonly string[]): SQL {
-  return sql.raw(`${column} in (${values.map((v) => `'${v}'`).join(", ")})`);
-}
-
-const timestamps = {
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-};
-
-/** Standard tenant policy (migrations/0000_tenant_context.sql): the row belongs to the current organization. */
-const tenantIsolation = (column = "organization_id") =>
-  pgPolicy("tenant_isolation", {
-    for: "all",
-    using: sql.raw(`${column} = app.current_org_id()`),
-    withCheck: sql.raw(`${column} = app.current_org_id()`),
-  });
 
 /** Global: a person can belong to several organizations. No RLS (OQ-041); shape follows Better Auth (OQ-002). */
 export const users = pgTable(
@@ -214,6 +194,7 @@ export const repositoryIntegrations = pgTable(
       columns: [t.repositoryId, t.projectId, t.organizationId],
       foreignColumns: [repositories.id, repositories.projectId, repositories.organizationId],
     }),
+    unique("repository_integrations_id_project_organization_key").on(t.id, t.projectId, t.organizationId),
     unique("repository_integrations_repository_adapter_key").on(t.repositoryId, t.adapterType),
     check("repository_integrations_sync_mode_check", oneOf("sync_mode", INTEGRATION_MODES)),
     check("repository_integrations_status_check", oneOf("status", INTEGRATION_STATUSES)),
