@@ -17,3 +17,4 @@ Connecting a repository runs an initial pull sync at the default branch head: di
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-09: from T-023: synchronized documents are written through `createDocument` / `updateDocument` with `origin = repository`, integration, `source_path`, `external_id`, `source_reference` and `source_commit`; upsert key `(project_id, source, external_id)` (OQ-045).
