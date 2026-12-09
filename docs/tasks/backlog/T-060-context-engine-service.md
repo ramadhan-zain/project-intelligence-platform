@@ -1,6 +1,6 @@
 # T-060 — Context engine service
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-022, T-023, T-025) · **Size:** L
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-025) · **Size:** L
 **Satisfies:** FR-7.1, FR-7.2, FR-7.3, FR-7.4, NFR-5 · **Depends on:** T-022, T-023, T-025 · **Gated by:** —
 **Files:** `apps/api/src/services/context/`
 

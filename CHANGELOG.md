@@ -25,6 +25,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Event and audit schema:** project events deduplicated per integration, source and external event id
   (`recordEvents`), sync results, dead-letter events and an audit log the app role can only append to, all with
   RLS (OQ-044) [T-024].
+- **Document and decision schema:** project documents with origin, visibility and source reference, an
+  append-only version history written by `createDocument` / `updateDocument`, technical decisions with source
+  reference and author, and document links, all with RLS (OQ-045) [T-023].
 
 ### Deployment
 
@@ -34,5 +37,6 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - Migrations are forward-only: roll back by restoring the pre-deploy backup (D-007) [T-020].
 - New migration `0001_tenancy`: run `make db-migrate` before starting the apps [T-021].
 - New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
+- New migration `0004_documents`: run `make db-migrate` before starting the apps [T-023].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main
