@@ -182,7 +182,7 @@ export const repositoryIntegrations = pgTable(
     repositoryId: uuid("repository_id").notNull(),
     adapterType: text("adapter_type").notNull(),
     adapterVersion: text("adapter_version").notNull(),
-    // Non-secret settings only; credentials are stored encrypted (T-027).
+    // Non-secret settings only; credentials go to `integration_secrets`, encrypted (T-027).
     configuration: jsonb("configuration").notNull().default({}),
     syncMode: text("sync_mode").notNull().default("hybrid"),
     status: text("status").notNull().default("pending"),

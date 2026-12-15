@@ -28,6 +28,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Document and decision schema:** project documents with origin, visibility and source reference, an
   append-only version history written by `createDocument` / `updateDocument`, technical decisions with source
   reference and author, and document links, all with RLS (OQ-045) [T-023].
+- **Secrets and tokens:** integration secrets encrypted with AES-256-GCM under a key id, bound to their row;
+  integration and API tokens shown once and stored only as SHA-256 hashes, resolved before a tenant context by
+  two lookup functions that skip revoked, expired and suspended-member tokens; secrets and tokens log as
+  `[redacted]` (OQ-046) [T-027].
+- `make db-rotate-secrets` re-encrypts every integration secret under the current `SECRETS_ENCRYPTION_KEY`;
+  older keys stay readable from `SECRETS_ENCRYPTION_PREVIOUS_KEYS` [T-027].
 
 ### Deployment
 

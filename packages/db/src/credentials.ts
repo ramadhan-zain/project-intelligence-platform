@@ -1,0 +1,223 @@
+// Integration secrets, integration tokens and API tokens (T-027, NFR-7, NFR-8, AC-29). Formats: OQ-021, OQ-046.
+// Plaintext only ever leaves as a `Secret`, which logs as `[redacted]`.
+import { and, eq, getTableColumns, isNull, ne, sql } from "drizzle-orm";
+import {
+  decryptSecret,
+  encryptSecret,
+  generateToken,
+  type Keyring,
+  reencryptSecret,
+  type Secret,
+  type TokenKind,
+  tokenHashFor,
+} from "./crypto.js";
+import {
+  type API_TOKEN_SCOPES,
+  apiTokens,
+  integrationSecrets,
+  integrationTokens,
+} from "./schema/credentials.js";
+import type { TenantTransaction } from "./tenant.js";
+import type { Database } from "./types.js";
+
+// --- Integration secrets ---
+
+export interface IntegrationSecretRef {
+  organizationId: string;
+  projectId: string;
+  integrationId: string;
+  /** e.g. `webhook_secret`, `access_token`. */
+  name: string;
+}
+
+/** Associated data: a ciphertext only decrypts on the row it was written for (NFR-7). */
+const secretContext = (integrationId: string, name: string) => `integration_secret:${integrationId}:${name}`;
+
+/** Encrypts `value` with the current key and stores it, replacing an earlier value of the same name. */
+export async function storeIntegrationSecret(
+  tx: TenantTransaction,
+  keyring: Keyring,
+  ref: IntegrationSecretRef,
+  value: string | Secret,
+): Promise<void> {
+  const plaintext = typeof value === "string" ? value : value.reveal();
+  const { keyId, ciphertext } = encryptSecret(keyring, plaintext, secretContext(ref.integrationId, ref.name));
+  await tx
+    .insert(integrationSecrets)
+    .values({ ...ref, keyId, ciphertext })
+    .onConflictDoUpdate({
+      target: [integrationSecrets.integrationId, integrationSecrets.name],
+      set: { keyId, ciphertext, updatedAt: new Date() },
+    });
+}
+
+/** The decrypted secret, or null if the integration has none of that name. */
+export async function readIntegrationSecret(
+  tx: TenantTransaction,
+  keyring: Keyring,
+  integrationId: string,
+  name: string,
+): Promise<Secret | null> {
+  const [row] = await tx
+    .select({ keyId: integrationSecrets.keyId, ciphertext: integrationSecrets.ciphertext })
+    .from(integrationSecrets)
+    .where(and(eq(integrationSecrets.integrationId, integrationId), eq(integrationSecrets.name, name)));
+  return row ? decryptSecret(keyring, row, secretContext(integrationId, name)) : null;
+}
+
+/**
+ * Re-encrypts every secret not on the current key and returns how many changed. Run as the owner role
+ * (`pnpm db:rotate-secrets`): it crosses organizations. A row changed meanwhile is left for the next run.
+ */
+export async function rotateIntegrationSecrets(
+  db: Database,
+  keyring: Keyring,
+  batchSize = 100,
+): Promise<number> {
+  let rotated = 0;
+  for (;;) {
+    const rows = await db
+      .select()
+      .from(integrationSecrets)
+      .where(ne(integrationSecrets.keyId, keyring.currentKeyId))
+      .orderBy(integrationSecrets.id)
+      .limit(batchSize);
+    if (rows.length === 0) return rotated;
+    for (const row of rows) {
+      const next = reencryptSecret(keyring, row, secretContext(row.integrationId, row.name));
+      const updated = await db
+        .update(integrationSecrets)
+        .set({ keyId: next.keyId, ciphertext: next.ciphertext, updatedAt: new Date() })
+        .where(and(eq(integrationSecrets.id, row.id), eq(integrationSecrets.keyId, row.keyId)))
+        .returning({ id: integrationSecrets.id });
+      rotated += updated.length;
+    }
+  }
+}
+
+// --- Tokens ---
+
+const { tokenHash: _ih, ...integrationTokenColumns } = getTableColumns(integrationTokens);
+const { tokenHash: _ah, ...apiTokenColumns } = getTableColumns(apiTokens);
+
+/** A stored token without its hash. */
+export type IntegrationToken = Omit<typeof integrationTokens.$inferSelect, "tokenHash">;
+export type ApiToken = Omit<typeof apiTokens.$inferSelect, "tokenHash">;
+export type ApiTokenScope = (typeof API_TOKEN_SCOPES)[number];
+
+export interface IssuedToken<T> {
+  /** Shown to its owner once; only its hash is stored. */
+  token: Secret;
+  record: T;
+}
+
+export async function createIntegrationToken(
+  tx: TenantTransaction,
+  ref: Omit<IntegrationSecretRef, "name">,
+): Promise<IssuedToken<IntegrationToken>> {
+  const { token, hash, hint } = generateToken("integration");
+  const [record] = await tx
+    .insert(integrationTokens)
+    .values({ ...ref, tokenHash: hash, hint })
+    .returning(integrationTokenColumns);
+  if (!record) throw new Error("integration token not stored");
+  return { token, record };
+}
+
+export interface NewApiToken {
+  organizationId: string;
+  userId: string;
+  name: string;
+  scopes: ApiTokenScope[];
+  expiresAt?: Date | null;
+}
+
+export async function createApiToken(
+  tx: TenantTransaction,
+  values: NewApiToken,
+): Promise<IssuedToken<ApiToken>> {
+  const { token, hash, hint } = generateToken("api");
+  const [record] = await tx
+    .insert(apiTokens)
+    .values({ ...values, tokenHash: hash, hint })
+    .returning(apiTokenColumns);
+  if (!record) throw new Error("API token not stored");
+  return { token, record };
+}
+
+/** True if the token was live and is now revoked; refused from the next lookup on (NFR-17). */
+export async function revokeIntegrationToken(tx: TenantTransaction, id: string): Promise<boolean> {
+  const rows = await tx
+    .update(integrationTokens)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(integrationTokens.id, id), isNull(integrationTokens.revokedAt)))
+    .returning({ id: integrationTokens.id });
+  return rows.length > 0;
+}
+
+export async function revokeApiToken(tx: TenantTransaction, id: string): Promise<boolean> {
+  const rows = await tx
+    .update(apiTokens)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(apiTokens.id, id), isNull(apiTokens.revokedAt)))
+    .returning({ id: apiTokens.id });
+  return rows.length > 0;
+}
+
+export interface IntegrationTokenGrant {
+  tokenId: string;
+  organizationId: string;
+  projectId: string;
+  integrationId: string;
+}
+
+export interface ApiTokenGrant {
+  tokenId: string;
+  organizationId: string;
+  userId: string;
+  scopes: ApiTokenScope[];
+}
+
+async function resolve<T>(db: Database, kind: TokenKind, presented: string, fn: string): Promise<T | null> {
+  const hash = tokenHashFor(kind, presented);
+  if (!hash) return null;
+  const rows = await db.execute(sql`select * from ${sql.raw(fn)}(${hash})`);
+  return (rows[0] as T | undefined) ?? null;
+}
+
+/**
+ * The integration a presented token belongs to, or null if it is malformed, unknown or revoked. Runs outside
+ * a tenant context: this is how the caller learns which organization to open one for.
+ */
+export async function resolveIntegrationToken(
+  db: Database,
+  presented: string,
+): Promise<IntegrationTokenGrant | null> {
+  const row = await resolve<Record<string, string>>(
+    db,
+    "integration",
+    presented,
+    "app.resolve_integration_token",
+  );
+  return row
+    ? {
+        tokenId: row.token_id as string,
+        organizationId: row.organization_id as string,
+        projectId: row.project_id as string,
+        integrationId: row.integration_id as string,
+      }
+    : null;
+}
+
+/** The user and organization of a live API token whose user is still an active member, or null. */
+export async function resolveApiToken(db: Database, presented: string): Promise<ApiTokenGrant | null> {
+  const row = await resolve<Record<string, unknown>>(db, "api", presented, "app.resolve_api_token");
+  return row
+    ? {
+        tokenId: row.token_id as string,
+        organizationId: row.organization_id as string,
+        userId: row.user_id as string,
+        scopes: row.scopes as ApiTokenScope[],
+      }
+    : null;
+}

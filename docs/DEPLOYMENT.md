@@ -106,7 +106,7 @@ On failure: `RELEASE.md` §4 Rollback.
 |---|---|
 | `POSTGRES_PASSWORD` | `docker compose exec postgres psql -U pip -c "ALTER USER pip PASSWORD '<new>'"`, update `.env`, `up -d` |
 | `SESSION_SECRET` | change in `.env`, `up -d api` — all users are signed out |
-| `SECRETS_ENCRYPTION_KEY` | add the new key as current and keep the old as previous; run the re-encryption command (T-027); then remove the old key |
+| `SECRETS_ENCRYPTION_KEY` | move the old key to `SECRETS_ENCRYPTION_PREVIOUS_KEYS`, set a new `SECRETS_ENCRYPTION_KEY` (`openssl rand -hex 32`), restart `api worker`; run `make db-rotate-secrets` until it reports `0 left`; then remove the old key and restart again (OQ-046) |
 | `GITHUB_WEBHOOK_SECRET` | set new value in the App settings and `.env` at the same time, `up -d api`; redeliver failed deliveries |
 | GitHub App private key | generate a new key in the App settings, update `.env`, `up -d api worker`, delete the old key in GitHub |
 | API / integration tokens | users and admins revoke and recreate them in the dashboard |
