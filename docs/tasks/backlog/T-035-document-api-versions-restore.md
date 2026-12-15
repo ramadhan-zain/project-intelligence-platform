@@ -1,6 +1,6 @@
 # T-035 — Document api versions restore
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-023) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-11.1, FR-11.2, FR-11.4, FR-11.5 · **Depends on:** T-023 · **Gated by:** —
 **Files:** `apps/api/src/routes/documents.ts`
 
@@ -18,3 +18,4 @@ Native Markdown documents can be created and edited; every document (native or s
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-09: from T-023: write through `createDocument` / `updateDocument` (`@pip/db`); a direct `tx.update(documents)` writes no version row. `document_versions` is append-only for the app role, so restore = `updateDocument` with the old title and content. "Repository-sourced" = `origin = repository`. `private` visibility (creator only) and `document_links` target checks are this task's job (OQ-045).

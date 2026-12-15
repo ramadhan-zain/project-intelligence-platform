@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## audit_log
@@ -59,6 +59,113 @@ Constraints:
 - check `dead_letter_events_event_project_check`: `event_id is null or project_id is not null`
 - check `dead_letter_events_attempts_check`: `attempts >= 1`
 - index `dead_letter_events_organization_idx` (organization_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## document_links
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| document_id | uuid | no |  |  |
+| entity_type | text | no |  |  |
+| entity_id | uuid | no |  |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `document_links_document_entity_key` (document_id, entity_type, entity_id)
+- foreign key `document_links_document_fk` (document_id, project_id, organization_id) → documents (id, project_id, organization_id)
+- check `document_links_entity_type_check`: `entity_type in ('task', 'document', 'requirement', 'decision', 'pull_request', 'commit', 'release')`
+- check `document_links_self_check`: `entity_type <> 'document' or entity_id <> document_id`
+- index `document_links_entity_idx` (entity_type, entity_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## document_versions
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| document_id | uuid | no |  |  |
+| version | integer | no |  |  |
+| title | text | no |  |  |
+| content | text | no |  |  |
+| changed_fields | text[] | no |  |  |
+| snapshot | jsonb | no |  |  |
+| source_commit | text | yes |  |  |
+| changed_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `document_versions_document_version_key` (document_id, version)
+- foreign key `document_versions_document_fk` (document_id, project_id, organization_id) → documents (id, project_id, organization_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## documents
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | yes |  |  |
+| integration_id | uuid | yes |  |  |
+| source | text | no |  |  |
+| external_id | text | yes |  |  |
+| title | text | no |  |  |
+| type | text | no | `'custom'` |  |
+| format | text | no | `'markdown'` |  |
+| content | text | no | `''` |  |
+| origin | text | no | `'platform'` |  |
+| visibility | text | no | `'organization'` |  |
+| generator | text | yes |  |  |
+| source_path | text | yes |  |  |
+| source_branch | text | yes |  |  |
+| source_commit | text | yes |  |  |
+| source_reference | text | yes |  |  |
+| source_url | text | yes |  |  |
+| source_updated_at | timestamp with time zone | yes |  |  |
+| metadata | jsonb | no | `'{}'::jsonb` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| version | integer | no | `1` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `documents_id_project_organization_key` (id, project_id, organization_id)
+- unique `documents_project_source_external_key` (project_id, source, external_id)
+- foreign key `documents_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `documents_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- foreign key `documents_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- check `documents_type_check`: `type in ('overview', 'architecture', 'requirements', 'specification', 'agent_instructions', 'technical_decision', 'development_notes', 'deployment', 'testing', 'release_notes', 'custom')`
+- check `documents_format_check`: `format in ('markdown', 'json', 'text')`
+- check `documents_origin_check`: `origin in ('repository', 'external_service', 'platform', 'upload', 'generated', 'agent')`
+- check `documents_visibility_check`: `visibility in ('organization', 'project', 'shared', 'private')`
+- check `documents_origin_source_check`: `case origin when 'repository' then integration_id is not null and source_path is not null when 'external_service' then true else integration_id is null end`
+- check `documents_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
+- check `documents_generator_check`: `(origin = 'generated') = (generator is not null)`
+- index `documents_project_type_idx` (project_id, type)
 
 Policies:
 
@@ -447,6 +554,51 @@ Constraints:
 - check `tasks_source_type_check`: `(integration_id is null) = (source_type = 'platform')`
 - check `tasks_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
 - check `tasks_dates_check`: `integration_id is not null or start_date is null or due_date is null or due_date >= start_date`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## technical_decisions
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | yes |  |  |
+| integration_id | uuid | yes |  |  |
+| source | text | no |  |  |
+| external_id | text | yes |  |  |
+| document_id | uuid | yes |  |  |
+| title | text | no |  |  |
+| context | text | no | `''` |  |
+| decision | text | no |  |  |
+| consequences | text | no | `''` |  |
+| origin | text | no | `'platform'` |  |
+| author_id | uuid | yes | `app.current_user_id()` | → users.id |
+| author_name | text | yes |  |  |
+| source_path | text | yes |  |  |
+| source_commit | text | yes |  |  |
+| source_reference | text | yes |  |  |
+| source_url | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `technical_decisions_project_source_external_key` (project_id, source, external_id)
+- foreign key `technical_decisions_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `technical_decisions_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- foreign key `technical_decisions_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- foreign key `technical_decisions_document_fk` (document_id, project_id, organization_id) → documents (id, project_id, organization_id)
+- check `technical_decisions_origin_check`: `origin in ('repository', 'platform', 'agent')`
+- check `technical_decisions_origin_source_check`: `(origin = 'repository') = (integration_id is not null)`
+- check `technical_decisions_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
+- check `technical_decisions_author_check`: `origin = 'repository' or author_id is not null`
+- index `technical_decisions_project_idx` (project_id)
 
 Policies:
 

@@ -1,4 +1,12 @@
 export { createDatabase, createSql, pingDatabase } from "./client.js";
+export {
+  createDocument,
+  type Document,
+  type DocumentPatch,
+  type DocumentVersion,
+  type NewDocument,
+  updateDocument,
+} from "./documents.js";
 export { type NewProjectEvent, type ProjectEvent, type RecordedEvents, recordEvents } from "./events.js";
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
 export * from "./schema/index.js";
