@@ -6,7 +6,7 @@ PROD := docker compose -f infra/prod/stack.yml
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev-env dev-up dev-deps down clean logs build lint format typecheck test test-up \
-	      test-down test-integration schemas trace images db-migrate db-schema mock-github-ping dev
+	      test-down test-integration schemas trace images db-migrate db-rotate-secrets db-schema mock-github-ping dev
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -31,6 +31,9 @@ dev-deps: dev-env ## Start only PostgreSQL and Redis, then apply migrations
 
 db-migrate: ## Create/update the app role and apply migrations as the owner (forward-only, OQ-036)
 	$(ENV) pnpm db:migrate
+
+db-rotate-secrets: ## Re-encrypt integration secrets under the current SECRETS_ENCRYPTION_KEY (OQ-046)
+	$(ENV) pnpm db:rotate-secrets
 
 down: ## Stop the dev stack (keeps volumes)
 	$(DEV) down

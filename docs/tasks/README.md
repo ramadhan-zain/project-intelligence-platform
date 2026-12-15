@@ -48,7 +48,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-024](done/T-024-schema-events-sync-audit.md) schema events sync audit | R1 | M | done 2026-11-30 | FR-2.6, FR-9.7, FR-9.9, FR-10.5 |
 | [T-025](backlog/T-025-schema-git-activity.md) schema git activity | R2 | M | ready | FR-2.7, FR-2.12, FR-2.13, FR-4.8 |
 | [T-026](backlog/T-026-schema-requirements-qa-approvals-shares.md) schema requirements qa approvals shares | R1 | M | ready | FR-2.3, FR-2.8, FR-2.9, FR-2.11 |
-| [T-027](backlog/T-027-secrets-encryption-and-token-hashing.md) secrets encryption and token hashing | R1 | M | ready | NFR-7, NFR-8, AC-29 |
+| [T-027](done/T-027-secrets-encryption-and-token-hashing.md) secrets encryption and token hashing | R1 | M | done 2026-12-15 | NFR-7, NFR-8, AC-29 |
 
 ## Phase 4 — Services / API
 

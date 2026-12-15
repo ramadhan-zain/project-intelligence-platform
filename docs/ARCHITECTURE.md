@@ -131,9 +131,10 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 | Approvals | ✓ | ✓ | — | design only | — | — | if shared |
 | QA results | ✓ | ✓ | — | — | ✓ | — | — |
 
-Secrets: AES-256-GCM, key from environment (OQ-021). Webhooks: signature checked before parsing (NFR-9).
-Tokens: stored as hashes, scoped, revocable; permission checks read current grants on every request, no
-long-lived cached grants (NFR-17).
+Secrets: AES-256-GCM, key from environment, key id stored for rotation (OQ-021, OQ-046). Webhooks: signature
+checked before parsing (NFR-9). Tokens: stored as hashes, scoped, revocable; permission checks read current grants
+on every request, no long-lived cached grants (NFR-17). A token is resolved before its organization is known through
+`app.resolve_integration_token` / `app.resolve_api_token`, the only SECURITY DEFINER path past RLS (OQ-046).
 
 ## 7. Decisions and positions
 

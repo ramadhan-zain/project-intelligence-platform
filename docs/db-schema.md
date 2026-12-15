@@ -2,8 +2,38 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
+
+## api_tokens
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| user_id | uuid | no |  |  |
+| name | text | no |  |  |
+| token_hash | text | no |  |  |
+| hint | text | no |  |  |
+| scopes | text[] | no |  |  |
+| expires_at | timestamp with time zone | yes |  |  |
+| revoked_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `api_tokens_token_hash_unique` (token_hash)
+- foreign key `api_tokens_member_fk` (organization_id, user_id) → organization_members (organization_id, user_id)
+- check `api_tokens_token_hash_check`: `token_hash ~ '^[0-9a-f]{64}$'`
+- check `api_tokens_name_check`: `char_length(name) between 1 and 100`
+- check `api_tokens_scopes_check`: `cardinality(scopes) >= 1 and scopes <@ array['read', 'write']::text[]`
+- index `api_tokens_organization_user_idx` (organization_id, user_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## audit_log
 
@@ -166,6 +196,62 @@ Constraints:
 - check `documents_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
 - check `documents_generator_check`: `(origin = 'generated') = (generator is not null)`
 - index `documents_project_type_idx` (project_id, type)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## integration_secrets
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| integration_id | uuid | no |  |  |
+| name | text | no |  |  |
+| key_id | text | no |  |  |
+| ciphertext | bytea | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `integration_secrets_integration_name_key` (integration_id, name)
+- foreign key `integration_secrets_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- check `integration_secrets_name_check`: `name ~ '^[a-z][a-z0-9_]{0,62}$'`
+- check `integration_secrets_key_id_check`: `key_id ~ '^[0-9a-f]{16}$'`
+- check `integration_secrets_ciphertext_check`: `octet_length(ciphertext) >= 28`
+- index `integration_secrets_key_id_idx` (key_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## integration_tokens
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| integration_id | uuid | no |  |  |
+| token_hash | text | no |  |  |
+| hint | text | no |  |  |
+| created_by | uuid | yes | `app.current_user_id()` |  |
+| revoked_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `integration_tokens_token_hash_unique` (token_hash)
+- foreign key `integration_tokens_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- check `integration_tokens_token_hash_check`: `token_hash ~ '^[0-9a-f]{64}$'`
+- index `integration_tokens_integration_idx` (integration_id)
 
 Policies:
 
