@@ -24,7 +24,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-010](backlog/T-010-event-envelope-and-payload-schemas.md) event envelope and payload schemas | R1 | M | ready | FR-9.2, FR-9.15 |
 | [T-011](backlog/T-011-adapter-contract-schemas.md) adapter contract schemas | R2 | M | ready | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.5, FR-3.9, FR-3.11, FR-3.12 |
-| [T-012](backlog/T-012-rest-api-base-contract-and-client.md) rest api base contract and client | R1 | M | ready | FR-8.4 |
+| [T-012](backlog/T-012-rest-api-base-contract-and-client.md) rest api base contract and client | R1 | M | blocked (by T-069) | FR-8.4 |
 
 ## Phase 2 — Domain
 
@@ -117,6 +117,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
+| [T-069](backlog/T-069-ui-design-screens-flows-wireframes.md) ui design screens flows wireframes | R1 | M | ready | tooling |
 | [T-070](backlog/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | blocked (by T-030, T-038, T-012) | FR-9.13 |
 | [T-071](backlog/T-071-organization-admin-screens.md) organization admin screens | R1 | S | blocked (by T-070, T-031) | FR-1.1, FR-1.2 |
 | [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | blocked (by T-070, T-033, T-054) | FR-1.3, FR-1.6, FR-3.19 |
