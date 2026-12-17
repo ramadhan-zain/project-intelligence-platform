@@ -1,7 +1,7 @@
 # T-012 — Rest api base contract and client
 
-**Phase:** 1 — Contracts · **Release:** R1 · **Status:** ready · **Size:** M
-**Satisfies:** FR-8.4 · **Depends on:** — · **Gated by:** —
+**Phase:** 1 — Contracts · **Release:** R1 · **Status:** blocked (by T-069) · **Size:** M
+**Satisfies:** FR-8.4 · **Depends on:** T-069 · **Gated by:** —
 **Files:** `packages/contracts/src/api/`, `packages/contracts/src/client.ts`, `apps/api/src/openapi.ts`
 
 ## Goal
@@ -18,3 +18,4 @@ The REST conventions (error shape, pagination, auth headers) and a typed client 
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-15: now depends on T-069; read the "REST needs" table in `docs/design/screens.md` before shaping list envelopes, filters and pagination.
