@@ -14,7 +14,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "schemas": "node --conditions=source --import tsx packages/contracts/scripts/export-schemas.ts",
+    "schemas": "node --conditions=source --import tsx packages/contracts/scripts/export-schemas.ts && node --conditions=source --import tsx apps/api/scripts/export-openapi.ts && biome format --write apps/api/openapi.json",
     "dev": "pnpm -r --parallel --filter './apps/*' run dev",
     "db:migrate": "node --conditions=source --import tsx packages/db/scripts/migrate.ts",
     "db:rotate-secrets": "node --conditions=source --import tsx packages/db/scripts/rotate-secrets.ts",
@@ -35,6 +35,7 @@
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.1",
-    "yaml": "2.9.1"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   }
 }

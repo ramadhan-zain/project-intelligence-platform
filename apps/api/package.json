@@ -17,12 +17,17 @@
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
     "fastify": "5.12.8",
-    "ioredis": "6.0.0"
+    "ioredis": "6.0.0",
+    "zod": "4.6.7"
   },
   "exports": {
     "./server": {
       "source": "./src/server.ts",
       "default": "./dist/server.js"
+    },
+    "./openapi": {
+      "source": "./src/openapi.ts",
+      "default": "./dist/openapi.js"
     }
   }
 }

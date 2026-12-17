@@ -34,6 +34,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `[redacted]` (OQ-046) [T-027].
 - `make db-rotate-secrets` re-encrypts every integration secret under the current `SECRETS_ENCRYPTION_KEY`;
   older keys stay readable from `SECRETS_ENCRYPTION_PREVIOUS_KEYS` [T-027].
+- **REST base contract:** routes defined once in `packages/contracts` (validated by the API, documented as
+  OpenAPI 3.1 in `apps/api/openapi.json`, typed in the client); one error envelope `{ error, message, issues?,
+  current? }` for every error response; cursor lists `{ items, next_cursor, total? }` with repeated filters and
+  `?sort=-field`; typed client `createClient().call(route, …)`; REST contract frozen at 1.0 [T-012].
+- `make schemas` also writes `apps/api/openapi.json` [T-012].
 
 ### Deployment
 
