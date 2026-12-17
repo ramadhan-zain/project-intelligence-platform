@@ -1,7 +1,7 @@
 # T-077 — Pm view progress
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073, T-018) · **Size:** M
-**Satisfies:** FR-6.2, FR-6.7, AC-13 · **Depends on:** T-073, T-018 · **Gated by:** —
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073, T-018, T-117) · **Size:** M
+**Satisfies:** FR-6.2, FR-6.7, AC-13 · **Depends on:** T-073, T-018, T-117 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/overview/`
 
 ## Goal
@@ -27,3 +27,4 @@ A PM overview shows progress with the rule and inputs that produced it, task dis
   count or priority weighting only, so a size-weighted rule needs an OQ answer first; not in scope here.
   Missing from that reference and required here: milestones, blocked tasks, trend over time (from task
   history), live updates. Kanban and Gantt views: T-073, T-078 (D-006).
+- 2026-12-17: design (T-069): [S-12 PM overview](../../design/wireframes/12-pm-overview.html); [screens.md](../../design/screens.md) S-12; REST need R-21 is built by T-117.

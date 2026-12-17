@@ -17,3 +17,4 @@ Managers create projects, manage members, register repositories and see each int
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): [S-05 projects](../../design/wireframes/05-projects.html), [S-06 project settings](../../design/wireframes/06-project-settings.html), [S-07 repositories](../../design/wireframes/07-repositories.html); flow F-3 in [screens.md](../../design/screens.md); REST needs R-05–R-09.

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-10 Documents — editor</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="docs" data-crumb="Documents / Release checklist / Edit"
+  data-note="<b>S-10 Documents · editor</b> · T-074, T-035 · native (origin = platform) documents only. Markdown textarea with Write / Preview (OQ-049). Save creates a version; conflicts are checked by version.">
+<main id="page">
+  <div class="head"><h1>Edit document</h1><span class="muted small">v3 · last saved by Sam 4 d ago</span>
+    <span class="right"><button class="btn ghost">Cancel</button> <button class="btn primary">Save</button></span></div>
+  <div class="cols">
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <span class="input wide" style="font-size:18px; color:var(--fg)">Release checklist</span>
+      <div class="tabs"><span class="on">Write</span><span>Preview</span></div>
+      <div class="panel mono" style="min-height:340px; white-space:pre-wrap">## Before tagging
+- [ ] CHANGELOG entry
+- [ ] Migrations listed under **Deployment**
+
+## After deploy
+- [ ] /health shows new release version
+…</div>
+      <div class="field"><label>Change note (optional)</label><span class="input wide">e.g. added rollback step</span></div>
+      <div class="banner">↻ <b>Robin saved v4</b> while you were editing. <a href="#">Compare</a> · saving now would need a merge. <span class="small mono muted right">409 version_conflict</span></div>
+    </div>
+    <div class="panel">
+      <h3>Properties</h3>
+      <dl class="fields">
+        <dt>Category</dt><dd><span class="input select">deployment</span></dd>
+        <dt>Visibility</dt><dd><span class="input select">project</span></dd>
+        <dt>Format</dt><dd>markdown</dd>
+        <dt>Origin</dt><dd>platform (editable)</dd>
+      </dl>
+      <hr>
+      <h3>Links</h3>
+      <div class="small">Tasks: <span class="mono">T-101</span> ✕ · <a href="#">+ link</a></div>
+      <hr>
+      <div class="small muted">Unsaved changes are kept in the browser until saved or discarded; leaving the page asks first.</div>
+      <hr>
+      <div class="frame-title">New document dialog</div>
+      <dl class="fields"><dt>Title</dt><dd><span class="input wide"></span></dd><dt>Category</dt><dd><span class="input select">custom</span></dd><dt>Visibility</dt><dd><span class="input select">project</span></dd></dl>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

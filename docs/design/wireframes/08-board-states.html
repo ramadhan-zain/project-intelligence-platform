@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-08 Task board — empty, loading, error</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="board" data-crumb="Board"
+  data-note="<b>S-08 Task board · states</b> · T-073 · empty project, empty filter result, loading (list and Kanban), error, one column failed, live update.">
+<main id="page">
+  <div class="frames">
+    <div><div class="frame-title">Empty project</div>
+      <div class="empty"><b>No tasks yet</b><br>Create a platform task, or register a repository so its tasks sync in.<br><br>
+        <span class="btn primary">New task</span> <a class="btn" href="07-repositories.html">Register repository</a><br><span class="small">(viewer sees text only, no buttons)</span></div></div>
+
+    <div><div class="frame-title">Empty filter result</div>
+      <div class="filters"><span class="chip on">Assignee: me</span><span class="chip on">⛔ Blocked only</span></div>
+      <div class="empty"><b>No tasks match these filters</b><br><a href="#">Clear filters</a></div></div>
+
+    <div class="grid2">
+      <div><div class="frame-title">Loading · list</div>
+        <table><tr><th>ID</th><th>Title</th><th>Status</th><th>Assignee</th></tr>
+          <tr><td><div class="skel" style="width:50px"></div></td><td><div class="skel"></div></td><td><div class="skel" style="width:70px"></div></td><td><div class="skel" style="width:60px"></div></td></tr>
+          <tr><td><div class="skel" style="width:50px"></div></td><td><div class="skel" style="width:70%"></div></td><td><div class="skel" style="width:70px"></div></td><td><div class="skel" style="width:60px"></div></td></tr>
+          <tr><td><div class="skel" style="width:50px"></div></td><td><div class="skel" style="width:85%"></div></td><td><div class="skel" style="width:70px"></div></td><td><div class="skel" style="width:60px"></div></td></tr>
+        </table><div class="small muted">Filters stay usable while loading; skeleton after 200 ms only.</div></div>
+      <div><div class="frame-title">Loading · Kanban</div>
+        <div class="kanban" style="grid-template-columns:repeat(4,1fr)">
+          <div class="col" style="min-height:160px"><div class="ch"><span>Backlog</span><span>…</span></div><div class="card"><div class="skel"></div><div class="skel" style="width:50%"></div></div><div class="card"><div class="skel"></div></div></div>
+          <div class="col" style="min-height:160px"><div class="ch"><span>Todo</span><span>…</span></div><div class="card"><div class="skel"></div><div class="skel" style="width:50%"></div></div></div>
+          <div class="col" style="min-height:160px"><div class="ch"><span>In progress</span><span>…</span></div><div class="card"><div class="skel"></div></div></div>
+          <div class="col" style="min-height:160px"><div class="ch"><span>…</span><span></span></div></div>
+        </div></div>
+    </div>
+
+    <div class="grid2">
+      <div><div class="frame-title">Error · whole board</div>
+        <div class="alert error"><b>Couldn't load tasks.</b> The server didn't answer. <span class="btn right">Retry</span><br><span class="small muted mono">error: internal · request id 7c1e…</span></div>
+        <div class="alert error" style="margin-top:8px"><b>You don't have access to this project.</b> Ask a project manager to add you. <span class="small muted mono">404 not_found</span></div></div>
+      <div><div class="frame-title">Error · one Kanban column</div>
+        <div class="kanban" style="grid-template-columns:repeat(2,1fr)">
+          <div class="col" style="min-height:120px"><div class="ch"><span>Done</span><span>27</span></div><div class="card"><b>Set up preview deploys</b></div></div>
+          <div class="col" style="min-height:120px"><div class="ch"><span>Cancelled</span><span>?</span></div><div class="alert error small">Column failed to load. <a href="#">Retry</a></div></div>
+        </div></div>
+    </div>
+
+    <div class="grid2">
+      <div><div class="frame-title">Live update (SSE task.changed)</div>
+        <div class="card" style="outline:2px solid #444"><b>Session refresh on 401</b><div class="meta"><span class="mono">WEB-21</span><span class="src">portal-web</span> · moved to <b>In review</b> by sync just now</div></div>
+        <div class="small muted">Card animates to its new column; if it no longer matches filters it fades out with toast "WEB-21 moved to In review · Show".</div></div>
+      <div><div class="frame-title">Write refused / conflict</div>
+        <div class="alert">🔒 Status of <span class="mono">API-51</span> is owned by <span class="mono">acme/portal-api</span>; card returned to Backlog. <span class="small mono muted">422 source_owned</span></div>
+        <div class="alert" style="margin-top:8px">T-118 was changed by Robin while you moved it. <a href="#">Reload</a> <span class="small mono muted">409 version_conflict</span></div></div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

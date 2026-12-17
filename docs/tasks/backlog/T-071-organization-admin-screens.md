@@ -17,3 +17,4 @@ Organization admins edit settings and manage members and invitations in the dash
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): [S-04 organization admin](../../design/wireframes/04-org-admin.html); [screens.md](../../design/screens.md) S-04; REST needs R-02–R-04.

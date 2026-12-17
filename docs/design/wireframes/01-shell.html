@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-01 Shell and switcher</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="overview" data-crumb="Overview"
+  data-note="<b>S-01 Shell and switcher</b> · T-070 · switcher open (⌘K or click the org / project box). Sidebar groups leave room for R3/R4 views (dashed). Top bar: breadcrumb, SSE state, user menu.">
+<main id="page">
+  <div style="position:relative; min-height:520px">
+    <div class="ph w60"></div><div class="ph w80"></div><div class="ph w40"></div>
+    <div class="panel" style="position:absolute; top:0; left:0; width:440px; box-shadow:0 8px 24px rgba(0,0,0,.18)">
+      <div class="input wide">Search organizations and projects…</div>
+      <div class="label small muted" style="margin:10px 0 4px">ORGANIZATIONS</div>
+      <div class="head"><b>Acme Studio</b><span class="muted small">owner</span><span class="right">✓</span></div>
+      <div class="head"><span>Northwind (shared)</span><span class="muted small">client · R4</span></div>
+      <div class="label small muted" style="margin:10px 0 4px">PROJECTS IN ACME STUDIO · recent first</div>
+      <div class="head"><span>Client Portal Rebuild</span><span class="st">active</span><span class="right">✓</span></div>
+      <div class="head"><span>Billing Service</span><span class="st">active</span></div>
+      <div class="head"><span>Mobile App 2.0</span><span class="st">planned</span></div>
+      <div class="muted small" style="margin-top:8px">↑↓ to move · ↵ to open · projects you can read only</div>
+    </div>
+    <div class="panel" style="position:absolute; top:0; right:0; width:220px">
+      <b>User menu</b>
+      <div class="muted small">Jamie Doe · jamie@acme.test</div>
+      <hr>
+      <div>Profile</div>
+      <div class="muted">API tokens · R3</div>
+      <div>Sign out</div>
+    </div>
+    <div class="panel" style="position:absolute; bottom:0; right:0; width:300px">
+      <b>SSE state in top bar</b>
+      <div class="small">● Live — connected<br>◌ Reconnecting… — retry with backoff; data may be stale<br>○ Offline — banner "Updates paused · Retry"</div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

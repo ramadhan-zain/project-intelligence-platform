@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-08 Task board — Kanban view</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="board" data-crumb="Board"
+  data-note="<b>S-08 Task board · Kanban view</b> · T-073 · D-006, FR-5.12 · one column per canonical status, 50 cards per column + Load more (OQ-047). Drag allowed only when the platform owns <i>status</i>; source-owned cards are dashed and locked. Shown mid-drag: valid target outlined, refused drop explained.">
+<main id="page">
+  <div class="head"><h1>Board</h1><span class="muted">32 open · 4 blocked</span><button class="btn primary right">New task</button></div>
+  <div class="tabs"><a href="08-board-list.html"><span>List</span></a><span class="on">Kanban</span></div>
+  <div class="filters">
+    <span class="input">Search title or ID</span><span class="input select">Assignee</span><span class="input select">Source</span>
+    <span class="input select">Milestone</span><span class="input select">Priority</span><span class="chip">⛔ Blocked only</span><span class="chip">Hide done &gt; 14 d</span>
+  </div>
+  <div class="kanban">
+    <div class="col"><div class="ch"><span>Backlog</span><span>9</span></div>
+      <div class="card"><b>Export audit log as CSV</b><div class="meta"><span class="mono">T-125</span><span>low</span><span class="muted">Platform</span></div></div>
+      <div class="card locked"><b>Migrate cron to queue</b><div class="meta"><span class="mono">API-51</span><span class="src">portal-api</span><span class="lock"></span></div></div>
+      <div class="small muted">+ 7 more · <a href="#">Load more</a></div>
+    </div>
+    <div class="col drop-ok"><div class="ch"><span>Todo</span><span>7</span></div>
+      <div class="card"><b>Add rate limiting to invoice export</b><div class="meta"><span class="mono">T-121</span><span class="agent">Agent</span><span>low</span></div><div class="small"><a href="#">Accept</a></div></div>
+      <div class="card" style="opacity:.4; border-style:dotted"><span class="muted small">drop here · status → todo</span></div>
+    </div>
+    <div class="col"><div class="ch"><span>In progress</span><span>8</span></div>
+      <div class="card drag"><b>Write onboarding copy for portal home</b><div class="meta"><span class="mono">T-118</span><span class="avatar sm"></span><span>medium</span><span>M1</span></div></div>
+      <div class="card locked"><b>Session refresh on 401</b><div class="meta"><span class="mono">WEB-21</span><span class="src">portal-web</span><span class="lock"></span><span class="avatar sm"></span></div><div class="orig">orig: "Doing"</div></div>
+    </div>
+    <div class="col"><div class="ch"><span>In review</span><span>4</span></div>
+      <div class="card locked"><b>Login form keeps focus after error</b><div class="meta"><span class="mono">WEB-17</span><span class="src stale">portal-web</span><span class="lock"></span></div><div class="orig">orig: "PR open" · due 18 Dec</div></div>
+    </div>
+    <div class="col drop-no"><div class="ch"><span>⛔ Blocked</span><span>4</span></div>
+      <div class="card locked"><b>Refund endpoint 500 on partial refunds</b><div class="meta"><span class="mono">API-42</span><span class="src">portal-api</span><span class="lock"></span><span>high</span></div><div class="small">blocked by <span class="mono">API-40</span></div></div>
+      <div class="alert small">🔒 Can't move <span class="mono">API-51</span>: status is owned by <span class="mono">acme/portal-api</span>. Change it in <span class="mono">tasks/API-51.md</span>. <a href="#">Open at source</a></div>
+    </div>
+    <div class="col"><div class="ch"><span>Done</span><span>27</span></div>
+      <div class="card"><b>Set up preview deploys</b><div class="meta"><span class="mono">T-101</span><span class="st done">done</span></div></div>
+      <div class="small muted">+ 26 more · <a href="#">Load more</a></div>
+    </div>
+    <div class="col"><div class="ch"><span>Cancelled</span><span>3</span></div>
+      <div class="card"><b class="st cancelled" style="border:0">Old theme switcher</b><div class="meta"><span class="mono">WEB-09</span></div></div>
+    </div>
+  </div>
+  <div class="small muted">Card: title · ID · source badge or "Platform" · lock if status is source-owned · assignee · priority · milestone · due · blocked-by · Agent badge. Keyboard: focus card, Space to pick up, ←/→ to move, Space to drop (same ownership check).</div>
+</main>
+<script src="shell.js"></script>
+</body></html>

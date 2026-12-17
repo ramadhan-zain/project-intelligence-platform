@@ -17,3 +17,4 @@ Documents can be browsed by category, read, edited (native ones), compared acros
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): [S-10 list and viewer](../../design/wireframes/10-documents.html), [editor](../../design/wireframes/10-document-editor.html), [versions and diff](../../design/wireframes/10-document-versions.html); markers in [screens.md](../../design/screens.md) §2; REST needs R-17, R-22–R-24; OQ-049.

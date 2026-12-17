@@ -17,3 +17,4 @@ The project timeline screen lists events with filters and live updates.
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): [S-11 activity](../../design/wireframes/11-activity.html); [screens.md](../../design/screens.md) S-11; REST need R-25.

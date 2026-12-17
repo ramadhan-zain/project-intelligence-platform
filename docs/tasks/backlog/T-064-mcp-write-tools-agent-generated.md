@@ -18,3 +18,6 @@ The write tools update task status, add notes, publish progress, create change r
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: tasks and task comments have no agent marker yet (documents and decisions have `origin = agent`);
+  OQ-050 proposes `created_via` + `accepted_by` / `accepted_at` on both, and an accept action (REST need R-17,
+  `docs/design/screens.md`). The schema change belongs here.

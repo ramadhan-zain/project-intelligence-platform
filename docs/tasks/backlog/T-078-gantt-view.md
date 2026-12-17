@@ -1,7 +1,7 @@
 # T-078 — Gantt view
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073, T-034) · **Size:** M
-**Satisfies:** FR-5.13 · **Depends on:** T-073, T-034 · **Gated by:** —
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073, T-034, T-117) · **Size:** M
+**Satisfies:** FR-5.13 · **Depends on:** T-073, T-034, T-117 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/gantt/`
 
 ## Goal
@@ -22,3 +22,4 @@ with milestone markers and dependency links (D-006). Bar dates follow OQ-035.
 ## Notes
 
 - 2026-11-20: created after D-006 (product owner asked for Kanban and Gantt views).
+- 2026-12-17: design (T-069): [S-13 Gantt](../../design/wireframes/13-gantt.html); [screens.md](../../design/screens.md) S-13; REST needs R-19, R-20 are built by T-117.

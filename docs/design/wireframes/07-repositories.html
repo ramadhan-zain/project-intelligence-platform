@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-07 Repositories and sync status</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="settings" data-crumb="Settings / Repositories"
+  data-note="<b>S-07 Repositories and sync status</b> · T-072, T-033, T-054 · R1 = register only (rows stay pending); R2 adds integration, diagnostics and full resync (right panel). Flow F-3.">
+<main id="page">
+  <div class="head"><h1>Project settings</h1></div>
+  <div class="tabs"><a href="06-project-settings.html"><span>General</span></a><span>Members</span><span class="on">Repositories</span></div>
+  <div class="cols">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="head"><span class="muted">Several repositories can feed one project; each keeps its own conventions (FR-1.7).</span><button class="btn primary right">Register repository</button></div>
+      <table>
+        <tr><th>Repository</th><th>Default branch</th><th>Integration</th><th>Last synced</th><th></th></tr>
+        <tr><td><span class="src">acme/portal-web</span><br><span class="small muted">github.com/acme/portal-web</span></td><td class="mono">main</td><td><span class="st">● active</span></td><td>2 min ago</td><td><a href="#">Diagnostics</a> ⋯</td></tr>
+        <tr><td><span class="src stale">acme/portal-api</span><br><span class="small muted">github.com/acme/portal-api</span></td><td class="mono">develop</td><td><span class="st blocked">error</span></td><td>3 h ago <span class="small">· 7 failed</span></td><td><b><a href="#">Diagnostics</a></b> ⋯</td></tr>
+        <tr><td><span class="src">acme/portal-docs</span><br><span class="small muted">github.com/acme/portal-docs</span></td><td class="mono">main</td><td><span class="st">○ pending</span></td><td class="muted">never</td><td>⋯</td></tr>
+      </table>
+      <div class="alert"><b>R1:</b> rows stay <i>pending</i> — "Sync starts when the GitHub integration is connected (R2)."</div>
+
+      <div class="panel"><div class="frame-title">Dialog · Register repository</div>
+        <dl class="fields">
+          <dt>Provider</dt><dd><span class="input select">GitHub</span></dd>
+          <dt>Repository URL</dt><dd><span class="input wide">https://github.com/owner/name</span><div class="small muted">parsed to <span class="mono">owner/name</span>; error if already registered in this project</div></dd>
+          <dt>Default branch</dt><dd><span class="input">main</span></dd>
+        </dl>
+        <div class="head" style="margin-top:8px"><button class="btn ghost right">Cancel</button><button class="btn primary">Register</button></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="frame-title">Diagnostics · acme/portal-api <span class="anno">R2 · FR-3.19</span></div>
+      <dl class="fields">
+        <dt>Adapter</dt><dd class="mono">pip-folder-adapter 1.2.0</dd>
+        <dt>Mode</dt><dd>hybrid (push + pull)</dd>
+        <dt>Health</dt><dd><span class="st blocked">error</span> — webhook signature rejected</dd>
+        <dt>Last run</dt><dd>16 Dec 14:02 → 14:03<br>applied 112 · skipped 4 · conflict 1 · <b>failed 7</b></dd>
+        <dt>Dead letters</dt><dd>7 <a href="#" class="small">open</a></dd>
+      </dl>
+      <h3 style="margin-top:10px">Recent errors</h3>
+      <table>
+        <tr><th>When</th><th>Event</th><th>Reason</th></tr>
+        <tr><td>14:03</td><td class="mono">evt_8f2…</td><td>unknown status "QA-ready" — mapped to <i>todo</i>?</td></tr>
+        <tr><td>14:03</td><td class="mono">evt_8f1…</td><td>task file missing front matter</td></tr>
+      </table>
+      <div class="pager"><span>20 per page</span><span>Next ›</span></div>
+      <div class="head"><button class="btn">Full resync…</button><span class="small muted">rebuilds this repository's records from source; existing platform-owned fields are kept</span></div>
+      <hr>
+      <div class="small muted">While a sync runs: progress line "Syncing · 240 / ~400 events". No SSE type for integration status yet — T-054 decides polling vs <span class="mono">integration.changed</span>.</div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-05 Project list</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-level="org" data-nav="projects" data-crumb="Projects"
+  data-note="<b>S-05 Project list</b> · T-072, T-032 · landing page after sign-in. Progress shows the rule name (OQ-006) so the figure is never unexplained.">
+<main id="page">
+  <div class="head"><h1>Projects</h1><button class="btn primary right">New project</button></div>
+  <div class="filters">
+    <span class="input">Search projects</span>
+    <span class="chip on">Active</span><span class="chip">Planned</span><span class="chip">On hold</span><span class="chip">Completed</span><span class="chip">Archived</span>
+    <span class="chip">Only mine</span>
+    <span class="input select right">Sort: last activity</span>
+  </div>
+  <div class="grid3">
+    <div class="panel">
+      <div class="head"><h2>Client Portal Rebuild</h2><span class="st right">active</span></div>
+      <div class="muted">New self-service portal for Northwind</div>
+      <div style="margin:8px 0"><div class="stack"><i class="d" style="width:46%"></i><i class="a" style="width:22%"></i><i class="r" style="flex:1"></i></div>
+        <div class="small">46 % done <span class="muted">· rule: task count</span></div></div>
+      <div class="small">PM Sam Lee · target 31 Mar 2027 · you: manager</div>
+      <div class="small muted">3 repositories · 32 open · <b>⛔ 4 blocked</b> · activity 5 min ago</div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Billing Service</h2><span class="st right">active</span></div>
+      <div class="muted">Invoicing and payment sync</div>
+      <div style="margin:8px 0"><div class="stack"><i class="d" style="width:71%"></i><i class="a" style="width:10%"></i><i class="r" style="flex:1"></i></div>
+        <div class="small">71 % done <span class="muted">· rule: priority-weighted</span></div></div>
+      <div class="small">PM Jamie Doe · target 15 Jan 2027 · you: developer</div>
+      <div class="small muted">1 repository · 12 open · 0 blocked · activity 2 h ago</div>
+    </div>
+    <div class="panel">
+      <div class="head"><h2>Mobile App 2.0</h2><span class="st right">planned</span></div>
+      <div class="muted">—</div>
+      <div style="margin:8px 0"><div class="stack"><i class="r" style="flex:1"></i></div><div class="small muted">No tasks yet</div></div>
+      <div class="small">PM — · no target date · you: owner (org)</div>
+      <div class="small muted">0 repositories · created 3 days ago</div>
+    </div>
+  </div>
+  <div class="pager"><span>3 projects</span><span>Load more</span></div>
+
+  <div class="grid2">
+    <div class="empty"><div class="frame-title">Empty · no projects</div><b>No projects yet</b><br>Create the first project, then register its repositories.<br><br><span class="btn primary">New project</span><br><span class="small">(members without create permission see: "Ask an admin to add you to a project")</span></div>
+    <div class="panel"><div class="frame-title">Dialog · New project</div>
+      <dl class="fields">
+        <dt>Name</dt><dd><span class="input wide"></span></dd>
+        <dt>Description</dt><dd><span class="input wide">optional</span></dd>
+        <dt>Project manager</dt><dd><span class="input select">pick member</span></dd>
+        <dt>Start · target</dt><dd><span class="input">📅 start</span> <span class="input">📅 target</span></dd>
+        <dt>Visibility</dt><dd><span class="input select">organization</span> <span class="small muted">or members only</span></dd>
+      </dl>
+      <div class="head" style="margin-top:8px"><button class="btn primary right">Create</button></div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

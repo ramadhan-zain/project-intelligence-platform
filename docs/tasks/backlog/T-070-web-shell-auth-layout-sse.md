@@ -18,3 +18,4 @@ The web app has sign-in / sign-up / invitation pages, an organization and projec
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): [S-01 shell](../../design/wireframes/01-shell.html), [S-02 sign-in](../../design/wireframes/02-sign-in.html), [S-03 invitation](../../design/wireframes/03-invitation.html); flows F-1, F-2, tokens and components in [screens.md](../../design/screens.md) §3–§4; REST needs R-01, R-02, R-26.

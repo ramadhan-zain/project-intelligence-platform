@@ -17,3 +17,4 @@ A developer home shows assigned tasks, technical context and architecture docs, 
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-17: design (T-069): no R1 wireframe; the shell keeps a "Views → Developer" slot ([S-01 shell](../../design/wireframes/01-shell.html)); design it when the task becomes active.

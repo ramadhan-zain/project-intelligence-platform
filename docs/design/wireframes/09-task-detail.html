@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-09 Task detail</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="board" data-crumb="Board / API-42"
+  data-note="<b>S-09 Task detail</b> · T-073, T-034, T-043 · full-page layout (same content opens as a 560 px sheet over the board). A source-owned task: locked fields show why and where to edit. Below: a platform task with an Agent comment.">
+<main id="page">
+  <div class="head">
+    <span class="mono muted">API-42</span><span class="src">acme/portal-api</span>
+    <span class="right small"><a href="#">Copy link</a> · <a href="#">Open at source ↗</a></span>
+  </div>
+  <div class="head"><h1><span class="lock"></span>Refund endpoint returns 500 for partial refunds</h1></div>
+
+  <div class="cols">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="panel">
+        <h3><span class="lock"></span>Description <span class="small muted">· owned by source</span></h3>
+        <div class="ph w80"></div><div class="ph w60"></div><div class="ph w80"></div><div class="ph w40"></div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Dependencies</h3><a class="right small" href="#">+ Add dependency</a></div>
+        <div><b>Blocked by</b></div>
+        <div class="head"><span class="mono">API-40</span> Ledger rounding for multi-currency <span class="st">in_progress</span> <span class="src">portal-api</span> <a class="right small" href="#">remove</a></div>
+        <div><b>Blocks</b></div>
+        <div class="head"><span class="mono">T-130</span> Refund e-mail template <span class="st">todo</span> <span class="muted small">Platform</span></div>
+        <div class="small muted">Dependencies are platform-owned (OQ-009) unless the source defines them; source-defined ones show 🔒.</div>
+      </div>
+
+      <div class="panel">
+        <div class="head"><h3>Git activity</h3><span class="anno">R2 · OQ-048</span><a class="right small muted" href="#">+ Link PR / commit (FR-4.7)</a></div>
+        <table>
+          <tr><th>Type</th><th>Ref</th><th>Title</th><th>Status</th><th>Linked</th></tr>
+          <tr><td>PR</td><td class="mono">#214</td><td>Fix partial refund rounding</td><td>open · <span class="mono">fix/refund-rounding → develop</span></td><td>by convention</td></tr>
+          <tr><td>commit</td><td class="mono">a1b2c3d</td><td>refund: guard null amount</td><td>—</td><td>manual · Sam</td></tr>
+        </table>
+        <div class="empty small" style="padding:10px">R1 empty state: <b>No Git integration on this project yet</b> — links appear when a repository is connected.</div>
+      </div>
+
+      <div class="tabs"><span class="on">Comments (3)</span><span>History (12)</span></div>
+      <div class="panel" style="display:flex; flex-direction:column; gap:10px">
+        <div><span class="avatar sm"></span> <b>Sam Lee</b> <span class="muted small">2 h ago</span><div class="ph w80"></div></div>
+        <div><span class="avatar sm"></span> <b>Coding agent (MCP)</b> <span class="small muted">token of Priya N.</span> <span class="agent">Agent</span> <span class="muted small">1 h ago</span>
+          <div style="padding:6px; border-left:3px solid #333"><div class="ph w60"></div><div class="ph w40"></div></div>
+          <div class="small"><a href="#">Accept</a> · <span class="muted">until accepted, shown as agent-generated (BR-012)</span></div></div>
+        <div><span class="avatar sm"></span> <b>Priya N.</b> <span class="muted small">10 min ago</span><div class="ph w40"></div></div>
+        <div class="input wide" style="min-height:60px">Write a comment… (Markdown)</div>
+        <div class="head"><button class="btn primary right">Comment</button></div>
+      </div>
+
+      <div class="panel">
+        <div class="frame-title">History tab</div>
+        <table>
+          <tr><th>When</th><th>Who</th><th>Change</th></tr>
+          <tr><td>5 min</td><td><span class="src">sync · portal-api</span></td><td>status: in_progress → <b>blocked</b> (orig "Waiting")</td></tr>
+          <tr><td>2 h</td><td>Sam Lee</td><td>milestone: — → M2 Payments</td></tr>
+          <tr><td>1 d</td><td><span class="agent">Agent</span> via Priya's token</td><td>labels: + refunds</td></tr>
+          <tr><td>3 d</td><td><span class="src">sync · portal-api</span></td><td>created · v1 · commit <span class="mono">9e8f7a6</span></td></tr>
+        </table>
+        <div class="pager"><span>newest first · 50 per page</span><span>Load older</span></div>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="panel">
+        <dl class="fields">
+          <dt>Status</dt><dd><span class="lock"></span><span class="st blocked">blocked</span><br><span class="orig">orig: "Waiting" · owned by acme/portal-api</span></dd>
+          <dt>Priority</dt><dd><span class="lock"></span>high</dd>
+          <dt>Assignee</dt><dd><span class="lock"></span><span class="avatar sm"></span> Priya N.</dd>
+          <dt>Labels</dt><dd><span class="chip">refunds</span> <span class="chip">api</span> <a class="small" href="#">edit</a></dd>
+          <dt>Milestone</dt><dd><span class="input select">M2 Payments</span></dd>
+          <dt>Start</dt><dd><span class="input">📅 —</span> <span class="small muted">Gantt uses first move to in_progress (OQ-035)</span></dd>
+          <dt>Due</dt><dd><span class="lock"></span>20 Dec 2026</dd>
+          <dt>Type</dt><dd>bug</dd>
+        </dl>
+        <div class="small muted" style="margin-top:6px">🔒 hover: "Owned by acme/portal-api. Edit in <span class="mono">tasks/API-42.md</span> on <span class="mono">develop</span>." Platform-owned fields (labels, milestone, start, dependencies, comments) stay editable — rule from the adapter's ownership map.</div>
+      </div>
+      <div class="panel">
+        <h3>Provenance <span class="anno">FR-2.14</span></h3>
+        <dl class="fields small">
+          <dt>Source</dt><dd>repository adapter · <span class="src">acme/portal-api</span></dd>
+          <dt>Path</dt><dd class="mono">tasks/API-42.md</dd>
+          <dt>External id</dt><dd class="mono">API-42</dd>
+          <dt>Version</dt><dd class="mono">commit 4d5e6f7 · v7</dd>
+          <dt>Source updated</dt><dd>16 Dec 14:02</dd>
+          <dt>Last synced</dt><dd>3 h ago <span class="src stale">stale</span></dd>
+        </dl>
+      </div>
+      <div class="panel">
+        <div class="frame-title">Platform task variant (T-121)</div>
+        <div class="head"><span class="mono muted">T-121</span><span class="muted small">Platform task</span><span class="agent">Agent</span></div>
+        <div class="small">Created by an agent with Priya's token, not yet accepted. <span class="btn">Accept</span></div>
+        <dl class="fields" style="margin-top:6px">
+          <dt>Status</dt><dd><span class="input select">todo</span></dd>
+          <dt>Priority</dt><dd><span class="input select">low</span></dd>
+          <dt>Assignee</dt><dd><span class="input select">Unassigned</span></dd>
+        </dl>
+        <div class="small muted">All fields editable; no lock icons; no provenance block beyond "created on platform by …".</div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

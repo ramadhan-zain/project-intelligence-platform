@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-10 Documents — versions and diff</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="docs" data-crumb="Documents / Release checklist / Versions"
+  data-note="<b>S-10 Documents · versions and diff</b> · T-074, T-035 · FR-11.4, FR-11.5. Pick any two versions; restore (native documents only) creates a new version.">
+<main id="page">
+  <div class="head"><h1>Release checklist · versions</h1><span class="right"><a class="btn ghost" href="10-documents.html">Back to document</a></span></div>
+  <div style="display:grid; grid-template-columns:320px 1fr; gap:12px; align-items:start">
+    <div>
+      <table>
+        <tr><th>From</th><th>To</th><th>Version</th><th>Who · when</th></tr>
+        <tr><td><input type="radio"></td><td><input type="radio" checked></td><td><b>v4</b> current</td><td>Robin · 1 h<br><span class="small muted">"added rollback step"</span></td></tr>
+        <tr><td><input type="radio" checked></td><td><input type="radio"></td><td>v3</td><td>Sam · 4 d</td></tr>
+        <tr><td><input type="radio"></td><td><input type="radio"></td><td>v2</td><td><span class="agent">Agent</span> Priya's token · 6 d</td></tr>
+        <tr><td><input type="radio"></td><td><input type="radio"></td><td>v1</td><td>Sam · 9 d · created</td></tr>
+      </table>
+      <div class="pager"><span>50 per page</span><span></span></div>
+      <div class="small muted">Synced documents list source commits instead of people (e.g. <span class="mono">commit 4d5e6f7</span>) and have no Restore.</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div class="head"><b>v3 → v4</b><span class="muted small">2 lines added · 1 removed · title unchanged</span>
+        <span class="right"><span class="chip on">Side by side</span> <span class="chip">Inline</span></span></div>
+      <div class="grid2">
+        <div class="panel mono small">
+          <div>## After deploy</div>
+          <div style="background:#e9e9e9; text-decoration:line-through">- [ ] smoke test</div>
+          <div>- [ ] /health shows new release version</div>
+        </div>
+        <div class="panel mono small">
+          <div>## After deploy</div>
+          <div>- [ ] /health shows new release version</div>
+          <div style="background:#d9d9d9; font-weight:700">+ - [ ] smoke test (login, board, docs)</div>
+          <div style="background:#d9d9d9; font-weight:700">+ - [ ] rollback: restore backup if migration failed</div>
+        </div>
+      </div>
+      <div class="head"><span class="small muted">Removed lines struck through, added lines bold with "+" — not colour alone.</span>
+        <button class="btn right">Restore v3…</button></div>
+      <div class="panel" style="box-shadow:0 8px 24px rgba(0,0,0,.15); max-width:420px">
+        <div class="frame-title">Confirm restore</div>
+        <div>Restore <b>v3</b>? Its content becomes <b>v5</b>; v4 stays in history.</div>
+        <div class="head" style="margin-top:8px"><button class="btn ghost right">Cancel</button><button class="btn primary">Restore as v5</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

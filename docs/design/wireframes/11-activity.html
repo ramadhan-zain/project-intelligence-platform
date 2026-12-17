@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-11 Activity timeline</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="activity" data-crumb="Activity"
+  data-note="<b>S-11 Activity timeline</b> · T-075, T-036 · FR-1.8 · newest first, grouped by day, 50 per page. New events never jump the list: a banner offers them.">
+<main id="page">
+  <div class="head"><h1>Activity</h1></div>
+  <div class="filters">
+    <span class="input select">Repository: all</span>
+    <span class="input select">Entity: task, document</span>
+    <span class="input select">Source: all</span>
+    <span class="input">📅 From</span><span class="input">📅 To</span>
+    <a class="small" href="#">Clear</a>
+  </div>
+  <div class="banner">↑ <b>3 new events</b> <a href="#">Show</a></div>
+  <div class="panel tl">
+    <div class="day">Today · 17 Dec</div>
+    <div class="ev"><span class="small muted">14:05</span><span class="dot"></span>
+      <span><b>API-42</b> status in_progress → <b>blocked</b> <span class="orig">orig "Waiting"</span></span>
+      <span><span class="src">portal-api</span> <span class="small muted">sync</span></span></div>
+    <div class="ev"><span class="small muted">13:40</span><span class="dot"></span>
+      <span><b>Refund edge cases</b> document created</span>
+      <span><span class="agent">Agent</span> <span class="small muted">Priya's token</span></span></div>
+    <div class="ev"><span class="small muted">12:10</span><span class="dot"></span>
+      <span><b>T-118</b> assignee → Robin T.</span>
+      <span class="small">Sam Lee <span class="muted">· platform</span></span></div>
+    <div class="ev"><span class="small muted">11:02</span><span class="dot"></span>
+      <span><b>WEB-30</b> task created <span class="muted small">(not yet on the platform — link disabled)</span></span>
+      <span><span class="src">portal-web</span> <span class="small">⚠ conflict</span></span></div>
+    <div class="day">Yesterday · 16 Dec</div>
+    <div class="ev"><span class="small muted">09:00</span><span class="dot"></span>
+      <span><b>Weekly progress — wk 50</b> generated</span>
+      <span><span class="gen">Generated</span> <span class="small muted">system</span></span></div>
+    <div class="ev"><span class="small muted">08:12</span><span class="dot"></span>
+      <span><b>M2 Payments</b> milestone target 15 Jan → 31 Jan</span>
+      <span class="small">Sam Lee</span></div>
+  </div>
+  <div class="pager"><span>50 per page</span><span>Load older</span></div>
+  <div class="grid3">
+    <div class="empty"><div class="frame-title">Empty</div><b>No activity yet</b><br>Events appear when tasks or documents change.</div>
+    <div class="empty"><div class="frame-title">Empty filter</div><b>No events in this range</b><br><a href="#">Clear filters</a></div>
+    <div><div class="frame-title">Error</div><div class="alert error">Couldn't load activity. <a href="#">Retry</a></div></div>
+  </div>
+  <div class="small muted">Row: time · entity (link when it exists on the platform) · change summary · source badge / actor (user, Agent, system). Owner/admin also see sync result (applied · skipped · conflict · failed) and can copy the event id for diagnostics.</div>
+</main>
+<script src="shell.js"></script>
+</body></html>
