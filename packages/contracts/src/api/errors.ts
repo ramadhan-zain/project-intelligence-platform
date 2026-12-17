@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+/**
+ * Error codes of the REST API and the HTTP status each one answers with (rest-api-contract.md §Errors).
+ * `bad_request` covers malformed requests that are not a schema violation (invalid JSON, wrong content type).
+ */
+export const API_ERROR_STATUS = {
+  bad_request: 400,
+  validation_failed: 400,
+  unauthorized: 401,
+  forbidden: 403,
+  not_found: 404,
+  version_conflict: 409,
+  source_owned: 422,
+  internal: 500,
+} as const;
+
+export type ApiErrorCode = keyof typeof API_ERROR_STATUS;
+export const API_ERROR_CODES = Object.keys(API_ERROR_STATUS) as [ApiErrorCode, ...ApiErrorCode[]];
+export const ApiErrorCode = z.enum(API_ERROR_CODES);
+
+/**
+ * One problem with a request. Validation errors set `field` + `message`; a `source_owned` refusal sets
+ * `field`, `owner` and `source_path` (FR-8.3).
+ */
+export const ApiIssue = z.object({
+  field: z.string(),
+  message: z.string().optional(),
+  owner: z.string().optional(),
+  source_path: z.string().optional(),
+});
+export type ApiIssue = z.infer<typeof ApiIssue>;
+
+/** Body of every non-2xx response: `{ error, message, issues?, current? }`. */
+export const ApiError = z.object({
+  error: ApiErrorCode,
+  message: z.string(),
+  issues: z.array(ApiIssue).optional(),
+  /** `version_conflict` only: the current record, so the caller can merge and retry. */
+  current: z.unknown().optional(),
+});
+export type ApiError = z.infer<typeof ApiError>;

@@ -24,7 +24,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-010](backlog/T-010-event-envelope-and-payload-schemas.md) event envelope and payload schemas | R1 | M | ready | FR-9.2, FR-9.15 |
 | [T-011](backlog/T-011-adapter-contract-schemas.md) adapter contract schemas | R2 | M | ready | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.5, FR-3.9, FR-3.11, FR-3.12 |
-| [T-012](backlog/T-012-rest-api-base-contract-and-client.md) rest api base contract and client | R1 | M | ready | FR-8.4 |
+| [T-012](done/T-012-rest-api-base-contract-and-client.md) rest api base contract and client | R1 | M | done 2026-12-17 | FR-8.4 |
 
 ## Phase 2 — Domain
 
@@ -119,7 +119,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
 | [T-069](done/T-069-ui-design-screens-flows-wireframes.md) ui design screens flows wireframes | R1 | M | done 2026-12-17 | tooling |
-| [T-070](backlog/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | blocked (by T-030, T-038, T-012) | FR-9.13 |
+| [T-070](backlog/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | blocked (by T-030, T-038) | FR-9.13 |
 | [T-071](backlog/T-071-organization-admin-screens.md) organization admin screens | R1 | S | blocked (by T-070, T-031) | FR-1.1, FR-1.2 |
 | [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | blocked (by T-070, T-033, T-054) | FR-1.3, FR-1.6, FR-3.19 |
 | [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | blocked (by T-070, T-034, T-043) | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
@@ -146,6 +146,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-105](backlog/T-105-fault-injection.md) fault injection | R2 | M | blocked (by T-055) | AC-7 |
 | [T-106](backlog/T-106-uat-harness.md) uat harness | R3 | M | blocked (by T-102) | tooling |
 | [T-107](backlog/T-107-architecture-constraint-checks.md) architecture constraint checks | R1 | S | ready | NFR-11, BR-001 |
+| [T-118](backlog/T-118-typecheck-tests-and-pin-node.md) typecheck tests and pin node | R1 | S | ready | tooling |
 
 ## Phase 10 — Deployment
 

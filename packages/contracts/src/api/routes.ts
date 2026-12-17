@@ -1,0 +1,19 @@
+import { HealthResponse } from "../health.js";
+import { defineRoute } from "./route.js";
+
+/** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
+export const REST_API_CONTRACT_VERSION = "1.0.0";
+
+export const healthRoute = defineRoute({
+  method: "GET",
+  path: "/health",
+  operationId: "getHealth",
+  summary: "Dependency status; the release version is in the X-Release-Version header",
+  tag: "health",
+  auth: "none",
+  responses: { 200: HealthResponse, 503: HealthResponse },
+  errors: [],
+});
+
+/** Every route the API serves. Adding one changes `apps/api/openapi.json` (`make schemas`). */
+export const ROUTES = [healthRoute] as const;
