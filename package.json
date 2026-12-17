@@ -26,6 +26,7 @@
     "@pip/api": "workspace:*",
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
+    "@pip/domain": "workspace:*",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.1",
     "dependency-cruiser": "18.8.0",
