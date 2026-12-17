@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-09 Task detail — states</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="board" data-crumb="Board / task"
+  data-note="<b>S-09 Task detail · states</b> · T-073 · sheet over the board, loading, not found / no access, load error, empty sections, edit conflict, source-owned refusal, live update while editing.">
+<main id="page">
+  <div class="frames">
+    <div><div class="frame-title">Sheet over the board</div>
+      <div class="sheet-wrap" style="min-height:300px">
+        <table style="opacity:.45"><tr><th>ID</th><th>Title</th><th>Status</th></tr><tr><td>API-42</td><td>Refund endpoint…</td><td>blocked</td></tr><tr><td>T-118</td><td>Write onboarding…</td><td>in_progress</td></tr><tr><td>T-121</td><td>Add rate limiting…</td><td>todo</td></tr></table>
+        <div class="sheet">
+          <div class="head"><span class="mono muted">T-118</span><span class="muted small">Platform task</span><span class="right">⤢ open full page · ✕</span></div>
+          <h2>Write onboarding copy for portal home</h2>
+          <dl class="fields"><dt>Status</dt><dd><span class="input select">in_progress</span></dd><dt>Assignee</dt><dd><span class="input select">Robin T.</span></dd><dt>Due</dt><dd><span class="input">📅 —</span></dd></dl>
+          <div class="ph w80"></div><div class="ph w60"></div>
+          <div class="small muted">↑ / ↓ move to previous / next task in the list · Esc closes</div>
+        </div>
+      </div></div>
+
+    <div class="grid3">
+      <div><div class="frame-title">Loading</div>
+        <div class="panel"><div class="skel" style="width:30%"></div><div class="skel" style="height:22px; width:80%"></div><br>
+          <div class="cols"><div><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div></div>
+          <div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div></div></div>
+      <div><div class="frame-title">Not found / no access (same page — no leak)</div>
+        <div class="empty"><b>Task not found</b><br>It may have been removed, or you don't have access to its project.<br><br><a class="btn" href="08-board-list.html">Back to board</a></div></div>
+      <div><div class="frame-title">Load error</div>
+        <div class="alert error"><b>Couldn't load this task.</b> <span class="btn right">Retry</span><br><span class="small mono muted">internal · request id 91af…</span></div>
+        <div class="alert error" style="margin-top:8px">History failed to load. <a href="#">Retry</a> <span class="small muted">(section-level; rest of the page works)</span></div></div>
+    </div>
+
+    <div class="grid3">
+      <div><div class="frame-title">Empty sections</div>
+        <div class="panel small"><b>Dependencies</b><div class="muted">No dependencies. <a href="#">Add one</a></div><hr>
+          <b>Comments</b><div class="muted">No comments yet.</div><hr>
+          <b>Git activity</b><div class="muted">No Git integration on this project yet (OQ-048)</div><hr>
+          <b>History</b><div class="muted">Created by Robin T. · 3 d ago — no changes since.</div></div></div>
+      <div><div class="frame-title">Edit conflict (409)</div>
+        <div class="alert"><b>Robin changed this task while you were editing.</b><br>Their change: status in_progress → in_review.<br>
+          <span class="btn">Reload theirs</span> <span class="btn primary">Apply mine on top</span></div>
+        <div class="small muted">"Apply mine" re-sends only the fields the user changed, with the new version.</div></div>
+      <div><div class="frame-title">Source-owned refusal (422)</div>
+        <div class="panel"><dl class="fields"><dt>Due</dt><dd><span class="lock"></span>20 Dec 2026</dd></dl>
+          <div class="alert small">🔒 Due date is owned by <span class="mono">acme/portal-api</span>. Your change was not saved. <a href="#">Edit at source</a></div></div>
+        <div class="small muted">Normally impossible (field is read-only); shown when ownership changed between load and save.</div></div>
+    </div>
+
+    <div><div class="frame-title">Live update while editing (SSE task.changed)</div>
+      <div class="banner">↻ <b>Updated by sync · acme/portal-api</b> just now: status → in_review. Your unsaved description is kept. <a class="right" href="#">Show changes</a></div></div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

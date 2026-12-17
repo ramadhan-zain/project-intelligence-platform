@@ -1,6 +1,6 @@
 # T-012 — Rest api base contract and client
 
-**Phase:** 1 — Contracts · **Release:** R1 · **Status:** blocked (by T-069) · **Size:** M
+**Phase:** 1 — Contracts · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-8.4 · **Depends on:** T-069 · **Gated by:** —
 **Files:** `packages/contracts/src/api/`, `packages/contracts/src/client.ts`, `apps/api/src/openapi.ts`
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-06 Project settings and members</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="settings" data-crumb="Settings"
+  data-note="<b>S-06 Project settings and members</b> · T-072, T-032 · managers and org owner/admin edit; other roles see read-only values. Progress rule choice feeds S-12 (OQ-006).">
+<main id="page">
+  <div class="head"><h1>Project settings</h1></div>
+  <div class="tabs"><span class="on">General</span><span>Members</span><a href="07-repositories.html"><span>Repositories</span></a></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2>General</h2>
+      <dl class="fields">
+        <dt>Name</dt><dd><span class="input wide">Client Portal Rebuild</span></dd>
+        <dt>Description</dt><dd><span class="input wide">New self-service portal for Northwind</span></dd>
+        <dt>Status</dt><dd><span class="input select">active</span> <span class="small muted">planned · active · on_hold · completed · archived</span></dd>
+        <dt>Visibility</dt><dd><span class="input select">organization</span></dd>
+        <dt>Project manager</dt><dd><span class="input select">Sam Lee</span></dd>
+        <dt>Start · target</dt><dd><span class="input">01 Oct 2026</span> <span class="input">31 Mar 2027</span></dd>
+      </dl>
+      <div class="head" style="margin-top:8px"><button class="btn ghost">Archive project…</button><button class="btn primary right">Save</button></div>
+    </div>
+    <div class="panel">
+      <h2>Progress rule <span class="anno">FR-6.7 · OQ-006</span></h2>
+      <label><input type="radio" checked> <b>Task count</b> — done ÷ (all − cancelled)</label><br>
+      <label><input type="radio"> <b>Priority-weighted</b> — urgent 4 · high 3 · medium 2 · low 1 · none 1</label>
+      <div class="small muted" style="margin-top:6px">Shown with every progress figure, with its inputs. Changing it recalculates at once.</div>
+      <hr>
+      <h2>Members</h2>
+      <div class="head"><span class="input">Search</span><span class="input select">Role: all</span><button class="btn primary right">Add member</button></div>
+      <table>
+        <tr><th>Member</th><th>Project role</th><th></th></tr>
+        <tr><td><span class="avatar sm"></span> Sam Lee</td><td><span class="input select">manager</span></td><td>⋯</td></tr>
+        <tr><td><span class="avatar sm"></span> Priya N.</td><td><span class="input select">developer</span></td><td>⋯</td></tr>
+        <tr><td><span class="avatar sm"></span> Alex K.</td><td><span class="input select">qa</span></td><td>⋯</td></tr>
+        <tr><td><span class="avatar sm"></span> Robin T.</td><td><span class="input select">viewer</span></td><td>⋯</td></tr>
+      </table>
+      <div class="small muted">Roles: manager · developer · designer · qa · viewer (OQ-007). <i>client</i> comes with sharing (R4).</div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

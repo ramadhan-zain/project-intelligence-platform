@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>PIP R1 wireframes</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="idx">
+  <h1>PIP · R1 low-fidelity wireframes</h1>
+  <p class="muted">T-069 · draft 2026-12-17 · open these files directly in a browser (no build). Inventory, flows, tokens and REST needs:
+    <a href="../screens.md">docs/design/screens.md</a>. Greyscale on purpose: layout and content only; tokens live in screens.md §3.</p>
+  <table>
+    <tr><th>Screen</th><th>Wireframe</th><th>Built by</th></tr>
+    <tr><td>S-01 Shell and switcher</td><td><a href="01-shell.html">01-shell</a></td><td>T-070</td></tr>
+    <tr><td>S-02 Sign-in and sign-up</td><td><a href="02-sign-in.html">02-sign-in</a></td><td>T-070 (T-030)</td></tr>
+    <tr><td>S-03 Invitation acceptance</td><td><a href="03-invitation.html">03-invitation</a></td><td>T-070 (T-030)</td></tr>
+    <tr><td>S-04 Organization admin</td><td><a href="04-org-admin.html">04-org-admin</a></td><td>T-071</td></tr>
+    <tr><td>S-05 Project list</td><td><a href="05-projects.html">05-projects</a></td><td>T-072</td></tr>
+    <tr><td>S-06 Project settings and members</td><td><a href="06-project-settings.html">06-project-settings</a></td><td>T-072</td></tr>
+    <tr><td>S-07 Repositories and sync status</td><td><a href="07-repositories.html">07-repositories</a></td><td>T-072</td></tr>
+    <tr><td>S-08 Task board</td><td><a href="08-board-list.html">08-board-list</a> · <a href="08-board-kanban.html">08-board-kanban</a> · <a href="08-board-states.html">08-board-states</a> (empty, loading, error)</td><td>T-073</td></tr>
+    <tr><td>S-09 Task detail</td><td><a href="09-task-detail.html">09-task-detail</a> · <a href="09-task-detail-states.html">09-task-detail-states</a> (sheet, loading, error, empty, conflict)</td><td>T-073</td></tr>
+    <tr><td>S-10 Documents</td><td><a href="10-documents.html">10-documents</a> · <a href="10-document-editor.html">10-document-editor</a> · <a href="10-document-versions.html">10-document-versions</a></td><td>T-074</td></tr>
+    <tr><td>S-11 Activity timeline</td><td><a href="11-activity.html">11-activity</a></td><td>T-075</td></tr>
+    <tr><td>S-12 PM overview (progress)</td><td><a href="12-pm-overview.html">12-pm-overview</a></td><td>T-077</td></tr>
+    <tr><td>S-13 Gantt</td><td><a href="13-gantt.html">13-gantt</a></td><td>T-078</td></tr>
+    <tr><td class="muted">Developer view (R3)</td><td class="muted">not designed; shell slot only (01-shell sidebar "Views")</td><td class="muted">T-076</td></tr>
+  </table>
+
+  <h2 style="margin-top:20px">Marker legend (screens.md §2)</h2>
+  <div class="panel" style="display:flex; flex-direction:column; gap:6px">
+    <div><span class="src">acme/portal-api</span> source-owned record (external source is authoritative) · <span class="src stale">acme/portal-web</span> source copy may be stale</div>
+    <div><span class="lock"></span>field owned by the source: read-only, hover gives the reason and where to edit</div>
+    <div><span class="st">in_review</span> <span class="orig">orig: "PR open"</span> canonical status with the source's original value</div>
+    <div><span class="agent">Agent</span> agent-generated, not yet accepted (BR-012) · <span class="agent accepted">Agent · accepted by Sam</span></div>
+    <div><span class="gen">Generated · report-gen 0.3</span> derived content, never authoritative (BR-013), shown on a <span class="hatched" style="padding:0 6px">hatched panel</span></div>
+    <div><span class="st blocked">blocked</span> <span class="st done">done</span> <span class="st cancelled">cancelled</span> status always text + shape, never colour alone</div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-10 Documents — list and viewer</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="docs" data-crumb="Documents / Architecture overview"
+  data-note="<b>S-10 Documents · list and viewer</b> · T-074, T-035 · category rail, list, reader. Generated content is visibly derived (BR-013); synced documents are edited at their source.">
+<main id="page">
+  <div class="head"><h1>Documents</h1><button class="btn primary right">New document</button></div>
+  <div style="display:grid; grid-template-columns:180px 340px 1fr; gap:12px; align-items:start">
+    <div class="panel small">
+      <b>Category</b>
+      <div><b>All</b> 34</div><div>Overview 2</div><div>Architecture 5</div><div>Requirements 4</div><div>Specification 3</div>
+      <div>Agent instructions 2</div><div>Technical decision 7</div><div>Development notes 6</div><div>Deployment 2</div>
+      <div>Testing 1</div><div>Release notes 1</div><div>Custom 1</div>
+      <hr><b>Origin</b>
+      <div><input type="checkbox" checked> Repository</div><div><input type="checkbox" checked> Platform</div>
+      <div><input type="checkbox" checked> Generated</div><div><input type="checkbox" checked> Agent</div>
+      <hr><b>Repository</b><div class="input select" style="min-width:0">all</div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:6px">
+      <span class="input wide">Search title</span>
+      <div class="small muted">Sort: updated ↓ · 50 per page</div>
+      <div class="panel" style="outline:2px solid #444"><b>Architecture overview</b><div class="small"><span class="src">portal-api</span> <span class="mono muted">docs/architecture.md</span></div><div class="small muted">architecture · 2 d ago · v5</div></div>
+      <div class="panel"><b>Release checklist</b><div class="small"><span class="muted">Platform</span> · <span class="muted">project</span></div><div class="small muted">deployment · Sam · 4 d ago · v3</div></div>
+      <div class="panel"><b>Weekly progress — wk 50</b><div class="small"><span class="gen">Generated · report-gen 0.3</span></div><div class="small muted">custom · 1 d ago</div></div>
+      <div class="panel"><b>Refund edge cases</b><div class="small"><span class="agent">Agent</span> <span class="muted">via Priya's token</span></div><div class="small muted">development_notes · 1 h ago · v1</div></div>
+      <div class="panel"><b>Payments SLA</b><div class="small"><span class="muted">Platform</span> · 🔒 private (you)</div><div class="small muted">custom · 6 d ago</div></div>
+      <div class="pager"><span>5 of 34</span><span>Load more</span></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div class="panel">
+        <div class="head"><h2 style="margin:0">Architecture overview</h2><span class="st">architecture</span>
+          <span class="right small"><a href="10-document-versions.html">Versions (5)</a> · <a href="#">Open at source ↗</a></span></div>
+        <div class="small" style="margin-top:6px"><span class="src">acme/portal-api</span> <span class="mono">docs/architecture.md</span> @ <span class="mono">develop · 4d5e6f7</span> · source updated 15 Dec · visibility organization</div>
+        <div class="banner small" style="margin-top:6px">🔒 Synced from the repository — edit it there; changes arrive with the next sync. <span class="btn disabled right">Edit</span></div>
+      </div>
+      <div class="panel" style="min-height:220px">
+        <div class="ph w40" style="height:16px"></div><div class="ph w80"></div><div class="ph w80"></div><div class="ph w60"></div>
+        <div class="box-x" style="height:90px; margin:8px 0"></div><div class="ph w80"></div><div class="ph w40"></div>
+      </div>
+      <div class="panel small"><b>Linked</b> · tasks <span class="mono">API-40</span> <span class="mono">API-42</span> · decision <i>Use event envelope v1</i></div>
+
+      <div class="frame-title">Viewer · generated document</div>
+      <div class="panel">
+        <div class="head"><b>Weekly progress — wk 50</b><span class="gen">Generated · report-gen 0.3</span></div>
+        <div class="hatched" style="padding:10px; border-radius:6px; margin-top:6px">
+          <div class="small"><b>Derived content — not a source document.</b> Built 16 Dec 09:00 from 58 tasks and 212 events. It may be out of date. <a href="#">What was used</a></div>
+          <div class="ph w80"></div><div class="ph w60"></div>
+        </div>
+      </div>
+      <div class="frame-title">Viewer · agent document</div>
+      <div class="panel"><div class="head"><b>Refund edge cases</b><span class="agent">Agent</span><span class="small muted">created with Priya N.'s token · not reviewed</span><span class="btn right">Accept</span></div></div>
+      <div class="frame-title">Empty</div>
+      <div class="empty"><b>No documents in this category</b><br>Documents sync from repositories, or <a href="#">write one here</a>.</div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

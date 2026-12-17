@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-02 Sign-in and sign-up</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="wf-note"><b>S-02 Sign-in and sign-up</b> · T-070, T-030 · OQ-002 (e-mail + password, GitHub) · OQ-028 (first sign-up creates an organization; everyone else joins by invitation)</div>
+<div class="center">
+  <div class="grid3" style="width:min(1180px,100%)">
+    <div class="panel auth">
+      <div class="frame-title">Sign in</div>
+      <h1>Sign in to PIP</h1>
+      <button class="btn">Continue with GitHub</button>
+      <div class="or">or</div>
+      <div class="field"><label>E-mail</label><span class="input wide">you@company.com</span></div>
+      <div class="field"><label>Password</label><span class="input wide">••••••••</span></div>
+      <div class="head"><a class="small" href="#">Forgot password?</a></div>
+      <button class="btn primary">Sign in</button>
+      <div class="small muted">New here? <a href="#">Create an organization</a>. Joining a team? Use the link in your invitation e-mail.</div>
+    </div>
+    <div class="panel auth">
+      <div class="frame-title">Sign up (creates an organization)</div>
+      <h1>Create your organization</h1>
+      <div class="field"><label>Your name</label><span class="input wide"></span></div>
+      <div class="field"><label>E-mail</label><span class="input wide"></span></div>
+      <div class="field"><label>Password</label><span class="input wide"></span><span class="small muted">min. length per T-030</span></div>
+      <div class="field"><label>Organization name</label><span class="input wide">Acme Studio</span><span class="small muted mono">slug: acme-studio (editable later)</span></div>
+      <button class="btn primary">Create organization</button>
+      <div class="small muted">You become its owner.</div>
+    </div>
+    <div class="panel auth">
+      <div class="frame-title">Error and no-organization states</div>
+      <div class="alert error">E-mail or password is incorrect. <span class="muted small mono">invalid_credentials</span></div>
+      <div class="alert error">Too many attempts. Try again in 5 minutes. <span class="muted small mono">rate_limited</span></div>
+      <div class="empty">
+        <b>You're not in an organization yet</b><br>
+        Ask an admin to invite <span class="mono">you@company.com</span>, or create your own organization.<br><br>
+        <span class="btn">Create organization</span> <span class="btn ghost">Sign out</span>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

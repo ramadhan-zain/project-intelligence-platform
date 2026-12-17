@@ -21,3 +21,4 @@ A cross-repository task board (list view and Kanban view, D-006) and task detail
 
 - 2026-11-20: created by bootstrap.
 - 2026-11-20: Kanban view added (D-006, FR-5.12).
+- 2026-12-17: design (T-069): [S-08 list](../../design/wireframes/08-board-list.html), [Kanban](../../design/wireframes/08-board-kanban.html), [board states](../../design/wireframes/08-board-states.html), [S-09 task detail](../../design/wireframes/09-task-detail.html), [detail states](../../design/wireframes/09-task-detail-states.html); markers in [screens.md](../../design/screens.md) §2; REST needs R-10–R-18; OQ-047, OQ-048, OQ-050.

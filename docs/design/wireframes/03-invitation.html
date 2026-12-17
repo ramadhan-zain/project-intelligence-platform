@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-03 Invitation acceptance</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body>
+<div class="wf-note"><b>S-03 Invitation acceptance</b> · T-070, T-030 · route <span class="mono">/invitations/:token</span> · flow F-2 in screens.md</div>
+<div class="center">
+  <div class="grid4" style="width:min(1280px,100%)">
+    <div class="panel auth" style="width:auto">
+      <div class="frame-title">1 · Signed in, same e-mail</div>
+      <h2>Join Acme Studio</h2>
+      <div><b>Sam Lee</b> invited <span class="mono">jamie@acme.test</span> to join as <b>member</b>.</div>
+      <div class="small muted">Expires 24 Dec 2026</div>
+      <div class="head"><button class="btn primary">Accept and continue</button><button class="btn ghost">Decline</button></div>
+    </div>
+    <div class="panel auth" style="width:auto">
+      <div class="frame-title">2 · Not signed in, new user</div>
+      <h2>Join Acme Studio</h2>
+      <div class="small">Invited as <b>member</b> by Sam Lee</div>
+      <div class="field"><label>E-mail</label><span class="input wide mono">jamie@acme.test 🔒</span></div>
+      <div class="field"><label>Your name</label><span class="input wide"></span></div>
+      <div class="field"><label>Password</label><span class="input wide"></span></div>
+      <button class="btn primary">Create account and join</button>
+      <button class="btn">Continue with GitHub</button>
+      <div class="small muted">Have an account? <a href="#">Sign in</a> (e-mail pre-filled)</div>
+    </div>
+    <div class="panel auth" style="width:auto">
+      <div class="frame-title">3 · Signed in as another e-mail</div>
+      <div class="alert">This invitation is for <span class="mono">jamie@acme.test</span>; you're signed in as <span class="mono">j.doe@gmail.com</span>.</div>
+      <button class="btn primary">Sign out and continue</button>
+    </div>
+    <div class="panel auth" style="width:auto">
+      <div class="frame-title">4 · Not valid</div>
+      <div class="empty"><b>This invitation can't be used</b><br>It expired, was revoked or was already accepted.<br>Ask an admin of Acme Studio to send a new one.<br><br><a class="btn ghost" href="02-sign-in.html">Go to sign in</a></div>
+    </div>
+  </div>
+</div>
+</body></html>

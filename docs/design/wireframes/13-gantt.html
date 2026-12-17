@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-13 Gantt</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="gantt" data-crumb="Gantt"
+  data-note="<b>S-13 Gantt</b> · T-078 · FR-5.13, D-006, OQ-035 · grouped by milestone; bar = start → due; hatched bar = start derived from first move to in_progress; ▼ = due date only; Unscheduled lane = neither. Read-only in R1 (dates edited in task detail).">
+<main id="page">
+  <div class="head"><h1>Gantt</h1>
+    <span class="right"><span class="chip">Week</span> <span class="chip on">Month</span> <span class="chip">Quarter</span> <span class="btn ghost">Today</span></span></div>
+  <div class="filters"><span class="input select">Milestone: all</span><span class="input select">Assignee</span><span class="input select">Source</span><span class="input select">Status: hide cancelled</span><span class="chip on">Show unscheduled</span></div>
+
+  <div class="gantt">
+    <div class="rows">
+      <div class="small muted">Task</div>
+      <div class="grp">▾ M1 Beta · 20 Dec</div>
+      <div><span class="mono small">T-101</span> Preview deploys</div>
+      <div><span class="mono small">WEB-17</span> Login focus <span class="src">web</span></div>
+      <div><span class="mono small">T-118</span> Onboarding copy</div>
+      <div class="grp">▾ M2 Payments · 31 Jan</div>
+      <div><span class="mono small">API-40</span> Ledger rounding <span class="src">api</span></div>
+      <div><span class="mono small">API-42</span> Refund 500 ⛔ <span class="src">api</span></div>
+      <div><span class="mono small">T-130</span> Refund e-mail</div>
+      <div class="grp">▸ M3 Launch · 31 Mar <span class="muted small">(9, collapsed)</span></div>
+      <div class="grp">▾ Unscheduled · 12</div>
+      <div class="muted small">T-121, T-125, API-51 … <a href="#">list</a></div>
+    </div>
+    <div class="chart">
+      <div class="scale"><span>Nov</span><span></span><span>Dec</span><span></span><span>Jan</span><span></span><span>Feb</span><span></span><span>Mar</span><span></span><span>Apr</span><span></span></div>
+      <div class="today" style="left:28%"></div>
+      <div class="lane grp"><span class="diamond" style="left:31%"></span></div>
+      <div class="lane"><span class="bar done" style="left:8%; width:12%">done</span></div>
+      <div class="lane"><span class="bar derived" style="left:22%; width:8%">derived start</span></div>
+      <div class="lane"><span class="bar" style="left:24%; width:10%"></span></div>
+      <div class="lane grp"><span class="diamond" style="left:49%"></span></div>
+      <div class="lane"><span class="bar" style="left:20%; width:18%"></span></div>
+      <div class="lane"><span class="bar blocked" style="left:38%; width:6%"></span><span class="small" style="position:absolute; left:20%; top:6px">↳</span></div>
+      <div class="lane"><span class="due" style="left:46%"></span></div>
+      <div class="lane grp"><span class="diamond" style="left:81%"></span></div>
+      <div class="lane grp"></div>
+      <div class="lane"></div>
+    </div>
+  </div>
+  <div class="panel small">
+    <b>Legend</b> · solid bar: <span class="mono">start_date → due_date</span> · hatched bar: start derived from first move to in_progress (tooltip says so) · ▼ due date only ·
+    ◆ milestone target · dashed line today · ↳ dependency arrow (blocking end → blocked start; drawn red-outlined when the blocked task starts before the blocker ends) ·
+    outlined bar = blocked · source badge on source-owned rows · click a bar → task sheet.
+  </div>
+  <div class="grid3">
+    <div class="empty"><div class="frame-title">Empty</div><b>Nothing to schedule</b><br>Tasks with a start or due date appear here.</div>
+    <div class="alert"><div class="frame-title">Too large</div>This project has 1 400 tasks. Pick a milestone to draw the chart.</div>
+    <div class="panel"><div class="frame-title">Loading</div><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div></div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

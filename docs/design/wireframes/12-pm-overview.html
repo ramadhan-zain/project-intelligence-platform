@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-12 PM overview — progress</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-nav="overview" data-crumb="Overview"
+  data-note="<b>S-12 PM overview</b> · T-077, T-018 · FR-6.2 (R1 part), FR-6.7, AC-13 · every figure names its rule; the &quot;How this is counted&quot; panel is the explain panel. Approvals, requirement changes and risks join in T-088 (dashed slot).">
+<main id="page">
+  <div class="head"><h1>Client Portal Rebuild</h1><span class="st">active</span><span class="muted">PM Sam Lee · 01 Oct 2026 → 31 Mar 2027</span>
+    <span class="input select right">Milestone: all</span></div>
+
+  <div class="panel">46 % done (rule: <b>task count</b>); <b>M1 Beta</b> leads at 78 %, <b>M2 Payments</b> trails at 21 % with 3 blocked; 7 tasks ready to start.</div>
+
+  <div class="grid4">
+    <div class="tile"><div class="muted small">Done</div><div class="big">46 %</div><div class="small">27 of 59 counted <span class="muted">· task count</span></div></div>
+    <div class="tile"><div class="muted small">In progress / review</div><div class="big">12</div><div class="small muted">8 in progress · 4 in review</div></div>
+    <div class="tile"><div class="muted small">Backlog</div><div class="big">16</div><div class="small">7 ready (todo) · 9 backlog</div></div>
+    <div class="tile"><div class="muted small">⛔ Blocked</div><div class="big">4</div><div class="small"><a href="08-board-list.html">See on board</a></div></div>
+  </div>
+
+  <div class="cols">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="panel">
+        <div class="head"><h2>Milestones</h2><a class="right small" href="13-gantt.html">Open in Gantt</a></div>
+        <table>
+          <tr><th>Milestone</th><th>Target</th><th style="width:40%">Progress</th><th>Status</th></tr>
+          <tr><td>M1 Beta</td><td>20 Dec</td><td><div class="stack"><i class="d" style="width:78%"></i><i class="a" style="width:12%"></i><i class="r" style="flex:1"></i></div><span class="small">14 of 18 · 78 %</span></td><td>active</td></tr>
+          <tr><td>M2 Payments</td><td>31 Jan</td><td><div class="stack"><i class="d" style="width:21%"></i><i class="a" style="width:30%"></i><i class="r" style="flex:1"></i></div><span class="small">5 of 24 · 21 % · ⛔ 3</span></td><td>active</td></tr>
+          <tr><td>M3 Launch</td><td>31 Mar</td><td><div class="stack"><i class="r" style="flex:1"></i></div><span class="small">0 of 9</span></td><td>planned</td></tr>
+          <tr><td class="muted">No milestone</td><td>—</td><td><div class="stack"><i class="d" style="width:73%"></i><i class="r" style="flex:1"></i></div><span class="small">8 of 11 · 73 %</span></td><td></td></tr>
+        </table>
+        <div class="small muted">Late milestone (target passed, not completed) gets "Late" text and a bold border. Bars: done · active · remaining, tooltip "n of m · %".</div>
+      </div>
+      <div class="grid2">
+        <div class="panel"><h2>By status</h2><div class="stack" style="height:20px"><i class="d" style="width:46%"></i><i class="a" style="width:29%"></i><i class="r" style="flex:1"></i></div><div class="small muted">click a segment → board filtered</div></div>
+        <div class="panel"><h2>By assignee</h2>
+          <div class="small">Priya <div class="stack"><i class="d" style="width:50%"></i><i class="a" style="width:30%"></i><i class="r" style="flex:1"></i></div></div>
+          <div class="small">Sam <div class="stack"><i class="d" style="width:70%"></i><i class="a" style="width:10%"></i><i class="r" style="flex:1"></i></div></div>
+          <div class="small">Unassigned <div class="stack"><i class="r" style="flex:1"></i></div></div></div>
+      </div>
+      <div class="panel"><h2>Done per week</h2><div class="box-x" style="height:110px"></div><div class="small muted">last 12 weeks, from task history (first move to done); bars + labels</div></div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="panel">
+        <h2>How this is counted <span class="anno">FR-6.7 explain panel</span></h2>
+        <dl class="fields small">
+          <dt>Rule</dt><dd><b>Task count</b> (project setting · <a href="06-project-settings.html">change</a>)</dd>
+          <dt>Formula</dt><dd>done ÷ (all − cancelled)</dd>
+          <dt>Inputs</dt><dd>done 27 · all 62 · cancelled 3 → 27 ÷ 59</dd>
+          <dt>Scope</dt><dd>all repositories + platform tasks; milestone filter: all</dd>
+          <dt>Computed</dt><dd>just now · live</dd>
+        </dl>
+        <a class="small" href="#">Show the 59 counted tasks</a>
+      </div>
+      <div class="panel">
+        <h2>Blocked tasks</h2>
+        <div class="small"><span class="mono">API-42</span> Refund endpoint 500 — by <span class="mono">API-40</span> · since 5 min · Priya</div>
+        <div class="small"><span class="mono">API-47</span> Webhook retries — by <span class="mono">API-40</span> · 2 d · —</div>
+        <div class="small"><span class="mono">T-130</span> Refund e-mail — by <span class="mono">API-42</span> · 1 d · Robin</div>
+        <div class="small"><span class="mono">WEB-25</span> Card form a11y — status "blocked" at source · 4 d</div>
+        <a class="small" href="08-board-list.html">All blocked on board</a>
+      </div>
+      <div class="panel" style="border-style:dashed"><span class="muted">Approvals · requirement changes · delivery risks — T-088 (R4)</span></div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>

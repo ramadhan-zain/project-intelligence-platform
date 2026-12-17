@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>S-04 Organization admin</title>
+<link rel="stylesheet" href="wireframe.css"></head>
+<body data-level="org" data-nav="org" data-crumb="Settings &amp; members"
+  data-note="<b>S-04 Organization admin</b> · T-071, T-031, T-030 · owner / admin only (others get 403 page). Invite dialog shown open on the right.">
+<main id="page">
+  <div class="head"><h1>Organization settings</h1></div>
+  <div class="tabs"><span>General</span><span class="on">Members</span><span class="muted">Integrations · R2</span></div>
+
+  <div class="cols">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <div class="panel">
+        <h2>General</h2>
+        <dl class="fields">
+          <dt>Name</dt><dd><span class="input">Acme Studio</span></dd>
+          <dt>Slug</dt><dd><span class="input mono">acme-studio</span> <span class="small muted">changes every URL; old links stop working</span></dd>
+          <dt>Created</dt><dd>20 Nov 2026</dd>
+        </dl>
+        <div style="margin-top:8px"><button class="btn primary">Save</button></div>
+      </div>
+
+      <div class="head">
+        <span class="input">Search name or e-mail</span>
+        <span class="input select">Role: all</span>
+        <span class="input select">Status: active, invited</span>
+        <button class="btn primary right">Invite member</button>
+      </div>
+      <table>
+        <tr><th class="sort">Name</th><th>E-mail</th><th>Role</th><th>Status</th><th>Joined</th><th></th></tr>
+        <tr><td><span class="avatar sm"></span> Jamie Doe <span class="muted small">(you)</span></td><td class="mono">jamie@acme.test</td><td><span class="input select" title="Last owner cannot be demoted">owner 🔒</span></td><td>active</td><td>20 Nov</td><td class="muted small">last owner</td></tr>
+        <tr><td><span class="avatar sm"></span> Sam Lee</td><td class="mono">sam@acme.test</td><td><span class="input select">admin</span></td><td>active</td><td>21 Nov</td><td>⋯</td></tr>
+        <tr><td><span class="avatar sm"></span> Priya N.</td><td class="mono">priya@acme.test</td><td><span class="input select">member</span></td><td>suspended</td><td>02 Dec</td><td>⋯ <span class="small">Reactivate</span></td></tr>
+      </table>
+      <div class="pager"><span>3 of 3 members</span><span>‹ Prev · Next ›</span></div>
+
+      <div class="panel">
+        <h2>Pending invitations</h2>
+        <table>
+          <tr><th>E-mail</th><th>Role</th><th>Invited by</th><th>Sent</th><th>Expires</th><th></th></tr>
+          <tr><td class="mono">lee@acme.test</td><td>member</td><td>Sam Lee</td><td>15 Dec</td><td>22 Dec</td><td><a href="#">Resend</a> · <a href="#">Revoke</a></td></tr>
+          <tr><td class="mono">ana@acme.test</td><td>admin</td><td>Jamie Doe</td><td>01 Dec</td><td class="muted">expired</td><td><a href="#">Resend</a></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="box-shadow:0 8px 24px rgba(0,0,0,.15)">
+      <div class="frame-title">Dialog · Invite member</div>
+      <div class="field"><label>E-mail(s)</label><span class="input wide">one per line or comma-separated</span></div>
+      <div class="field"><label>Organization role</label><span class="input select">member</span></div>
+      <div class="small muted">owner · admin · member (OQ-007). Project roles are set per project.</div>
+      <div class="head" style="margin-top:8px"><button class="btn ghost right">Cancel</button><button class="btn primary">Send invitation</button></div>
+      <hr>
+      <div class="frame-title">Row menu ⋯</div>
+      <div>Change role · Suspend · <b>Remove…</b> (confirm: "Removes access to all projects; their history stays")</div>
+    </div>
+  </div>
+</main>
+<script src="shell.js"></script>
+</body></html>
