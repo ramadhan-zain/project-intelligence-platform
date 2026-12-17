@@ -20,6 +20,9 @@ importers:
       '@pip/db':
         specifier: workspace:*
         version: link:packages/db
+      '@pip/domain':
+        specifier: workspace:*
+        version: link:packages/domain
       '@types/node':
         specifier: 26.6.6
         version: 26.6.6

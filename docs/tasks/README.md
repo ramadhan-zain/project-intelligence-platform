@@ -34,7 +34,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-014](backlog/T-014-status-mapping.md) status mapping | R2 | S | ready | FR-3.10, AC-3 |
 | [T-015](backlog/T-015-task-id-extraction.md) task id extraction | R2 | S | ready | FR-4.6, BR-017 |
 | [T-016](backlog/T-016-authority-and-conflict-rules.md) authority and conflict rules | R2 | M | ready | BR-002, BR-003, BR-004, BR-005, BR-006 |
-| [T-017](backlog/T-017-permission-evaluation.md) permission evaluation | R1 | M | ready | FR-1.5, FR-10.2, FR-10.4, BR-014, BR-015 |
+| [T-017](done/T-017-permission-evaluation.md) permission evaluation | R1 | M | done 2026-12-18 | FR-1.5, FR-10.2, FR-10.4, BR-014, BR-015 |
 | [T-018](backlog/T-018-progress-rules-and-risk-flags.md) progress rules and risk flags | R1 | M | ready | FR-6.7, BR-016, BR-008, AC-13 |
 
 ## Phase 3 — Persistence

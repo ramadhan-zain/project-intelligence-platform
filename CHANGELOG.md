@@ -39,6 +39,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   current? }` for every error response; cursor lists `{ items, next_cursor, total? }` with repeated filters and
   `?sort=-field`; typed client `createClient().call(route, …)`; REST contract frozen at 1.0 [T-012].
 - `make schemas` also writes `apps/api/openapi.json` [T-012].
+- **Permission evaluation:** pure `can(actor, action, resource)` in `@pip/domain` for the organization and
+  project role matrix and project shares; shared-organization clients get only what the share grants, never
+  internal activity or private documents, and a share never reaches beyond its project (OQ-051 – OQ-054) [T-017].
 
 ### Deployment
 

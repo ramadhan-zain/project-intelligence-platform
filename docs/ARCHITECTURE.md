@@ -131,6 +131,10 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 | Approvals | ✓ | ✓ | — | design only | — | — | if shared |
 | QA results | ✓ | ✓ | — | — | ✓ | — | — |
 
+Evaluated by `can()` in `packages/domain/src/permissions.ts`. Org members without a project role, owner / admin
+reach and inactive memberships: OQ-051. Share flags and the client column: OQ-052. Designer "design only": OQ-053.
+Private documents are creator only (OQ-045).
+
 Secrets: AES-256-GCM, key from environment, key id stored for rotation (OQ-021, OQ-046). Webhooks: signature
 checked before parsing (NFR-9). Tokens: stored as hashes, scoped, revocable; permission checks read current grants
 on every request, no long-lived cached grants (NFR-17). A token is resolved before its organization is known through
