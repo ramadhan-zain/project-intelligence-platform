@@ -102,6 +102,31 @@ export {
   updateOrganization,
   VersionConflictError,
 } from "./organizations.js";
+export {
+  AlreadyProjectMemberError,
+  addProjectMember,
+  createProject,
+  findProjectOrganization,
+  getProject,
+  getProjectMember,
+  listProjectMembers,
+  listProjects,
+  type NewProject,
+  NotOrganizationMemberError,
+  type Project,
+  ProjectDatesError,
+  type ProjectFilter,
+  type ProjectMember,
+  type ProjectMemberFilter,
+  type ProjectPatch,
+  type ProjectRole,
+  type ProjectSortField,
+  type ProjectStatus,
+  type ProjectVisibility,
+  removeProjectMember,
+  updateProject,
+  updateProjectMember,
+} from "./projects.js";
 export * from "./schema/index.js";
 export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";
 export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";

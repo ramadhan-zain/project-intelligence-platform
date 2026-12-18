@@ -2,10 +2,11 @@ import { HealthResponse } from "../health.js";
 import { AUTH_ROUTES } from "./auth.js";
 import { INVITATION_ROUTES } from "./invitations.js";
 import { ORGANIZATION_ROUTES } from "./organizations.js";
+import { PROJECT_ROUTES } from "./projects.js";
 import { defineRoute } from "./route.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.3.0";
+export const REST_API_CONTRACT_VERSION = "1.4.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
@@ -19,4 +20,10 @@ export const healthRoute = defineRoute({
 });
 
 /** Every route the API serves. Adding one changes `apps/api/openapi.json` (`make schemas`). */
-export const ROUTES = [healthRoute, ...AUTH_ROUTES, ...INVITATION_ROUTES, ...ORGANIZATION_ROUTES] as const;
+export const ROUTES = [
+  healthRoute,
+  ...AUTH_ROUTES,
+  ...INVITATION_ROUTES,
+  ...ORGANIZATION_ROUTES,
+  ...PROJECT_ROUTES,
+] as const;

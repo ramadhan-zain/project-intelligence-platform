@@ -123,7 +123,7 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 
 | Action | owner/admin | manager | developer | designer | qa | viewer | client (shared) |
 |---|---|---|---|---|---|---|---|
-| Manage org, members, integrations | ✓ | — | — | — | — | — | — |
+| Manage org, members, integrations; create projects | ✓ | — | — | — | — | — | — |
 | Manage project, members, shares | ✓ | ✓ | — | — | — | — | — |
 | Read tasks, activity, internal docs | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | per share |
 | Write tasks, comments | ✓ | ✓ | ✓ | ✓ | ✓ | — | comment if shared |
@@ -133,14 +133,15 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 
 Evaluated by `can()` in `packages/domain/src/permissions.ts`. Org members without a project role, owner / admin
 reach and inactive memberships: OQ-051. Share flags and the client column: OQ-052. Designer "design only": OQ-053.
-Private documents are creator only (OQ-045).
+Private documents are creator only (OQ-045). Creating projects: OQ-071.
 
 Secrets: AES-256-GCM, key from environment, key id stored for rotation (OQ-021, OQ-046). Webhooks: signature
 checked before parsing (NFR-9). Tokens: stored as hashes, scoped, revocable; permission checks read current grants
 on every request, no long-lived cached grants (NFR-17). A token is resolved before its organization is known through
 `app.resolve_integration_token` / `app.resolve_api_token` (OQ-046); an invitation link likewise through
-`app.find_invitation` (exact token hash → invitation and organization id, OQ-064). These are the only SECURITY
-DEFINER paths past RLS.
+`app.find_invitation` (exact token hash → invitation and organization id, OQ-064), and a project route through
+`app.find_project_organization` (project id → organization id, only for an active member of it, OQ-070). These are
+the only SECURITY DEFINER paths past RLS.
 
 ## 7. Decisions and positions
 

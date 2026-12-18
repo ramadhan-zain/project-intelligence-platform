@@ -40,6 +40,21 @@ export const MEMBERSHIP_STATUSES = ["invited", "active", "suspended"] as const;
 export const MembershipStatus = z.enum(MEMBERSHIP_STATUSES);
 export type MembershipStatus = z.infer<typeof MembershipStatus>;
 
+/** Project statuses (FR-1.3, OQ-042); `archived` takes the place of deleting a project (OQ-071). */
+export const PROJECT_STATUSES = ["planned", "active", "on_hold", "completed", "archived"] as const;
+export const ProjectStatus = z.enum(PROJECT_STATUSES);
+export type ProjectStatus = z.infer<typeof ProjectStatus>;
+
+/** Who reads a project: every active member of its organization, or its project members only (OQ-051). */
+export const PROJECT_VISIBILITIES = ["organization", "members"] as const;
+export const ProjectVisibility = z.enum(PROJECT_VISIBILITIES);
+export type ProjectVisibility = z.infer<typeof ProjectVisibility>;
+
+/** Project roles (OQ-007); `client` comes only from a project share, never from these routes (OQ-072). */
+export const PROJECT_ROLES = ["manager", "developer", "designer", "qa", "viewer", "client"] as const;
+export const ProjectRole = z.enum(PROJECT_ROLES);
+export type ProjectRole = z.infer<typeof ProjectRole>;
+
 /** Invitation states (T-119). A pending invitation past its expiry reads as `expired` (OQ-061). */
 export const INVITATION_STATUSES = ["pending", "accepted", "declined", "revoked", "expired"] as const;
 export const InvitationStatus = z.enum(INVITATION_STATUSES);

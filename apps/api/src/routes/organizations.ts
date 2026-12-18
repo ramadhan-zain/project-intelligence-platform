@@ -27,8 +27,9 @@ import {
   withTenant,
 } from "@pip/db";
 import { canChangeMembership, type OrganizationRole } from "@pip/domain";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { HttpError } from "../errors.js";
+import { decodeCursor, ifMatchVersion, nextCursor } from "../lib/http.js";
 import { requireAdmin, requireMember } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
@@ -61,32 +62,6 @@ function toMemberBody(member: Member): MemberBody {
 
 const organizationNotFound = () => new HttpError("not_found", "Organization not found");
 const memberNotFound = () => new HttpError("not_found", "Member not found");
-
-/** The version in `If-Match` (`3` or `"3"`); missing or malformed → `400 validation_failed`. */
-function ifMatchVersion(req: FastifyRequest): number {
-  const raw = req.headers["if-match"];
-  const match = typeof raw === "string" ? /^\s*"?(\d{1,9})"?\s*$/.exec(raw) : null;
-  if (!match?.[1]) {
-    throw new HttpError("validation_failed", "Send If-Match with the version you are changing", {
-      issues: [{ field: "headers.if-match", message: "Required: the resource's current version" }],
-    });
-  }
-  return Number(match[1]);
-}
-
-/** The opaque list cursor is the offset of the next page. */
-const encodeCursor = (offset: number) => Buffer.from(String(offset)).toString("base64url");
-
-function decodeCursor(cursor: string | undefined): number {
-  if (cursor === undefined) return 0;
-  const offset = Number(Buffer.from(cursor, "base64url").toString());
-  if (!Number.isSafeInteger(offset) || offset < 0) {
-    throw new HttpError("validation_failed", "Invalid query", {
-      issues: [{ field: "query.cursor", message: "Pass back next_cursor unchanged" }],
-    });
-  }
-  return offset;
-}
 
 function toMemberHttpError(err: unknown): unknown {
   if (err instanceof LastOwnerError) {
@@ -161,12 +136,7 @@ export function registerOrganizationRoutes(app: FastifyInstance, { db }: Organiz
         limit: query.limit,
       }),
     );
-    const next = offset + items.length;
-    return {
-      items: items.map(toMemberBody),
-      next_cursor: items.length > 0 && next < total ? encodeCursor(next) : null,
-      total,
-    };
+    return { items: items.map(toMemberBody), next_cursor: nextCursor(offset, items.length, total), total };
   });
 
   registerRoute(app, updateMemberRoute, async ({ params, body, req }) => {

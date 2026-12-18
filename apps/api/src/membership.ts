@@ -1,6 +1,21 @@
-// The caller's standing in an organization, for organization-scoped routes (T-017 permissions, T-031, T-119).
-import { type Database, listMemberships } from "@pip/db";
-import { type Actor, can, type MembershipStatus, type OrganizationRole } from "@pip/domain";
+// The caller's standing in an organization or a project, for scoped routes (T-017 permissions, T-031, T-032,
+// T-119). Grants are read on every request (NFR-17).
+import {
+  type Database,
+  findProjectOrganization,
+  getProject,
+  listMemberships,
+  type Project,
+  withTenant,
+} from "@pip/db";
+import {
+  type Action,
+  type Actor,
+  can,
+  type MembershipStatus,
+  type OrganizationRole,
+  type Resource,
+} from "@pip/domain";
 import { HttpError } from "./errors.js";
 import type { Principal } from "./principal.js";
 
@@ -10,12 +25,16 @@ export interface OrganizationStanding {
   actor: Actor;
 }
 
-/** The caller's active membership in `orgId`. Not an active member → `404 not_found` (no leak). */
-export async function requireMember(
-  db: Database,
-  principal: Principal,
-  orgId: string,
-): Promise<OrganizationStanding> {
+export interface ProjectStanding {
+  orgId: string;
+  project: Project;
+  /** The caller's grants, their role in this project included. */
+  actor: Actor;
+  resource: Resource;
+}
+
+/** The caller's organization memberships as an actor without project roles. */
+async function loadActor(db: Database, principal: Principal) {
   const memberships = await listMemberships(db, principal.userId);
   const actor: Actor = {
     userId: principal.userId,
@@ -27,6 +46,16 @@ export async function requireMember(
     projects: [],
     shares: [],
   };
+  return { memberships, actor };
+}
+
+/** The caller's active membership in `orgId`. Not an active member → `404 not_found` (no leak). */
+export async function requireMember(
+  db: Database,
+  principal: Principal,
+  orgId: string,
+): Promise<OrganizationStanding> {
+  const { memberships, actor } = await loadActor(db, principal);
   const own = memberships.find((m) => m.organization.id === orgId && m.status === "active");
   if (!own) throw new HttpError("not_found", "Organization not found");
   return { role: own.role as OrganizationRole, organizationName: own.organization.name, actor };
@@ -44,4 +73,44 @@ export async function requireAdmin(
     throw new HttpError("forbidden", refusal);
   }
   return standing;
+}
+
+/** The actor with their role in `project`, and the project as a permission resource. */
+export function projectGrants(actor: Actor, project: Project): { actor: Actor; resource: Resource } {
+  return {
+    actor: {
+      ...actor,
+      projects: project.myRole ? [{ projectId: project.id, role: project.myRole }] : [],
+    },
+    resource: {
+      organizationId: project.organizationId,
+      projectId: project.id,
+      projectVisibility: project.visibility,
+    },
+  };
+}
+
+/**
+ * The project and the caller's grants on it, if they may take `action` there. A project they may not read is
+ * `404 not_found`, whether or not it exists (OQ-070); one they read but may not act on is `403 forbidden`.
+ */
+export async function requireProject(
+  db: Database,
+  principal: Principal,
+  projectId: string,
+  action: Action = "project.read",
+  refusal = "Only owners, admins and the project's managers manage the project",
+): Promise<ProjectStanding> {
+  const notFound = () => new HttpError("not_found", "Project not found");
+  const orgId = await findProjectOrganization(db, principal.userId, projectId);
+  if (!orgId) throw notFound();
+  const project = await withTenant(db, { orgId, userId: principal.userId }, (tx) =>
+    getProject(tx, projectId),
+  );
+  if (!project) throw notFound();
+  const { actor } = await loadActor(db, principal);
+  const grants = projectGrants(actor, project);
+  if (!can(grants.actor, "project.read", grants.resource)) throw notFound();
+  if (!can(grants.actor, action, grants.resource)) throw new HttpError("forbidden", refusal);
+  return { orgId, project, ...grants };
 }

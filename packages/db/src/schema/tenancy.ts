@@ -1,6 +1,13 @@
 // Tenancy, projects and repositories (T-021, FR-1.1–FR-1.7, FR-2.10, FR-10.1).
 // Allowed values: OQ-007 (roles), OQ-042 (statuses). RLS: OQ-004, OQ-041.
-import { INTEGRATION_MODES, MEMBERSHIP_STATUSES, ORGANIZATION_ROLES } from "@pip/contracts";
+import {
+  INTEGRATION_MODES,
+  MEMBERSHIP_STATUSES,
+  ORGANIZATION_ROLES,
+  PROJECT_ROLES,
+  PROJECT_STATUSES,
+  PROJECT_VISIBILITIES,
+} from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -19,10 +26,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 
-export { MEMBERSHIP_STATUSES, ORGANIZATION_ROLES };
-export const PROJECT_ROLES = ["manager", "developer", "designer", "qa", "viewer", "client"] as const;
-export const PROJECT_STATUSES = ["planned", "active", "on_hold", "completed", "archived"] as const;
-export const PROJECT_VISIBILITIES = ["organization", "members"] as const;
+export { MEMBERSHIP_STATUSES, ORGANIZATION_ROLES, PROJECT_ROLES, PROJECT_STATUSES, PROJECT_VISIBILITIES };
 export const REPOSITORY_PROVIDERS = ["github"] as const;
 export const INTEGRATION_STATUSES = ["pending", "active", "paused", "error"] as const;
 
@@ -100,6 +104,8 @@ export const projects = pgTable(
     projectManagerId: uuid("project_manager_id"),
     startDate: date("start_date"),
     targetDate: date("target_date"),
+    /** Optimistic concurrency for `PATCH` with `If-Match` (T-032). */
+    version: integer("version").notNull().default(1),
     ...timestamps,
   },
   (t) => [
