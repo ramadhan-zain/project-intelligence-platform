@@ -70,6 +70,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   unless asked); owners, admins and the project's managers change projects with `If-Match` and add, re-role and
   remove project members; each response reports the caller's `permissions`; every project and project-member
   change is written to the audit log; REST contract 1.4 (OQ-070 – OQ-074) [T-032].
+- **Repositories:** anyone who reads a project lists its repositories; owners, admins and the project's managers
+  register several GitHub repositories to one project (`owner/name`, URL, default branch, default `main`);
+  integration status and last sync time are read-only; one repository is registered once per organization
+  (`409 already_registered`); every registration is written to the audit log; REST contract 1.5
+  (OQ-075 – OQ-077) [T-033].
 
 ### Deployment
 

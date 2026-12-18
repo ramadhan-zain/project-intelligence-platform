@@ -60,6 +60,16 @@ export const INVITATION_STATUSES = ["pending", "accepted", "declined", "revoked"
 export const InvitationStatus = z.enum(INVITATION_STATUSES);
 export type InvitationStatus = z.infer<typeof InvitationStatus>;
 
+/** Git providers a repository can be registered from (FR-1.6, OQ-042). */
+export const REPOSITORY_PROVIDERS = ["github"] as const;
+export const RepositoryProvider = z.enum(REPOSITORY_PROVIDERS);
+export type RepositoryProvider = z.infer<typeof RepositoryProvider>;
+
+/** Repository and integration states (OQ-042); set by synchronization, never by clients (FR-1.6). */
+export const INTEGRATION_STATUSES = ["pending", "active", "paused", "error"] as const;
+export const IntegrationStatus = z.enum(INTEGRATION_STATUSES);
+export type IntegrationStatus = z.infer<typeof IntegrationStatus>;
+
 /** Integration modes (FR-3.6–FR-3.8). Hybrid is the default. */
 export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");

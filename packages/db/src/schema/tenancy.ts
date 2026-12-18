@@ -2,11 +2,13 @@
 // Allowed values: OQ-007 (roles), OQ-042 (statuses). RLS: OQ-004, OQ-041.
 import {
   INTEGRATION_MODES,
+  INTEGRATION_STATUSES,
   MEMBERSHIP_STATUSES,
   ORGANIZATION_ROLES,
   PROJECT_ROLES,
   PROJECT_STATUSES,
   PROJECT_VISIBILITIES,
+  REPOSITORY_PROVIDERS,
 } from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
@@ -26,9 +28,15 @@ import {
 } from "drizzle-orm/pg-core";
 import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 
-export { MEMBERSHIP_STATUSES, ORGANIZATION_ROLES, PROJECT_ROLES, PROJECT_STATUSES, PROJECT_VISIBILITIES };
-export const REPOSITORY_PROVIDERS = ["github"] as const;
-export const INTEGRATION_STATUSES = ["pending", "active", "paused", "error"] as const;
+export {
+  INTEGRATION_STATUSES,
+  MEMBERSHIP_STATUSES,
+  ORGANIZATION_ROLES,
+  PROJECT_ROLES,
+  PROJECT_STATUSES,
+  PROJECT_VISIBILITIES,
+  REPOSITORY_PROVIDERS,
+};
 
 /** Global: a person can belong to several organizations. No RLS (OQ-041); shape follows Better Auth (OQ-002). */
 export const users = pgTable(
