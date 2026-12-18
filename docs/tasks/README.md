@@ -57,7 +57,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-030](done/T-030-authentication-and-sessions.md) authentication and sessions | R1 | M | done 2026-12-18 — D-009 | FR-1.2 |
 | [T-031](done/T-031-organizations-and-members-api.md) organizations and members api | R1 | S | done 2026-12-18 | FR-1.1, FR-1.2 |
 | [T-032](done/T-032-projects-and-project-members-api.md) projects and project members api | R1 | M | done 2026-12-18 | FR-1.3, FR-1.4, FR-1.5 |
-| [T-033](backlog/T-033-repository-registration-api.md) repository registration api | R1 | S | blocked (by T-032) | FR-1.6, FR-1.7 |
+| [T-033](done/T-033-repository-registration-api.md) repository registration api | R1 | S | done 2026-12-18 | FR-1.6, FR-1.7 |
 | [T-034](backlog/T-034-task-api-with-source-ownership.md) task api with source ownership | R1 | M | blocked (by T-022, T-016) | FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 |
 | [T-035](backlog/T-035-document-api-versions-restore.md) document api versions restore | R1 | M | ready | FR-11.1, FR-11.2, FR-11.4, FR-11.5 |
 | [T-036](backlog/T-036-activity-timeline-api.md) activity timeline api | R1 | S | ready | FR-1.8 |

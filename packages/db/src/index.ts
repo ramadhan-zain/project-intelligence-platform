@@ -127,6 +127,15 @@ export {
   updateProject,
   updateProjectMember,
 } from "./projects.js";
+export {
+  type IntegrationStatus,
+  listRepositories,
+  type NewRepository,
+  type Repository,
+  type RepositoryProvider,
+  RepositoryRegisteredError,
+  registerRepository,
+} from "./repositories.js";
 export * from "./schema/index.js";
 export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";
 export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";

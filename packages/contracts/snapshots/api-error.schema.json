@@ -18,6 +18,7 @@
         "invitation_exists",
         "slug_taken",
         "last_owner",
+        "already_registered",
         "member_in_use",
         "invitation_unavailable",
         "source_owned",
