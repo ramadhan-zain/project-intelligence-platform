@@ -2,6 +2,8 @@
 
 **Version:** 0.1 draft (2026-11-20) — to be frozen as 1.0 by T-011.
 **Changelog:** 0.1 initial draft from source §4.2–§4.7 (FR-3.1–FR-3.12), config shape per OQ-016.
+Canonical task and document schemas written by T-010 as event payloads (`src/adapter/canonical.ts`, OQ-104);
+T-011 adds the config schema and freezes this contract.
 **Schema source:** `packages/contracts/src/adapter/`; snapshots `project-sync.schema.json`,
 `canonical-task.schema.json`, `canonical-document.schema.json`.
 

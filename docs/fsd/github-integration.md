@@ -18,6 +18,9 @@ GitHub owns this contract; this file records what the platform consumes and how 
 
 ## Mapping (FR-4.3)
 
+Platform events and their v1 payloads: event-envelope-contract.md §Event types (OQ-105). A change T-040 needs
+is a new `schema_version`.
+
 | GitHub event / action | Platform event | Records |
 |---|---|---|
 | `installation_repositories.added` | `git.repository_connected` | repository integration status → `connected`, enqueue initial sync |

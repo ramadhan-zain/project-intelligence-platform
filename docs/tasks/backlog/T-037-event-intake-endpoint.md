@@ -1,6 +1,6 @@
 # T-037 — Event intake endpoint
 
-**Phase:** 4 — Services / API · **Release:** R2 · **Status:** blocked (by T-010, T-024, T-027) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R2 · **Status:** ready · **Size:** M
 **Satisfies:** FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 · **Depends on:** T-010, T-024, T-027 · **Gated by:** —
 **Files:** `apps/api/src/routes/integration-events.ts`
 

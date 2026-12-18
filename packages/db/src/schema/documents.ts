@@ -1,6 +1,6 @@
 // Project documents with version history, technical decisions and document links (T-023, FR-2.4, FR-2.5,
 // FR-11.4). Allowed values, the source key and what a version holds: OQ-045. RLS: OQ-004.
-import { DOCUMENT_CATEGORIES } from "@pip/contracts";
+import { DOCUMENT_CATEGORIES, DOCUMENT_FORMATS, DOCUMENT_VISIBILITIES } from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -18,9 +18,8 @@ import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 import { PLATFORM_SOURCE } from "./tasks.js";
 import { projects, repositories, repositoryIntegrations, users } from "./tenancy.js";
 
-// Values of the canonical document (docs/fsd/adapter-contract.md).
-export const DOCUMENT_FORMATS = ["markdown", "json", "text"] as const;
-export const DOCUMENT_VISIBILITIES = ["organization", "project", "shared", "private"] as const;
+// Values of the canonical document (docs/fsd/adapter-contract.md); defined in contracts since T-010 (OQ-104).
+export { DOCUMENT_FORMATS, DOCUMENT_VISIBILITIES };
 /** How a document came to exist (FR-11.1); `generated` and `agent` are derived, never authoritative (BR-003). */
 export const DOCUMENT_ORIGINS = [
   "repository",

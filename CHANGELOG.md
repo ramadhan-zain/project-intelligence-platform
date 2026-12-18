@@ -128,6 +128,10 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   different task conventions, one configured and one not, for adapter and end-to-end tests [T-006].
 - Guard test for the 80 % coverage gate over contracts and domain: lowering a threshold needs a D-number
   [T-100].
+- **Event envelope contract 1.0:** envelope and every v1 payload schema in `@pip/contracts` (14 event types,
+  six `git.*` per FR-4.3), payloads resolved by `(event_type, schema_version)` with a clear issue for an
+  unsupported version, `parseEventIntakeBody` for one envelope or a batch of up to 100, canonical task and
+  document schemas, JSON Schema snapshots per payload version (FR-9.2, FR-9.15, OQ-104–OQ-106) [T-010].
 
 ### Fixed
 
