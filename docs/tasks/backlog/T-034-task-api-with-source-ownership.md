@@ -21,3 +21,4 @@ Platform-native tasks can be created and updated (assignment, status, priority, 
 - 2026-11-20: created by bootstrap.
 - 2026-11-20: `start_date` added for the Gantt view (D-006, OQ-035).
 - 2026-11-30: write tasks only through `createTask` / `updateTask` (`packages/db/src/tasks.ts`, T-022); a direct update writes no version row.
+- 2026-12-18: from T-038: queue the realtime change with `notifyProjectChange(tx, notice)` (`@pip/db`) in the same transaction as the write (task created or changed through the API: `task.changed`); PostgreSQL delivers it on commit only (OQ-081).

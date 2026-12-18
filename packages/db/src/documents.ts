@@ -26,6 +26,22 @@ const VERSIONED_FIELDS = [
 type VersionedField = (typeof VERSIONED_FIELDS)[number];
 export type DocumentPatch = Partial<Pick<Document, VersionedField>>;
 
+/** What `document.read` needs of a document of the current organization; null when there is none. */
+export async function getDocumentAccess(
+  tx: TenantTransaction,
+  documentId: string,
+): Promise<{ projectId: string; visibility: string; createdBy: string | null } | null> {
+  const [row] = await tx
+    .select({
+      projectId: documents.projectId,
+      visibility: documents.visibility,
+      createdBy: documents.createdBy,
+    })
+    .from(documents)
+    .where(eq(documents.id, documentId));
+  return row ?? null;
+}
+
 /** Inserts a document and its version 1. */
 export async function createDocument(tx: TenantTransaction, values: NewDocument): Promise<Document> {
   const [document] = await tx

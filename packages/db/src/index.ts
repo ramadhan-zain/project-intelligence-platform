@@ -10,6 +10,7 @@ export {
   countAuthRequest,
   createOrganizationForUser,
   EmailTakenError,
+  isSessionActive,
   listMemberships,
   type Membership,
   type NewSignUp,
@@ -58,6 +59,7 @@ export {
   type Document,
   type DocumentPatch,
   type DocumentVersion,
+  getDocumentAccess,
   type NewDocument,
   updateDocument,
 } from "./documents.js";
@@ -135,6 +137,7 @@ export {
   updateProject,
   updateProjectMember,
 } from "./projects.js";
+export { notifyProjectChange, PROJECT_CHANGES_CHANNEL } from "./realtime.js";
 export {
   type IntegrationStatus,
   listRepositories,

@@ -20,3 +20,4 @@ Native Markdown documents can be created and edited; every document (native or s
 
 - 2026-11-20: created by bootstrap.
 - 2026-12-09: from T-023: write through `createDocument` / `updateDocument` (`@pip/db`); a direct `tx.update(documents)` writes no version row. `document_versions` is append-only for the app role, so restore = `updateDocument` with the old title and content. "Repository-sourced" = `origin = repository`. `private` visibility (creator only) and `document_links` target checks are this task's job (OQ-045).
+- 2026-12-18: from T-038: queue the realtime change with `notifyProjectChange(tx, notice)` (`@pip/db`) in the same transaction as the write (document published or restored: `document.published`); PostgreSQL delivers it on commit only (OQ-081).

@@ -11,6 +11,7 @@ import {
   listOf,
   repeated,
   sortBy,
+  streamProjectChangesRoute,
 } from "@pip/contracts";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { z } from "zod";
@@ -147,5 +148,18 @@ describe("encodeQuery", () => {
     expect(encodeQuery({ a: undefined, b: null, c: ["x", "y"], d: false })).toBe("?c=x&c=y&d=false");
     expect(encodeQuery({})).toBe("");
     expect(encodeQuery()).toBe("");
+  });
+});
+
+describe("event stream routes (T-038)", () => {
+  it("refuses to call a stream route and sends no request", async () => {
+    const fetch = vi.fn();
+    const client = createClient({ baseUrl: "https://pip.test", fetch });
+    await expect(
+      client.call(streamProjectChangesRoute, {
+        query: { project_id: "0b9f0c4e-8a51-4b8e-9f3a-2d5c7e1a9b10" },
+      }),
+    ).rejects.toThrow(/EventSource/);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

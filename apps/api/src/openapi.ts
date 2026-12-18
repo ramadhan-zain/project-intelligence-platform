@@ -31,7 +31,15 @@ const errorRef = { $ref: "#/components/schemas/ApiError" };
 function operation(route: RouteDef) {
   const responses: Record<string, unknown> = {};
   for (const [status, schema] of Object.entries(route.responses)) {
-    if (schema) responses[status] = { description: `HTTP ${status}`, ...json(jsonSchema(schema, "output")) };
+    if (!schema) continue;
+    const body = jsonSchema(schema, "output");
+    responses[status] =
+      route.stream && status === "200"
+        ? {
+            description: "Server-Sent Events; each message's `data` is this schema",
+            content: { "text/event-stream": { schema: body } },
+          }
+        : { description: `HTTP ${status}`, ...json(body) };
   }
   const codesByStatus = new Map<number, string[]>();
   for (const code of route.errors) {

@@ -8,6 +8,7 @@ import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerRoute } from "./routes.js";
+import { registerStreamRoutes, type StreamDeps } from "./sse/stream.js";
 
 export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
 export type { AuthDeps } from "./auth/routes.js";
@@ -24,6 +25,8 @@ export interface ServerDeps {
   logger?: boolean;
   /** Sign-up, sign-in and sessions; without it every `member` route answers 401. */
   auth?: AuthDeps;
+  /** The SSE stream of project changes (T-038); needs `auth`. */
+  realtime?: Omit<StreamDeps, "db">;
 }
 
 const HEALTH_CACHE_MS = 2_000;
@@ -43,6 +46,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerProjectRoutes(app, { db: deps.auth.db });
     registerRepositoryRoutes(app, { db: deps.auth.db });
     registerAuditRoutes(app, { db: deps.auth.db });
+    if (deps.realtime) registerStreamRoutes(app, { db: deps.auth.db, ...deps.realtime });
   }
 
   // Per-dependency status, cached briefly so probes cannot overload the database (Gate 7, T-112).
