@@ -4,6 +4,7 @@ import {
   type Action,
   type Actor,
   can,
+  canChangeMembership,
   DOCUMENT_VISIBILITIES,
   MEMBERSHIP_STATUSES,
   ORGANIZATION_ROLES,
@@ -277,5 +278,27 @@ describe("role and value lists match the database", () => {
     expect(MEMBERSHIP_STATUSES).toEqual(db.MEMBERSHIP_STATUSES);
     expect(PROJECT_VISIBILITIES).toEqual(db.PROJECT_VISIBILITIES);
     expect(DOCUMENT_VISIBILITIES).toEqual(db.DOCUMENT_VISIBILITIES);
+  });
+});
+
+describe("canChangeMembership (OQ-067)", () => {
+  it("lets an owner change any membership, to any role", () => {
+    for (const target of ORGANIZATION_ROLES) {
+      expect(canChangeMembership("owner", target)).toBe(true);
+      for (const next of ORGANIZATION_ROLES) expect(canChangeMembership("owner", target, next)).toBe(true);
+    }
+  });
+
+  it("lets an admin change admins and members, never an owner and never to owner", () => {
+    expect(canChangeMembership("admin", "member")).toBe(true);
+    expect(canChangeMembership("admin", "admin", "member")).toBe(true);
+    expect(canChangeMembership("admin", "member", "admin")).toBe(true);
+    expect(canChangeMembership("admin", "owner")).toBe(false);
+    expect(canChangeMembership("admin", "owner", "member")).toBe(false);
+    expect(canChangeMembership("admin", "member", "owner")).toBe(false);
+  });
+
+  it("lets a member change nothing", () => {
+    for (const target of ORGANIZATION_ROLES) expect(canChangeMembership("member", target)).toBe(false);
   });
 });

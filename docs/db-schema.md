@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -296,6 +296,39 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## invitations
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  | → organizations.id |
+| email | text | no |  |  |
+| role | text | no |  |  |
+| status | text | no | `'pending'` |  |
+| token_hash | text | no |  |  |
+| invited_by | uuid | yes |  | → users.id |
+| sent_at | timestamp with time zone | no | `now()` |  |
+| expires_at | timestamp with time zone | no |  |  |
+| responded_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `invitations_token_hash_unique` (token_hash)
+- unique index `invitations_pending_email_key` (organization_id, lower("email"))
+- check `invitations_role_check`: `role in ('owner', 'admin', 'member')`
+- check `invitations_status_check`: `status in ('pending', 'accepted', 'declined', 'revoked', 'expired')`
+- check `invitations_email_check`: `email = lower(email)`
+- check `invitations_expiry_check`: `expires_at > sent_at`
+- index `invitations_organization_status_idx` (organization_id, status)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## milestones
 
 RLS: enabled
@@ -359,6 +392,7 @@ RLS: enabled
 | name | text | no |  |  |
 | slug | text | no |  |  |
 | settings | jsonb | no | `'{}'::jsonb` |  |
+| version | integer | no | `1` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 

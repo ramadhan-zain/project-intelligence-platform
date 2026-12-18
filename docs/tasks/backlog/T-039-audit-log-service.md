@@ -17,3 +17,6 @@ Every sensitive write listed in OQ-030 records actor, action, target, before / a
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-18: T-031 added `recordAudit(tx, entry)` (`packages/db/src/audit.ts`) and audits organization
+  membership changes with it (`member.*`). Build the service on it. Not yet audited: invitation create / revoke /
+  accept (memberships created through T-119).

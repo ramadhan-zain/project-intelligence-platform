@@ -21,6 +21,12 @@ export const API_ERROR_STATUS = {
   already_member: 409,
   /** Inviting an e-mail that already has a pending invitation; resend it instead (OQ-063). */
   invitation_exists: 409,
+  /** Changing an organization's slug to one another organization uses (OQ-069). */
+  slug_taken: 409,
+  /** Demoting, suspending or removing the organization's last active owner (OQ-067). */
+  last_owner: 409,
+  /** Removing a member who is still a task assignee, project manager or API token holder; suspend instead (OQ-068). */
+  member_in_use: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
   invitation_unavailable: 410,
   source_owned: 422,

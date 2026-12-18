@@ -186,3 +186,18 @@ function shareAllows(actor: Actor, action: Action, resource: Resource): boolean 
     return needs === "any" || share.permissions.includes(needs);
   });
 }
+
+/**
+ * Whether an active member with `actorRole` may change or remove a membership that has `targetRole`, giving it
+ * `nextRole` if a role is being set (OQ-067). An owner changes any membership; an admin only admins and members
+ * and never grants owner; a member none. The last-owner rule needs the owner count and is the data layer's.
+ */
+export function canChangeMembership(
+  actorRole: OrganizationRole,
+  targetRole: OrganizationRole,
+  nextRole?: OrganizationRole,
+): boolean {
+  if (actorRole === "owner") return true;
+  if (actorRole !== "admin") return false;
+  return targetRole !== "owner" && nextRole !== "owner";
+}

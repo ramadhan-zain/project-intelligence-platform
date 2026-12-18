@@ -25,16 +25,15 @@ import {
   InvitationUnavailableError,
   type IssuedInvitation,
   listInvitations,
-  listMemberships,
   previewInvitation,
   resendInvitation,
   revokeInvitation,
   withTenant,
 } from "@pip/db";
-import { can, type OrganizationRole } from "@pip/domain";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { HttpError } from "../errors.js";
 import { invitationMail, type Mailer } from "../mail/index.js";
+import { requireAdmin as requireOrgAdmin } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
 import type { AuthConfig } from "./config.js";
@@ -72,33 +71,9 @@ async function mapErrors<T>(fn: () => Promise<T>): Promise<T> {
 
 export const invitationNotFound = () => new HttpError("not_found", "Invitation not found");
 
-/**
- * The caller's role in `orgId` and its name, if they may manage it. Not an active member → `404 not_found`
- * (no leak); a member without `organization.manage` → `403 forbidden`.
- */
-async function requireAdmin(
-  db: Database,
-  principal: Principal,
-  orgId: string,
-): Promise<{ role: OrganizationRole; organizationName: string }> {
-  const memberships = await listMemberships(db, principal.userId);
-  const actor = {
-    userId: principal.userId,
-    organizations: memberships.map((m) => ({
-      organizationId: m.organization.id,
-      role: m.role as OrganizationRole,
-      status: m.status as "invited" | "active" | "suspended",
-    })),
-    projects: [],
-    shares: [],
-  };
-  const own = memberships.find((m) => m.organization.id === orgId && m.status === "active");
-  if (!own) throw new HttpError("not_found", "Organization not found");
-  if (!can(actor, "organization.manage", { organizationId: orgId })) {
-    throw new HttpError("forbidden", "Only owners and admins manage invitations");
-  }
-  return { role: own.role as OrganizationRole, organizationName: own.organization.name };
-}
+/** Owner or admin of `orgId` (see `requireAdmin` in membership.ts). */
+const requireAdmin = (db: Database, principal: Principal, orgId: string) =>
+  requireOrgAdmin(db, principal, orgId, "Only owners and admins manage invitations");
 
 function toBody(invitation: Invitation): InvitationBody {
   return {
