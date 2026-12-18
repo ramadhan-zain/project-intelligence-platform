@@ -209,7 +209,12 @@ Fill **Result** with date, version, tester role, pass / fail and notes.
 
 ## AC-30 — All sensitive write operations are auditable
 
-* **Setup:** to be written by the task that delivers it (see `docs/fsd/traceability.md`).
-* **Steps:** —
-* **Expected:** All sensitive write operations are auditable.
+* **Setup:** dev stack running (`make dev`); an organization owner, an admin and a plain member signed in (T-039).
+* **Steps:** as the admin: change the member's role, suspend and reactivate them; invite an e-mail, resend and
+  revoke it; create a project, add the member to it and register a repository. Then call
+  `GET /api/organizations/:orgId/audit-log` as the owner, as the admin and as the member.
+* **Expected:** owner and admin get one entry per change, newest first, each naming the actor, action, target,
+  before / after and time; filtering by `action` or `from` / `to` narrows the list; no entry holds a token,
+  secret or link. The member gets `403 forbidden`. Actions not built yet (documents, shares, approvals,
+  agent writes) are covered by the tasks listed in OQ-080.
 * **Result:** not run

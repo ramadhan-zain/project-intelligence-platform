@@ -1,9 +1,10 @@
 // Organization invitations (T-119, FR-1.2, OQ-028, OQ-055, OQ-061–OQ-064). Admin operations run in the
 // organization's tenant context; a link is resolved first through `app.find_invitation`, which is the only way
-// past RLS before the organization is known.
+// past RLS before the organization is known. Create, resend, revoke and accept are audited (OQ-030).
 
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { recordAudit } from "./audit.js";
 import { EmailTakenError, isUniqueViolation } from "./auth.js";
 import { generateToken, type Secret, tokenHashFor } from "./crypto.js";
 import { accounts } from "./schema/auth.js";
@@ -188,6 +189,12 @@ export async function createInvitation(
   }
   const invitation = await readInvitation(tx, id);
   if (!invitation) throw new Error("invitation not readable after insert");
+  await recordAudit(tx, {
+    action: "invitation.created",
+    targetType: "invitation",
+    targetId: id,
+    after: { email, role: input.role, expires_at: invitation.expiresAt.toISOString() },
+  });
   return { invitation, token };
 }
 
@@ -235,6 +242,18 @@ export async function resendInvitation(tx: TenantTransaction, id: string): Promi
   if (!updated.length) throw new InvitationUnavailableError("expired");
   const invitation = await readInvitation(tx, id);
   if (!invitation) throw new Error("invitation not readable after resend");
+  await recordAudit(tx, {
+    action: "invitation.resent",
+    targetType: "invitation",
+    targetId: id,
+    before: { email: row.email, role: row.role, state: row.state },
+    after: {
+      email: row.email,
+      role: row.role,
+      state: "pending",
+      expires_at: invitation.expiresAt.toISOString(),
+    },
+  });
   return { invitation, token };
 }
 
@@ -248,6 +267,13 @@ export async function revokeInvitation(tx: TenantTransaction, id: string): Promi
     .where(and(eq(invitations.id, id), eq(invitations.status, "pending")))
     .returning({ id: invitations.id });
   if (!updated.length) throw new InvitationUnavailableError(row.state);
+  await recordAudit(tx, {
+    action: "invitation.revoked",
+    targetType: "invitation",
+    targetId: id,
+    before: { email: row.email, role: row.role, state: row.state },
+    after: { email: row.email, role: row.role, state: "revoked" },
+  });
   return true;
 }
 
@@ -304,20 +330,33 @@ export async function claimInvitation(
   return { role: row.role };
 }
 
-/** Marks a claimed invitation accepted and adds the user as an active member with its role (FR-1.2). */
+/**
+ * Marks a claimed invitation accepted, adds the user as an active member with its role (FR-1.2) and audits it
+ * with the user as actor.
+ */
 export async function completeInvitation(
   tx: TenantTransaction,
   invitationId: string,
   userId: string,
   role: InvitationRole,
 ): Promise<void> {
-  await tx
+  const [member] = await tx
     .insert(organizationMembers)
-    .values({ organizationId: sql`app.current_org_id()`, userId, role, status: "active" });
-  await tx
+    .values({ organizationId: sql`app.current_org_id()`, userId, role, status: "active" })
+    .returning({ id: organizationMembers.id });
+  const [accepted] = await tx
     .update(invitations)
     .set({ status: "accepted", respondedAt: sql`now()` })
-    .where(eq(invitations.id, invitationId));
+    .where(eq(invitations.id, invitationId))
+    .returning({ email: invitations.email });
+  await recordAudit(tx, {
+    action: "invitation.accepted",
+    targetType: "invitation",
+    targetId: invitationId,
+    actorId: userId,
+    before: { email: accepted?.email, role, state: "pending" },
+    after: { email: accepted?.email, role, state: "accepted", user_id: userId, member_id: member?.id },
+  });
   // An accepted invitation proves the e-mail (OQ-060).
   await tx.update(users).set({ emailVerified: true }).where(eq(users.id, userId));
 }

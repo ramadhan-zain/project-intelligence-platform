@@ -13,6 +13,7 @@ Change requests against approved requirements carry reason and impact and go thr
 - [ ] CR approval → new requirement version; original approved version unchanged and viewable
 - [ ] Clients with approval permission can submit approvals and CRs; others cannot
 - [ ] MCP `create_change_request` now creates real CRs
+- [ ] CR decisions and approvals audited: actions added to `AUDIT_ACTIONS`, a test asserts each row (OQ-030, OQ-080)
 - [ ] Tests: `tests/integration/api/change-requests.test.ts`
 
 ## Notes

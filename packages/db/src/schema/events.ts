@@ -1,5 +1,6 @@
 // Project events, sync results, dead letters and the audit log (T-024, FR-2.6, FR-9.7, FR-9.9, FR-9.12, FR-10.5).
 // Dedup key, payload and allowed values: OQ-044. RLS: OQ-004.
+import { AUDIT_ACTOR_TYPES } from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -30,7 +31,6 @@ export const EVENT_SOURCE_TYPES = [
 /** Source types that need no integration (OQ-044). */
 export const UNINTEGRATED_SOURCE_TYPES = ["manual", "platform"] as const;
 export const SYNC_RESULTS = ["applied", "skipped", "conflict", "failed"] as const;
-export const AUDIT_ACTOR_TYPES = ["user", "agent", "system"] as const;
 
 /** Write through `recordEvents` (src/events.ts), which hashes the raw text and reports duplicates. */
 export const projectEvents = pgTable(

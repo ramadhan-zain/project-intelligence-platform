@@ -17,3 +17,5 @@ Users create, list and revoke personal API tokens bound to one organization and 
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-18: from T-039: `createApiToken` / `revokeApiToken` already audit (`api_token.created`, `api_token.revoked`) in the
+  data layer; the routes only call them. Assert the rows through the API here.

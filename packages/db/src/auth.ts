@@ -2,6 +2,7 @@
 // makes the user its owner (OQ-028, OQ-055). Session handling itself is Better Auth's (apps/api/src/auth).
 import { randomBytes, randomUUID } from "node:crypto";
 import { asc, eq, sql } from "drizzle-orm";
+import { recordAudit } from "./audit.js";
 import { accounts, authRateLimits } from "./schema/auth.js";
 import { organizationMembers, organizations, users } from "./schema/tenancy.js";
 import { type TenantTransaction, withTenant, withUser } from "./tenant.js";
@@ -66,7 +67,7 @@ export function isUniqueViolation(err: unknown, constraint: string): boolean {
 
 /**
  * Inserts the organization and the owner membership in the open transaction, which must run as that
- * organization (RLS). Without `explicitSlug` the slug comes from the name, and a taken one gets a random
+ * organization (RLS), and audits it (`organization.created`). Without `explicitSlug` the slug comes from the name, and a taken one gets a random
  * suffix; each attempt runs in a savepoint so a conflict does not abort the transaction. A taken
  * `explicitSlug` is not changed: its unique violation is thrown (OQ-078).
  */
@@ -93,6 +94,14 @@ export async function insertOrganization(
       await tx
         .insert(organizationMembers)
         .values({ organizationId: orgId, userId, role: "owner", status: "active" });
+      // Every way an organization comes into being is audited: sign-up, GitHub sign-up, POST (OQ-030).
+      await recordAudit(tx, {
+        action: "organization.created",
+        targetType: "organization",
+        targetId: org.id,
+        actorId: userId,
+        after: { name: org.name, slug: org.slug },
+      });
       return org;
     } catch (err) {
       if (attempt + 1 < attempts && isUniqueViolation(err, "organizations_slug_unique")) continue;

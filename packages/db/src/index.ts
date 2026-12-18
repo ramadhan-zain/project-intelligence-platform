@@ -1,4 +1,10 @@
-export { type AuditEntry, recordAudit } from "./audit.js";
+export {
+  type AuditEntry,
+  type AuditFilter,
+  type AuditRecord,
+  listAuditEntries,
+  recordAudit,
+} from "./audit.js";
 export {
   type CreatedOrganization,
   countAuthRequest,
