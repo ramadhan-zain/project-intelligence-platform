@@ -13,6 +13,7 @@ Native Markdown documents can be created and edited; every document (native or s
 - [ ] Restore creates a new version (history never rewritten)
 - [ ] Restore of a repository-sourced document refused (source owns it)
 - [ ] Visibility enforced on read
+- [ ] Document restore and delete audited: actions added to `AUDIT_ACTIONS`, a test asserts each row (OQ-030, OQ-080)
 - [ ] Tests: `tests/integration/api/documents.test.ts`
 
 ## Notes

@@ -73,6 +73,7 @@ afterAll(async () => {
   const orgs = tenants.map((t) => t.org);
   for (const table of [
     ...CREDENTIAL_TABLES,
+    "audit_log",
     "repository_integrations",
     "repositories",
     "projects",

@@ -75,6 +75,41 @@ export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");
 export type IntegrationMode = z.infer<typeof IntegrationMode>;
 
+/** Who an audit entry names as its actor (OQ-044). */
+export const AUDIT_ACTOR_TYPES = ["user", "agent", "system"] as const;
+export const AuditActorType = z.enum(AUDIT_ACTOR_TYPES);
+export type AuditActorType = z.infer<typeof AuditActorType>;
+
+/**
+ * Audited actions, `<target>.<verb>` (FR-10.5, OQ-030, OQ-080). The task that adds a sensitive write adds its
+ * action here, and a test asserting its audit row.
+ */
+export const AUDIT_ACTIONS = [
+  "organization.created",
+  "member.role_changed",
+  "member.suspended",
+  "member.reactivated",
+  "member.removed",
+  "invitation.created",
+  "invitation.resent",
+  "invitation.revoked",
+  "invitation.accepted",
+  "project.created",
+  "project.updated",
+  "project_member.added",
+  "project_member.role_changed",
+  "project_member.removed",
+  "repository.registered",
+  "integration_secret.set",
+  "integration_secret.rotated",
+  "integration_token.created",
+  "integration_token.revoked",
+  "api_token.created",
+  "api_token.revoked",
+] as const;
+export const AuditAction = z.enum(AUDIT_ACTIONS);
+export type AuditAction = z.infer<typeof AuditAction>;
+
 /** Maps any category string to a known one; unknown values become `custom` (FR-3.12). */
 export function toDocumentCategory(value: string): DocumentCategory {
   const parsed = DocumentCategory.safeParse(value);

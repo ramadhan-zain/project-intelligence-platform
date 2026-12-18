@@ -78,6 +78,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Create an organization:** any signed-in user creates another organization (`POST /api/organizations`) and
   becomes its owner; the slug is used as given (`409 slug_taken` if in use) or derived from the name; creation is
   written to the audit log; REST contract 1.6 (OQ-078) [T-120].
+- **Audit log:** owners and admins read their organization's audit log (`GET /api/organizations/:orgId/audit-log`,
+  newest first, filter by action, actor, project, target and date range); every audited action is listed in
+  `AUDIT_ACTIONS` and checked by one test; invitations (create, resend, revoke, accept), integration secrets (set,
+  replaced) and integration and API tokens (create, revoke) are now audited, as is the organization a sign-up
+  creates; entries never hold a secret, token, hash or link; REST contract 1.7 (OQ-079, OQ-080) [T-039].
 
 ### Deployment
 

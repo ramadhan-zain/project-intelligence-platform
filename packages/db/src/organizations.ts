@@ -137,7 +137,7 @@ export interface NewOrganization {
 }
 
 /**
- * Creates an organization with `userId` as its active owner and audits it (`organization.created`), in one
+ * Creates an organization with `userId` as its active owner, audited (`organization.created`), in one
  * transaction run as the new organization (FR-1.1, T-120). Throws `SlugTakenError` for a taken explicit slug.
  */
 export async function createOrganization(
@@ -148,14 +148,7 @@ export async function createOrganization(
   const orgId = randomUUID();
   try {
     return await withTenant(db, { orgId, userId }, async (tx) => {
-      const created = await insertOrganization(tx, orgId, userId, input.name, input.slug);
-      await recordAudit(tx, {
-        action: "organization.created",
-        targetType: "organization",
-        targetId: created.id,
-        before: null,
-        after: { name: created.name, slug: created.slug },
-      });
+      await insertOrganization(tx, orgId, userId, input.name, input.slug);
       const org = await getOrganization(tx);
       if (!org) throw new Error("created organization is not visible");
       return org;

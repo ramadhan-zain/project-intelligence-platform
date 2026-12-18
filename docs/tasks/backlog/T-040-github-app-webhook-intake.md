@@ -12,6 +12,7 @@ GitHub App webhooks are received, signature-verified on the raw body, deduplicat
 
 - [ ] Bad / missing signature → 401 before JSON parsing
 - [ ] Redelivered `X-GitHub-Delivery` stored once
+- [ ] Integration create and delete (installation events) audited: actions added to `AUDIT_ACTIONS`, a test asserts each row (OQ-030, OQ-080)
 - [ ] Every event in the mapping table produces the listed platform event (mock fixtures)
 - [ ] GitHub integration doc frozen at 1.0 (T-040)
 - [ ] Tests: `tests/integration/github/webhooks.test.ts`

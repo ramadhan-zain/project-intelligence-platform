@@ -1,6 +1,8 @@
 // Integration secrets, integration tokens and API tokens (T-027, NFR-7, NFR-8, AC-29). Formats: OQ-021, OQ-046.
-// Plaintext only ever leaves as a `Secret`, which logs as `[redacted]`.
+// Plaintext only ever leaves as a `Secret`, which logs as `[redacted]`. Setting or replacing a secret and creating or
+// revoking a token are audited (OQ-030); the audit entry never holds a value, ciphertext or hash.
 import { and, eq, getTableColumns, isNull, ne, sql } from "drizzle-orm";
+import { recordAudit } from "./audit.js";
 import {
   decryptSecret,
   encryptSecret,
@@ -33,7 +35,10 @@ export interface IntegrationSecretRef {
 /** Associated data: a ciphertext only decrypts on the row it was written for (NFR-7). */
 const secretContext = (integrationId: string, name: string) => `integration_secret:${integrationId}:${name}`;
 
-/** Encrypts `value` with the current key and stores it, replacing an earlier value of the same name. */
+/**
+ * Encrypts `value` with the current key and stores it, replacing an earlier value of the same name; audited as
+ * `integration_secret.set`, or `integration_secret.rotated` when it replaces one.
+ */
 export async function storeIntegrationSecret(
   tx: TenantTransaction,
   keyring: Keyring,
@@ -42,13 +47,23 @@ export async function storeIntegrationSecret(
 ): Promise<void> {
   const plaintext = typeof value === "string" ? value : value.reveal();
   const { keyId, ciphertext } = encryptSecret(keyring, plaintext, secretContext(ref.integrationId, ref.name));
-  await tx
+  const [row] = await tx
     .insert(integrationSecrets)
     .values({ ...ref, keyId, ciphertext })
     .onConflictDoUpdate({
       target: [integrationSecrets.integrationId, integrationSecrets.name],
       set: { keyId, ciphertext, updatedAt: new Date() },
-    });
+    })
+    // `xmax = 0` only on a freshly inserted row: false means an earlier value was replaced.
+    .returning({ id: integrationSecrets.id, inserted: sql<boolean>`xmax = 0` });
+  if (!row) throw new Error("integration secret not stored");
+  await recordAudit(tx, {
+    action: row.inserted ? "integration_secret.set" : "integration_secret.rotated",
+    targetType: "integration_secret",
+    targetId: row.id,
+    projectId: ref.projectId,
+    after: { integration_id: ref.integrationId, name: ref.name },
+  });
 }
 
 /** The decrypted secret, or null if the integration has none of that name. */
@@ -121,6 +136,13 @@ export async function createIntegrationToken(
     .values({ ...ref, tokenHash: hash, hint })
     .returning(integrationTokenColumns);
   if (!record) throw new Error("integration token not stored");
+  await recordAudit(tx, {
+    action: "integration_token.created",
+    targetType: "integration_token",
+    targetId: record.id,
+    projectId: record.projectId,
+    after: { integration_id: record.integrationId, hint: record.hint },
+  });
   return { token, record };
 }
 
@@ -142,26 +164,68 @@ export async function createApiToken(
     .values({ ...values, tokenHash: hash, hint })
     .returning(apiTokenColumns);
   if (!record) throw new Error("API token not stored");
+  await recordAudit(tx, {
+    action: "api_token.created",
+    targetType: "api_token",
+    targetId: record.id,
+    after: {
+      user_id: record.userId,
+      name: record.name,
+      scopes: record.scopes,
+      hint: record.hint,
+      expires_at: record.expiresAt?.toISOString() ?? null,
+    },
+  });
   return { token, record };
 }
 
-/** True if the token was live and is now revoked; refused from the next lookup on (NFR-17). */
+/** True if the token was live and is now revoked, and audited; refused from the next lookup on (NFR-17). */
 export async function revokeIntegrationToken(tx: TenantTransaction, id: string): Promise<boolean> {
-  const rows = await tx
+  const [row] = await tx
     .update(integrationTokens)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(integrationTokens.id, id), isNull(integrationTokens.revokedAt)))
-    .returning({ id: integrationTokens.id });
-  return rows.length > 0;
+    .returning({
+      projectId: integrationTokens.projectId,
+      integrationId: integrationTokens.integrationId,
+      hint: integrationTokens.hint,
+      revokedAt: integrationTokens.revokedAt,
+    });
+  if (!row) return false;
+  const token = { integration_id: row.integrationId, hint: row.hint };
+  await recordAudit(tx, {
+    action: "integration_token.revoked",
+    targetType: "integration_token",
+    targetId: id,
+    projectId: row.projectId,
+    before: { ...token, revoked_at: null },
+    after: { ...token, revoked_at: row.revokedAt?.toISOString() ?? null },
+  });
+  return true;
 }
 
+/** As `revokeIntegrationToken`, for an API token. */
 export async function revokeApiToken(tx: TenantTransaction, id: string): Promise<boolean> {
-  const rows = await tx
+  const [row] = await tx
     .update(apiTokens)
     .set({ revokedAt: sql`now()` })
     .where(and(eq(apiTokens.id, id), isNull(apiTokens.revokedAt)))
-    .returning({ id: apiTokens.id });
-  return rows.length > 0;
+    .returning({
+      userId: apiTokens.userId,
+      name: apiTokens.name,
+      hint: apiTokens.hint,
+      revokedAt: apiTokens.revokedAt,
+    });
+  if (!row) return false;
+  const token = { user_id: row.userId, name: row.name, hint: row.hint };
+  await recordAudit(tx, {
+    action: "api_token.revoked",
+    targetType: "api_token",
+    targetId: id,
+    before: { ...token, revoked_at: null },
+    after: { ...token, revoked_at: row.revokedAt?.toISOString() ?? null },
+  });
+  return true;
 }
 
 export interface IntegrationTokenGrant {

@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.6 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.7 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -13,6 +13,7 @@ error codes `slug_taken`, `last_owner`, `member_in_use` (T-031, OQ-067–OQ-069)
 `already_member` also for project members (T-032, OQ-070–OQ-074).
 1.5 repository list and registration, error code `already_registered` (T-033, OQ-075–OQ-077).
 1.6 `POST /api/organizations` creates another organization owned by the caller (T-120, OQ-078).
+1.7 organization audit log `GET /api/organizations/:orgId/audit-log` (T-039, OQ-079, OQ-080).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -86,6 +87,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/PATCH | `/api/organizations/:orgId` | settings; any active member reads, owner and admin change name and slug with `If-Match` (R-03, OQ-069) | R1 |
 | GET/PATCH/DELETE | `/api/organizations/:orgId/members`, `…/:memberId` | members (`q`, `role`, `status`, sort `name`, `role`, `joined_at`, `total`); owner and admin change role, suspend, reactivate, remove; audited (R-04, OQ-067, OQ-068) | R1 |
 | POST | `/api/organizations` | create another organization; any signed-in user, who becomes its owner; `slug` optional (derived from the name), a taken one → `409 slug_taken`; audited (OQ-055, OQ-078) | R1 |
+| GET | `/api/organizations/:orgId/audit-log` | audit log (FR-10.5), newest first: `action` (repeated, from `AUDIT_ACTIONS`), `actor_id`, `project_id`, `target_type`, `target_id`, `from` / `to` (inclusive); entry = action, actor `{ type, id, name }`, project, target, `before` / `after`, `created_at`; owner and admin only, read-only (OQ-079, OQ-080) | R1 |
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
 | GET/POST | `/api/projects/:projectId/repositories` | repositories (S-07): anyone who reads the project lists, by `external_id`; owner, admin and manager register (`provider`, `external_id` `owner/name`, optional `url`, `default_branch` default `main`); `integration_status`, `last_synced_at` read-only; one repository once per organization (`409 already_registered`); audited (OQ-075–OQ-077) | R1 |

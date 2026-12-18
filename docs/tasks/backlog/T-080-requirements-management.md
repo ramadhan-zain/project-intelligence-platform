@@ -13,6 +13,7 @@ Requirements with codes, acceptance criteria, approval status and full version h
 - [ ] Approved version immutable; edits create a draft version
 - [ ] Requirement ↔ task links visible from both sides
 - [ ] Version history and diff shown
+- [ ] Requirement approval audited: action added to `AUDIT_ACTIONS`, a test asserts the row (OQ-030, OQ-080)
 - [ ] Tests: `tests/integration/api/requirements.test.ts`, `tests/e2e/requirements.spec.ts`
 
 ## Notes
