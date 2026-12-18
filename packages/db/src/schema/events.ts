@@ -1,6 +1,6 @@
 // Project events, sync results, dead letters and the audit log (T-024, FR-2.6, FR-9.7, FR-9.9, FR-9.12, FR-10.5).
 // Dedup key, payload and allowed values: OQ-044. RLS: OQ-004.
-import { AUDIT_ACTOR_TYPES } from "@pip/contracts";
+import { AUDIT_ACTOR_TYPES, EVENT_SOURCE_TYPES as ENVELOPE_SOURCE_TYPES } from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -19,15 +19,7 @@ import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 import { organizations, projects, repositories, repositoryIntegrations } from "./tenancy.js";
 
 /** `source.type` of the envelope (docs/fsd/event-envelope-contract.md), plus `platform` for the platform's own events. */
-export const EVENT_SOURCE_TYPES = [
-  "repository_adapter",
-  "git_provider",
-  "agent",
-  "cli",
-  "manual",
-  "external_service",
-  "platform",
-] as const;
+export const EVENT_SOURCE_TYPES = [...ENVELOPE_SOURCE_TYPES, "platform"] as const;
 /** Source types that need no integration (OQ-044). */
 export const UNINTEGRATED_SOURCE_TYPES = ["manual", "platform"] as const;
 export const SYNC_RESULTS = ["applied", "skipped", "conflict", "failed"] as const;

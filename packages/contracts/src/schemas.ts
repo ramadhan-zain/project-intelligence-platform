@@ -2,6 +2,8 @@ import { z } from "zod";
 import { ApiError } from "./api/errors.js";
 import { ListQuery } from "./api/list.js";
 import { CanonicalTaskStatus, DocumentCategory } from "./enums.js";
+import { EVENT_TYPES, EventEnvelope } from "./events/envelope.js";
+import { EVENT_PAYLOAD_SCHEMAS } from "./events/registry.js";
 import { HealthResponse } from "./health.js";
 
 /**
@@ -14,7 +16,20 @@ export const SNAPSHOT_SCHEMAS: Record<string, z.ZodType> = {
   "document-category": DocumentCategory,
   "health-response": HealthResponse,
   "list-query": ListQuery,
+  "event-envelope": EventEnvelope,
+  ...eventPayloadSnapshots(),
 };
+
+/** One snapshot per payload version: `event-payload.<event_type>.v<n>` (T-010). */
+function eventPayloadSnapshots(): Record<string, z.ZodType> {
+  const entries: Record<string, z.ZodType> = {};
+  for (const type of EVENT_TYPES) {
+    for (const [version, schema] of Object.entries(EVENT_PAYLOAD_SCHEMAS[type])) {
+      entries[`event-payload.${type}.v${version}`] = schema;
+    }
+  }
+  return entries;
+}
 
 export function toJsonSchema(schema: z.ZodType): unknown {
   return z.toJSONSchema(schema, { target: "draft-2020-12" });

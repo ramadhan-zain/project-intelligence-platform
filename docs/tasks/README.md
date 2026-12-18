@@ -22,7 +22,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
-| [T-010](backlog/T-010-event-envelope-and-payload-schemas.md) event envelope and payload schemas | R1 | M | ready | FR-9.2, FR-9.15 |
+| [T-010](done/T-010-event-envelope-and-payload-schemas.md) event envelope and payload schemas | R1 | M | done 2026-12-19 | FR-9.2, FR-9.15 |
 | [T-011](backlog/T-011-adapter-contract-schemas.md) adapter contract schemas | R2 | M | ready | FR-3.1, FR-3.2, FR-3.3, FR-3.4, FR-3.5, FR-3.9, FR-3.11, FR-3.12 |
 | [T-012](done/T-012-rest-api-base-contract-and-client.md) rest api base contract and client | R1 | M | done 2026-12-17 | FR-8.4 |
 
@@ -61,7 +61,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-034](done/T-034-task-api-with-source-ownership.md) task api with source ownership | R1 | M | done 2026-12-18 | FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 |
 | [T-035](backlog/T-035-document-api-versions-restore.md) document api versions restore | R1 | M | ready | FR-11.1, FR-11.2, FR-11.4, FR-11.5 |
 | [T-036](done/T-036-activity-timeline-api.md) activity timeline api | R1 | S | done 2026-12-18 | FR-1.8 |
-| [T-037](backlog/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | blocked (by T-010, T-024, T-027) | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |
+| [T-037](backlog/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | ready | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |
 | [T-038](done/T-038-sse-hub-with-permission-filter.md) sse hub with permission filter | R1 | M | done 2026-12-18 | FR-9.10, FR-9.13, FR-9.14, NFR-17 |
 | [T-039](done/T-039-audit-log-service.md) audit log service | R1 | S | done 2026-12-18 | FR-10.5, AC-30 |
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
@@ -109,7 +109,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-054](backlog/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | blocked (by T-052) | FR-3.17, FR-3.18, FR-3.19 |
 | [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | blocked (by T-051, T-053) | FR-3.20, AC-7 |
 | [T-056](backlog/T-056-retention-job.md) retention job | R2 | S | blocked (by T-050) | NFR-14 |
-| [T-057](backlog/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | blocked (by T-010, T-051) | FR-3.21, FR-9.15 |
+| [T-057](backlog/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | blocked (by T-051) | FR-3.21, FR-9.15 |
 | [T-086](backlog/T-086-notifications.md) notifications | R4 | L | blocked (by T-051, T-038) | FR-12.1, FR-12.2 |
 | [T-087](backlog/T-087-structured-reports.md) structured reports | R4 | L | blocked (by T-051, T-080) | FR-12.3, FR-12.4, FR-11.6 |
 | [T-090](backlog/T-090-llm-provider-and-ai-summaries.md) llm provider and ai summaries | R5 | L | gated (by OQ-019) | FR-7.5, FR-7.6, FR-7.7, NFR-4, NFR-5, BR-013, AC-17 |

@@ -30,6 +30,16 @@ export const DOCUMENT_CATEGORIES = [
 export const DocumentCategory = z.enum(DOCUMENT_CATEGORIES);
 export type DocumentCategory = z.infer<typeof DocumentCategory>;
 
+/** Document formats and visibilities of the canonical document (adapter-contract.md, OQ-045). */
+export const DOCUMENT_FORMATS = ["markdown", "json", "text"] as const;
+export const DocumentFormat = z.enum(DOCUMENT_FORMATS);
+export type DocumentFormat = z.infer<typeof DocumentFormat>;
+
+/** `private` = creator only, enforced by the API (OQ-045). */
+export const DOCUMENT_VISIBILITIES = ["organization", "project", "shared", "private"] as const;
+export const DocumentVisibility = z.enum(DOCUMENT_VISIBILITIES);
+export type DocumentVisibility = z.infer<typeof DocumentVisibility>;
+
 /** Organization roles (OQ-007). */
 export const ORGANIZATION_ROLES = ["owner", "admin", "member"] as const;
 export const OrganizationRole = z.enum(ORGANIZATION_ROLES);
