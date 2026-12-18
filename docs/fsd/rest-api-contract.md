@@ -1,10 +1,12 @@
 # REST API contract
 
-**Version:** 1.1 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.2 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
 1.1 auth routes, session cookie name, error codes `invalid_credentials`, `email_taken`, `rate_limited` (T-030).
+1.2 invitation routes (R-02), password reset, sign-up with `invitation_token`, error codes `email_mismatch`,
+`already_member`, `invitation_exists`, `invitation_unavailable`, first timestamps (ISO 8601) (T-119).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -28,9 +30,13 @@ rate-limited per client address.
 | `unauthorized` | 401 | no or invalid session / token |
 | `invalid_credentials` | 401 | sign-in with a wrong e-mail or password (never says which) |
 | `forbidden` | 403 | caller may read the resource but not do this |
+| `email_mismatch` | 403 | accepting an invitation while signed in with another e-mail than the invited one (OQ-064) |
 | `not_found` | 404 | unknown route, or a resource the caller may not read (never 403: no leak) |
 | `version_conflict` | 409 | `If-Match` is stale; `current` carries the current record |
 | `email_taken` | 409 | sign-up with an e-mail that already has an account |
+| `already_member` | 409 | inviting an e-mail that already belongs to a member of the organization (OQ-063) |
+| `invitation_exists` | 409 | inviting an e-mail that has a pending invitation; resend it instead (OQ-063) |
+| `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
 | `rate_limited` | 429 | too many auth requests from one client; `Retry-After` gives the seconds to wait |
 | `internal` | 500 | anything else; the message is always "Internal server error" (no leak) |
@@ -58,12 +64,14 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | Method | Path | Purpose | Release |
 |---|---|---|---|
 | GET | `/health` (no `/api` prefix) | dependency status, `X-Release-Version` header | R1 |
-| POST | `/api/auth/sign-up` | account + organization + owner membership, signs in (OQ-055) | R1 |
+| POST | `/api/auth/sign-up` | account + organization + owner membership, or with `invitation_token` account + membership in the inviting organization; signs in (OQ-055) | R1 |
 | POST | `/api/auth/sign-in`, `/api/auth/sign-in/github` | password sign-in; GitHub sign-in / sign-up returns the authorize URL (OQ-059) | R1 |
 | GET | `/api/auth/callback/github` | OAuth callback, served by the auth library; answers with redirects, not JSON | R1 |
 | POST | `/api/auth/sign-out` | deletes the session, clears the cookie | R1 |
 | GET | `/api/auth/session` | signed-in user and memberships (R-01) | R1 |
-| POST | invitations, password reset (R-02) | T-119 | R1 |
+| POST | `/api/auth/password/forgot`, `/api/auth/password/reset` | e-mail a one-use reset link (always 204); set a new password, signs out every session (OQ-060, OQ-065, OQ-066) | R1 |
+| GET/POST/DELETE | `/api/organizations/:orgId/invitations`, `…/:invitationId/resend`, `…/:invitationId` | invite (link returned once), list, resend, revoke; owner and admin only (R-02, OQ-061–OQ-063) | R1 |
+| GET/POST | `/api/invitations/:token`, `…/accept`, `…/decline` | what a link offers; accept (signed in, invited e-mail) or decline (R-02, OQ-064) | R1 |
 | GET/POST | `/api/organizations`, `/api/organizations/:orgId/members` | organizations, members | R1 |
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects | R1 |
 | GET/POST | `/api/projects/:projectId/members` | project members | R1 |

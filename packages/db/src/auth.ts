@@ -56,7 +56,7 @@ export function slugify(name: string): string {
 }
 
 /** Postgres unique violation on `constraint`, looked up through Drizzle's wrapping error. */
-function isUniqueViolation(err: unknown, constraint: string): boolean {
+export function isUniqueViolation(err: unknown, constraint: string): boolean {
   for (let e: unknown = err; typeof e === "object" && e !== null; e = (e as { cause?: unknown }).cause) {
     const pg = e as { code?: string; constraint_name?: string };
     if (pg.code === "23505" && pg.constraint_name === constraint) return true;

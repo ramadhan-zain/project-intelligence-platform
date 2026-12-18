@@ -138,7 +138,9 @@ Private documents are creator only (OQ-045).
 Secrets: AES-256-GCM, key from environment, key id stored for rotation (OQ-021, OQ-046). Webhooks: signature
 checked before parsing (NFR-9). Tokens: stored as hashes, scoped, revocable; permission checks read current grants
 on every request, no long-lived cached grants (NFR-17). A token is resolved before its organization is known through
-`app.resolve_integration_token` / `app.resolve_api_token`, the only SECURITY DEFINER path past RLS (OQ-046).
+`app.resolve_integration_token` / `app.resolve_api_token` (OQ-046); an invitation link likewise through
+`app.find_invitation` (exact token hash → invitation and organization id, OQ-064). These are the only SECURITY
+DEFINER paths past RLS.
 
 ## 7. Decisions and positions
 

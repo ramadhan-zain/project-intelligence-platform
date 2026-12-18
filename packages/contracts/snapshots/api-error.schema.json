@@ -10,9 +10,13 @@
         "unauthorized",
         "invalid_credentials",
         "forbidden",
+        "email_mismatch",
         "not_found",
         "version_conflict",
         "email_taken",
+        "already_member",
+        "invitation_exists",
+        "invitation_unavailable",
         "source_owned",
         "rate_limited",
         "internal"

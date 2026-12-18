@@ -1,6 +1,6 @@
-// Authentication routes (T-030, FR-1.2, OQ-002, OQ-055, OQ-057, OQ-058, OQ-059). Contract routes like every
-// other; only GitHub's OAuth callback (`GET /api/auth/callback/github`) is served by the auth library itself
-// and answers with redirects, not JSON.
+// Authentication routes (T-030, T-119, FR-1.2, OQ-002, OQ-055, OQ-057–OQ-060, OQ-065, OQ-066). Contract
+// routes like every other; only GitHub's OAuth callback (`GET /api/auth/callback/github`) is served by the auth
+// library itself and answers with redirects, not JSON.
 import { z } from "zod";
 import { MembershipStatus, OrganizationRole } from "../enums.js";
 import { defineRoute } from "./route.js";
@@ -37,12 +37,27 @@ export const SessionResponse = z.object({
 });
 export type SessionResponse = z.infer<typeof SessionResponse>;
 
-export const SignUpBody = z.object({
-  name: Name,
-  email: Email,
-  password: Password,
-  organization_name: Name,
-});
+/**
+ * Exactly one of `organization_name` (creates that organization, the user its owner) and `invitation_token`
+ * (joins the inviting organization, creates none; the e-mail must be the invited one) (OQ-055).
+ */
+export const SignUpBody = z
+  .object({
+    name: Name,
+    email: Email,
+    password: Password,
+    organization_name: Name.optional(),
+    invitation_token: z.string().min(1).max(200).optional(),
+  })
+  .superRefine((body, ctx) => {
+    if ((body.organization_name === undefined) === (body.invitation_token === undefined)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["organization_name"],
+        message: "give exactly one of organization_name and invitation_token",
+      });
+    }
+  });
 export type SignUpBody = z.infer<typeof SignUpBody>;
 
 export const SignInBody = z.object({ email: Email, password: z.string().min(1).max(PASSWORD_MAX_LENGTH) });
@@ -64,6 +79,16 @@ export const GithubSignInBody = z.object({
 });
 export type GithubSignInBody = z.infer<typeof GithubSignInBody>;
 
+export const ForgotPasswordBody = z.object({ email: Email });
+export type ForgotPasswordBody = z.infer<typeof ForgotPasswordBody>;
+
+export const ResetPasswordBody = z.object({
+  /** From the e-mailed link (`/reset-password?token=…`). */
+  token: z.string().min(1).max(200),
+  password: Password,
+});
+export type ResetPasswordBody = z.infer<typeof ResetPasswordBody>;
+
 export const GithubSignInResponse = z.object({ url: z.url() });
 export type GithubSignInResponse = z.infer<typeof GithubSignInResponse>;
 
@@ -71,12 +96,19 @@ export const signUpRoute = defineRoute({
   method: "POST",
   path: "/api/auth/sign-up",
   operationId: "signUp",
-  summary: "Create an account and its organization; signs in (OQ-055)",
+  summary: "Create an account and its organization, or join an organization by invitation; signs in (OQ-055)",
   tag: "auth",
   auth: "none",
   body: SignUpBody,
   responses: { 201: SessionResponse },
-  errors: ["validation_failed", "email_taken", "rate_limited"],
+  errors: [
+    "validation_failed",
+    "email_taken",
+    "not_found",
+    "email_mismatch",
+    "invitation_unavailable",
+    "rate_limited",
+  ],
 });
 
 export const signInRoute = defineRoute({
@@ -125,10 +157,36 @@ export const getSessionRoute = defineRoute({
   errors: ["unauthorized"],
 });
 
+export const forgotPasswordRoute = defineRoute({
+  method: "POST",
+  path: "/api/auth/password/forgot",
+  operationId: "forgotPassword",
+  summary: "E-mail a one-use password reset link valid 1 hour; answers 204 whether or not the account exists",
+  tag: "auth",
+  auth: "none",
+  body: ForgotPasswordBody,
+  responses: { 204: z.null() },
+  errors: ["validation_failed", "rate_limited"],
+});
+
+export const resetPasswordRoute = defineRoute({
+  method: "POST",
+  path: "/api/auth/password/reset",
+  operationId: "resetPassword",
+  summary: "Set a new password with the link's token; signs the user out of every session (OQ-060)",
+  tag: "auth",
+  auth: "none",
+  body: ResetPasswordBody,
+  responses: { 204: z.null() },
+  errors: ["validation_failed", "rate_limited"],
+});
+
 export const AUTH_ROUTES = [
   signUpRoute,
   signInRoute,
   githubSignInRoute,
   signOutRoute,
   getSessionRoute,
+  forgotPasswordRoute,
+  resetPasswordRoute,
 ] as const;

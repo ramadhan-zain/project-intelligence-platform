@@ -8,6 +8,7 @@ import { registerRoute } from "./routes.js";
 export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
 export type { AuthDeps } from "./auth/routes.js";
 export { HttpError } from "./errors.js";
+export { CaptureMailer, type Mailer, type MailMessage, mailerFromEnv } from "./mail/index.js";
 export type { Principal } from "./principal.js";
 export { registerRoute } from "./routes.js";
 
