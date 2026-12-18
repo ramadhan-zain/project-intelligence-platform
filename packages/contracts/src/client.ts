@@ -59,6 +59,7 @@ export function createClient(options: ClientOptions) {
       ? [input?: RouteInput<D>, options?: CallOptions]
       : [input: RouteInput<D>, options?: CallOptions]
   ): Promise<RouteOutput<D>> {
+    if (route.stream) throw new Error(`${route.operationId} is an event stream: open it with EventSource`);
     const { params, query, body } = (input ?? {}) as {
       params?: Record<string, string | number>;
       query?: Record<string, QueryValue>;

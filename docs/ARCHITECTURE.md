@@ -154,5 +154,5 @@ the only SECURITY DEFINER paths past RLS.
 | ORM | Drizzle | OQ-005 (assumed) |
 | RLS | every tenant table | OQ-004 (assumed) |
 | MCP transport | Streamable HTTP | OQ-020 (assumed) |
-| SSE fan-out | PostgreSQL LISTEN/NOTIFY into API | proposed |
+| SSE fan-out | PostgreSQL LISTEN/NOTIFY into API, one listener per API process | OQ-081, OQ-083 (assumed) |
 | Built-in adapters | run in worker | OQ-034 (assumed) |

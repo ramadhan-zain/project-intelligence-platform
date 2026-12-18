@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.7 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.8 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -14,6 +14,8 @@ error codes `slug_taken`, `last_owner`, `member_in_use` (T-031, OQ-067–OQ-069)
 1.5 repository list and registration, error code `already_registered` (T-033, OQ-075–OQ-077).
 1.6 `POST /api/organizations` creates another organization owned by the caller (T-120, OQ-078).
 1.7 organization audit log `GET /api/organizations/:orgId/audit-log` (T-039, OQ-079, OQ-080).
+1.8 SSE stream `GET /api/events/stream` as a contract route with `stream: true`, `change` values, per-message
+permission check and revocation (T-038, OQ-081–OQ-085).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -95,7 +97,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | POST | `/api/tasks/:taskId/comments` | comments | R1 |
 | GET/POST/PATCH | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions` | documents, history, restore | R1 |
 | GET | `/api/projects/:projectId/activity` | timeline | R1 |
-| GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13) | R1 |
+| GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md) | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |
 | GET/POST | `/api/repositories/:id/integration`, `/sync`, `/health` | integration config, trigger sync, diagnostics | R2 |
@@ -112,3 +114,19 @@ returns the route's response type; any other status throws `ApiClientError { sta
 `data: { entity_type, entity_id, project_id, change, occurred_at }`. Change types: `task.changed`,
 `pull_request.merged`, `requirement.approved`, `document.published`, `qa.completed`, `milestone.changed`.
 Only changes the subscriber may read are sent (FR-9.14). Heartbeat comment every 25 s.
+
+- **Route.** Defined in `packages/contracts/src/api/events.ts` with `stream: true`: OpenAPI documents the 200 as
+  `text/event-stream` whose `data` is `ProjectChange`; the typed client refuses it (the browser uses
+  `EventSource`, which sends the session cookie). A first comment `: connected` follows the headers.
+- **Opening.** `401 unauthorized` without a session, `400 validation_failed` without a UUID `project_id`,
+  `404 not_found` for a project the caller may not read (whether or not it exists, as OQ-070).
+- **`change`** is `created`, `updated` or `deleted` (OQ-082); `entity_type` follows the change type: `task`,
+  `pull_request`, `requirement`, `document`, `qa_result`, `milestone`. Identifiers only: clients refetch (OQ-081).
+- **Filtering.** Each message is checked against the session and the caller's current grants with its entity's
+  read action: `task.read`, `document.read` with the document's own visibility, else `project.read` (OQ-085).
+  A message the caller may not read is skipped.
+- **Revocation (NFR-17).** A signed-out or expired session, or lost read access to the project, ends the stream at
+  the next message; reconnecting answers `401` or `404` (OQ-083).
+- **No replay.** Messages carry no `id:`; after a reconnect the client refetches what it shows (OQ-084).
+- **Source.** Writers call `notifyProjectChange(tx, notice)` (`packages/db`) in the transaction that applies the
+  change; PostgreSQL delivers on commit only, on channel `project_changes` (OQ-081).

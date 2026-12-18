@@ -20,3 +20,4 @@ The event processor normalizes each stored event, resolves authority per field, 
 
 - 2026-11-20: created by bootstrap.
 - 2026-11-30: write tasks only through `createTask` / `updateTask` (`packages/db/src/tasks.ts`, T-022). `tasks` has no column for an external assignee id or `parent_task_id` (adapter-contract.md); decide here whether to add them. A patch that only changes `source_version` writes a version row.
+- 2026-12-18: from T-038: queue the realtime change with `notifyProjectChange(tx, notice)` (`@pip/db`) in the same transaction as the write (every applied task, pull request, document or milestone change); PostgreSQL delivers it on commit only (OQ-081).

@@ -62,7 +62,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-035](backlog/T-035-document-api-versions-restore.md) document api versions restore | R1 | M | ready | FR-11.1, FR-11.2, FR-11.4, FR-11.5 |
 | [T-036](backlog/T-036-activity-timeline-api.md) activity timeline api | R1 | S | ready | FR-1.8 |
 | [T-037](backlog/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | blocked (by T-010, T-024, T-027) | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |
-| [T-038](backlog/T-038-sse-hub-with-permission-filter.md) sse hub with permission filter | R1 | M | ready | FR-9.10, FR-9.13, FR-9.14, NFR-17 |
+| [T-038](done/T-038-sse-hub-with-permission-filter.md) sse hub with permission filter | R1 | M | done 2026-12-18 | FR-9.10, FR-9.13, FR-9.14, NFR-17 |
 | [T-039](done/T-039-audit-log-service.md) audit log service | R1 | S | done 2026-12-18 | FR-10.5, AC-30 |
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
 | [T-120](done/T-120-create-organization-api.md) create organization api | R1 | S | done 2026-12-18 | FR-1.1 |
@@ -121,7 +121,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
 | [T-069](done/T-069-ui-design-screens-flows-wireframes.md) ui design screens flows wireframes | R1 | M | done 2026-12-17 | tooling |
-| [T-070](backlog/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | blocked (by T-038) | FR-9.13 |
+| [T-070](backlog/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | ready | FR-9.13 |
 | [T-071](backlog/T-071-organization-admin-screens.md) organization admin screens | R1 | S | blocked (by T-070, T-031) | FR-1.1, FR-1.2 |
 | [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | blocked (by T-070, T-033, T-054) | FR-1.3, FR-1.6, FR-3.19 |
 | [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | blocked (by T-070, T-034, T-043) | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |

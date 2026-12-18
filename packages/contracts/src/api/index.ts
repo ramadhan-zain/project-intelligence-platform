@@ -1,6 +1,7 @@
 export * from "./audit.js";
 export * from "./auth.js";
 export * from "./errors.js";
+export * from "./events.js";
 export * from "./invitations.js";
 export * from "./list.js";
 export * from "./organizations.js";

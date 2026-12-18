@@ -83,6 +83,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `AUDIT_ACTIONS` and checked by one test; invitations (create, resend, revoke, accept), integration secrets (set,
   replaced) and integration and API tokens (create, revoke) are now audited, as is the organization a sign-up
   creates; entries never hold a secret, token, hash or link; REST contract 1.7 (OQ-079, OQ-080) [T-039].
+- **Realtime stream:** `GET /api/events/stream?project_id=` sends a project's changes as Server-Sent Events,
+  fed by PostgreSQL `NOTIFY project_changes` that writers queue with `notifyProjectChange` in their transaction
+  (delivered on commit only). Opening needs read access to the project; each message is checked again against
+  the session and current grants (private documents reach only their author), and sign-out or lost access ends
+  the stream; heartbeat every 25 s; REST contract 1.8 (OQ-081–OQ-085) [T-038].
 
 ### Deployment
 

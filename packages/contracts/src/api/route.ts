@@ -21,6 +21,11 @@ export interface RouteDef {
   body?: z.ZodType;
   /** Expected bodies by status. A status not listed here is an error answered with `ApiError`. */
   responses: Partial<Record<number, z.ZodType>>;
+  /**
+   * The 200 answer is a `text/event-stream` whose messages carry the 200 schema as `data` (SSE). The typed
+   * client does not call such a route; the browser opens it with `EventSource`.
+   */
+  stream?: boolean;
   /** Error codes the route can answer with (documented in OpenAPI). */
   errors: readonly ApiErrorCode[];
 }

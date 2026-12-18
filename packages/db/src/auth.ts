@@ -1,9 +1,9 @@
 // Sign-up and session data (T-030, FR-1.2). A sign-up without an invitation creates an organization and
 // makes the user its owner (OQ-028, OQ-055). Session handling itself is Better Auth's (apps/api/src/auth).
 import { randomBytes, randomUUID } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
-import { accounts, authRateLimits } from "./schema/auth.js";
+import { accounts, authRateLimits, sessions } from "./schema/auth.js";
 import { organizationMembers, organizations, users } from "./schema/tenancy.js";
 import { type TenantTransaction, withTenant, withUser } from "./tenant.js";
 import type { Database } from "./types.js";
@@ -162,6 +162,15 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       .where(eq(organizationMembers.userId, userId))
       .orderBy(asc(organizationMembers.createdAt)),
   );
+}
+
+/** Whether the session still exists and has not expired; sign-out deletes the row (NFR-17, OQ-083). */
+export async function isSessionActive(db: Database, sessionId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, sql`now()`)));
+  return rows.length > 0;
 }
 
 export interface RateWindow {
