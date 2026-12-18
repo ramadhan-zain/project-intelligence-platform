@@ -1,6 +1,6 @@
 # T-034 — Task api with source ownership
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-022, T-016) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 · **Depends on:** T-022, T-016 · **Gated by:** —
 **Files:** `apps/api/src/routes/tasks.ts`, `apps/api/src/services/tasks.ts`
 
