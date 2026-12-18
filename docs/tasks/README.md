@@ -65,7 +65,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-038](backlog/T-038-sse-hub-with-permission-filter.md) sse hub with permission filter | R1 | M | ready | FR-9.10, FR-9.13, FR-9.14, NFR-17 |
 | [T-039](backlog/T-039-audit-log-service.md) audit log service | R1 | S | ready | FR-10.5, AC-30 |
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
-| [T-120](backlog/T-120-create-organization-api.md) create organization api | R1 | S | ready | FR-1.1 |
+| [T-120](done/T-120-create-organization-api.md) create organization api | R1 | S | done 2026-12-18 | FR-1.1 |
 | [T-117](backlog/T-117-milestones-schedule-and-progress-api.md) milestones schedule and progress api | R1 | M | blocked (by T-018, T-032) | FR-5.13, FR-6.2, FR-6.7, AC-13 |
 | [T-060](backlog/T-060-context-engine-service.md) context engine service | R3 | L | blocked (by T-025) | FR-7.1, FR-7.2, FR-7.3, FR-7.4, NFR-5 |
 | [T-061](backlog/T-061-context-caching-and-invalidation.md) context caching and invalidation | R3 | M | blocked (by T-060) | FR-7.8, NFR-4 |

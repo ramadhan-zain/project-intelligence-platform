@@ -75,6 +75,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   integration status and last sync time are read-only; one repository is registered once per organization
   (`409 already_registered`); every registration is written to the audit log; REST contract 1.5
   (OQ-075 – OQ-077) [T-033].
+- **Create an organization:** any signed-in user creates another organization (`POST /api/organizations`) and
+  becomes its owner; the slug is used as given (`409 slug_taken` if in use) or derived from the name; creation is
+  written to the audit log; REST contract 1.6 (OQ-078) [T-120].
 
 ### Deployment
 

@@ -82,6 +82,7 @@ export {
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
 export {
   type AuthorizeMemberChange,
+  createOrganization,
   getMember,
   getOrganization,
   LastOwnerError,
@@ -94,6 +95,7 @@ export {
   type MemberSortField,
   type MemberStatus,
   type MemberTarget,
+  type NewOrganization,
   type Organization,
   type OrganizationPatch,
   removeMember,

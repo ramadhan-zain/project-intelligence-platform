@@ -7,7 +7,7 @@ import { REPOSITORY_ROUTES } from "./repositories.js";
 import { defineRoute } from "./route.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.5.0";
+export const REST_API_CONTRACT_VERSION = "1.6.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
