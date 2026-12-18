@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.8 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.10 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -16,6 +16,9 @@ error codes `slug_taken`, `last_owner`, `member_in_use` (T-031, OQ-067–OQ-069)
 1.7 organization audit log `GET /api/organizations/:orgId/audit-log` (T-039, OQ-079, OQ-080).
 1.8 SSE stream `GET /api/events/stream` as a contract route with `stream: true`, `change` values, per-message
 permission check and revocation (T-038, OQ-081–OQ-085).
+1.9 task routes: list, counts, create, read, `PATCH` with source ownership, history, comments, dependencies; error codes
+`dependency_exists`, `dependency_cycle` (T-034, OQ-091–OQ-095).
+1.10 activity timeline with keyset cursor (T-036, OQ-099, OQ-100).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -49,6 +52,8 @@ rate-limited per client address.
 | `slug_taken` | 409 | changing an organization's slug to one another organization uses (OQ-069) |
 | `last_owner` | 409 | demoting, suspending or removing the organization's last active owner (OQ-067) |
 | `member_in_use` | 409 | removing a member still referenced as task assignee, project manager or API token holder; suspend instead (OQ-068) |
+| `dependency_exists` | 409 | adding a task dependency that exists already (OQ-092) |
+| `dependency_cycle` | 409 | adding a task dependency that would close a cycle; the message names the path of task ids (OQ-092) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
 | `rate_limited` | 429 | too many auth requests from one client; `Retry-After` gives the seconds to wait |
@@ -93,10 +98,13 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
 | GET/POST | `/api/projects/:projectId/repositories` | repositories (S-07): anyone who reads the project lists, by `external_id`; owner, admin and manager register (`provider`, `external_id` `owner/name`, optional `url`, `default_branch` default `main`); `integration_status`, `last_synced_at` read-only; one repository once per organization (`409 already_registered`); audited (OQ-075–OQ-077) | R1 |
-| GET/POST/PATCH | `/api/projects/:projectId/tasks`, `/api/tasks/:taskId` | tasks (`PATCH` checks source ownership, FR-8.3) | R1 |
-| POST | `/api/tasks/:taskId/comments` | comments | R1 |
+| GET/POST/PATCH | `/api/projects/:projectId/tasks`, `/api/tasks/:taskId` | tasks (S-08, S-09, R-10, R-12, R-13): list (`q`, `status`, `priority`, `type`, `label`, `assignee` = id / `me` / `none`, `source` = repository id / `platform`, `milestone_id`, `blocked`, sort `updated_at`, `due_date`, `priority`, `title`, `status`, `total`) for anyone who reads the project; create platform-native tasks only (`task.write`, OQ-095); read with `dependencies { blocking, blocked_by }`, `field_ownership`, `lock_reason` and `editable_fields`; change with `If-Match` (`task.write`): a changed value of a field the task's source owns → `422 source_owned` (FR-8.3, OQ-094); `start_date` after `due_date` refused on platform-native tasks (OQ-035); assignee must be an active member who reads the project (OQ-093) | R1 |
+| GET | `/api/projects/:projectId/tasks/counts?group_by=status\|assignee\|repository\|milestone` | `{ items: [{ key, label, count }] }` with the list's filters; `none` / `platform` for no value (R-11) | R1 |
+| GET | `/api/tasks/:taskId/history` | versions newest first, each with `changes: [{ field, before, after }]` and actor (FR-5.5, R-14, OQ-091) | R1 |
+| GET/POST | `/api/tasks/:taskId/comments` | comments oldest first; `comment.write` to add, on any task (OQ-091, OQ-094) | R1 |
+| POST/DELETE | `/api/tasks/:taskId/dependencies`, `…/:blockingTaskId` | another task of the project blocks this one (`blocking_task_id`); duplicates → `409 dependency_exists`, cycles → `409 dependency_cycle`, another project's task → `404` (`task.write`, FR-5.4, OQ-092) | R1 |
 | GET/POST/PATCH | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions` | documents, history, restore | R1 |
-| GET | `/api/projects/:projectId/activity` | timeline | R1 |
+| GET | `/api/projects/:projectId/activity` | timeline (S-11, R-25, FR-1.8): newest first, `repository_id`, `entity_type`, `source_type` (repeated), `from` / `to` (inclusive); keyset cursor so new events do not shift older pages; entry = event type, entity `{ type, id, external_id, title }` (id and title when the platform holds it), source, repository, actor derived from the source, summary, `sync_result` for `project.manage` only; a private document's events reach only its author; `activity.read` (OQ-099, OQ-100) | R1 |
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md) | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |

@@ -169,11 +169,15 @@ describe("POST /api/organizations (T-120, OQ-055, OQ-078)", () => {
     expect(derived.statusCode).toBe(201);
     expect(derived.json().slug).toMatch(new RegExp(`^${slug}-[0-9a-f]{4}$`));
 
-    const [{ n: before }] = await owner`select count(*)::int as n from organizations`;
+    const [{ n: before } = { n: 0 }] = await owner<
+      { n: number }[]
+    >`select count(*)::int as n from organizations`;
     const taken = await create(u, { name: "Another", slug });
     expect(taken.statusCode).toBe(409);
     expect(taken.json().error).toBe("slug_taken");
-    const [{ n: after }] = await owner`select count(*)::int as n from organizations`;
+    const [{ n: after } = { n: -1 }] = await owner<
+      { n: number }[]
+    >`select count(*)::int as n from organizations`;
     expect(after).toBe(before);
   });
 

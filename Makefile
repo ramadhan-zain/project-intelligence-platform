@@ -55,7 +55,7 @@ lint: ## Biome + dependency rules + type check
 format: ## Format and auto-fix
 	pnpm format
 
-typecheck: ## Type check every package
+typecheck: ## Type check every package and the tests
 	pnpm typecheck
 
 test: ## Unit + contract tests with coverage gate (80 % over contracts + domain)

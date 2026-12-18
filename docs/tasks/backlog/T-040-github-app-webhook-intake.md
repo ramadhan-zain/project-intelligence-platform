@@ -21,3 +21,4 @@ GitHub App webhooks are received, signature-verified on the raw body, deduplicat
 
 - 2026-11-20: created by bootstrap.
 - 2026-11-30: one `push` delivery maps to `git.push` plus a `git.commit_created` per commit, so a bare `X-GitHub-Delivery` as `external_event_id` would drop the siblings as duplicates (T-024 unique key); add a per-event suffix.
+- 2026-12-18: from T-116: also write the user guide `docs/integrations/github.md` (setting up the GitHub App for a repository, the webhooks it consumes, what syncs) and link it from `docs/README.md` (NFR-16, OQ-033).

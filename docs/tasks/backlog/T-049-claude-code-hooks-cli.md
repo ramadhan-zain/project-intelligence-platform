@@ -18,3 +18,4 @@ A `pip-sync` CLI posts envelopes (progress, task updates, implementation summari
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-18: from T-116: also write the user guide `docs/integrations/claude-code.md` (installing and configuring the Claude Code hooks CLI) and link it from `docs/README.md` (NFR-16, OQ-033).

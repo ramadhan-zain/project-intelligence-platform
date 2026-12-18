@@ -1,6 +1,6 @@
 # T-075 — Activity timeline screen
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070, T-036) · **Size:** S
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070) · **Size:** S
 **Satisfies:** FR-1.8 · **Depends on:** T-070, T-036 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/activity/`
 

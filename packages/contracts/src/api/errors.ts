@@ -30,6 +30,10 @@ export const API_ERROR_STATUS = {
   already_registered: 409,
   /** Removing a member who is still a task assignee, project manager or API token holder; suspend instead (OQ-068). */
   member_in_use: 409,
+  /** Adding a task dependency that exists already (OQ-092). */
+  dependency_exists: 409,
+  /** Adding a task dependency that would close a cycle; the message names the path (OQ-092). */
+  dependency_cycle: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
   invitation_unavailable: 410,
   source_owned: 422,

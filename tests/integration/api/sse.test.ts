@@ -73,7 +73,7 @@ class SseClient {
 
   private async pump(): Promise<void> {
     const reader = (this.res.body as ReadableStream<Uint8Array>)
-      .pipeThrough(new TextDecoderStream())
+      .pipeThrough(new TextDecoderStream() as unknown as ReadableWritablePair<string, Uint8Array>)
       .getReader();
     let buffer = "";
     try {
@@ -302,7 +302,7 @@ describe("who may subscribe (FR-9.14)", () => {
     expect((await open(null, projectId)).status).toBe(401);
     const bad = await open(o.cookie, "not-a-uuid");
     expect(bad.status).toBe(400);
-    expect((await bad.json()).error).toBe("validation_failed");
+    expect(((await bad.json()) as { error: string }).error).toBe("validation_failed");
   });
 
   it("answers 404 to another organization and to a member outside a members-only project", async () => {
@@ -315,7 +315,7 @@ describe("who may subscribe (FR-9.14)", () => {
     for (const who of [outsider, member]) {
       const res = await open(who.cookie, projectId);
       expect(res.status).toBe(404);
-      expect((await res.json()).error).toBe("not_found");
+      expect(((await res.json()) as { error: string }).error).toBe("not_found");
     }
     expect((await open(o.cookie, randomUUID())).status).toBe(404);
   });

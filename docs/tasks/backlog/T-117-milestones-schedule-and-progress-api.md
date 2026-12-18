@@ -1,6 +1,6 @@
 # T-117 — Milestones schedule and progress api
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-018, T-032) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-5.13, FR-6.2, FR-6.7, AC-13 · **Depends on:** T-018, T-032 · **Gated by:** —
 **Files:** `apps/api/src/routes/milestones.ts`, `apps/api/src/routes/schedule.ts`, `apps/api/src/routes/progress.ts`
 
