@@ -33,7 +33,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-013](backlog/T-013-branch-state-derivation.md) branch state derivation | R2 | S | ready | FR-4.9, BR-007, BR-009, BR-010 |
 | [T-014](backlog/T-014-status-mapping.md) status mapping | R2 | S | ready | FR-3.10, AC-3 |
 | [T-015](backlog/T-015-task-id-extraction.md) task id extraction | R2 | S | ready | FR-4.6, BR-017 |
-| [T-016](backlog/T-016-authority-and-conflict-rules.md) authority and conflict rules | R2 | M | ready | BR-002, BR-003, BR-004, BR-005, BR-006 |
+| [T-016](done/T-016-authority-and-conflict-rules.md) authority and conflict rules | R2 | M | done 2026-12-18 | BR-002, BR-003, BR-004, BR-005, BR-006 |
 | [T-017](done/T-017-permission-evaluation.md) permission evaluation | R1 | M | done 2026-12-18 | FR-1.5, FR-10.2, FR-10.4, BR-014, BR-015 |
 | [T-018](backlog/T-018-progress-rules-and-risk-flags.md) progress rules and risk flags | R1 | M | ready | FR-6.7, BR-016, BR-008, AC-13 |
 
@@ -58,7 +58,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-031](done/T-031-organizations-and-members-api.md) organizations and members api | R1 | S | done 2026-12-18 | FR-1.1, FR-1.2 |
 | [T-032](done/T-032-projects-and-project-members-api.md) projects and project members api | R1 | M | done 2026-12-18 | FR-1.3, FR-1.4, FR-1.5 |
 | [T-033](done/T-033-repository-registration-api.md) repository registration api | R1 | S | done 2026-12-18 | FR-1.6, FR-1.7 |
-| [T-034](backlog/T-034-task-api-with-source-ownership.md) task api with source ownership | R1 | M | blocked (by T-022, T-016) | FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 |
+| [T-034](backlog/T-034-task-api-with-source-ownership.md) task api with source ownership | R1 | M | ready | FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 |
 | [T-035](backlog/T-035-document-api-versions-restore.md) document api versions restore | R1 | M | ready | FR-11.1, FR-11.2, FR-11.4, FR-11.5 |
 | [T-036](backlog/T-036-activity-timeline-api.md) activity timeline api | R1 | S | ready | FR-1.8 |
 | [T-037](backlog/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | blocked (by T-010, T-024, T-027) | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |

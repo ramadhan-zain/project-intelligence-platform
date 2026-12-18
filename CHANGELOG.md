@@ -88,6 +88,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   (delivered on commit only). Opening needs read access to the project; each message is checked again against
   the session and current grants (private documents reach only their author), and sign-out or lost access ends
   the stream; heartbeat every 25 s; REST contract 1.8 (OQ-081–OQ-085) [T-038].
+- **Authority and conflict rules:** pure `resolveChange` in `@pip/domain` decides per field whether an incoming
+  change is applied, skipped (stale, unchanged, derived source) or a conflict for review, from a per-entity /
+  per-field authority table with per-integration overrides; orders by source `sequence` before `occurred_at`
+  and only between changes of the owning source; agent sources never overwrite authoritative fields; every
+  field gets a result record (BR-002 – BR-006, OQ-086 – OQ-090) [T-016].
 
 ### Deployment
 
