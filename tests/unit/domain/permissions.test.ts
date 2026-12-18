@@ -74,6 +74,7 @@ const COLUMNS: Record<string, Actor> = {
 
 const MATRIX: [string, Action, Resource, string][] = [
   ["manage org, members, integrations", "organization.manage", orgResource, "YY------"],
+  ["create projects (OQ-071)", "project.create", orgResource, "YY------"],
   ["manage project, members, shares", "project.manage", project(), "YYY-----"],
   ["read project overview", "project.read", project(), "YYYYYYYY"],
   ["read tasks", "task.read", project(), "YYYYYYYY"],
@@ -266,6 +267,7 @@ describe("incomplete requests are denied", () => {
     ["approval.decide without a target", "approval.decide", project()],
     ["a project action without a project", "task.read", orgResource],
     ["organization.manage on a project", "organization.manage", project()],
+    ["project.create on a project", "project.create", project()],
   ] as [string, Action, Resource][])("%s", (_label, action, resource) => {
     expect(can(owner, action, resource)).toBe(false);
   });

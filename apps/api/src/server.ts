@@ -4,6 +4,7 @@ import { type AuthDeps, registerAuthRoutes } from "./auth/routes.js";
 import { HttpError, installErrorHandlers } from "./errors.js";
 import { releaseVersion } from "./lib/version.js";
 import { registerOrganizationRoutes } from "./routes/organizations.js";
+import { registerProjectRoutes } from "./routes/projects.js";
 import { registerRoute } from "./routes.js";
 
 export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
@@ -37,6 +38,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   if (deps.auth) {
     registerAuthRoutes(app, deps.auth);
     registerOrganizationRoutes(app, { db: deps.auth.db });
+    registerProjectRoutes(app, { db: deps.auth.db });
   }
 
   // Per-dependency status, cached briefly so probes cannot overload the database (Gate 7, T-112).

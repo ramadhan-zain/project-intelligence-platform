@@ -65,6 +65,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   or grants owner, and the last active owner cannot be demoted, suspended or removed; every membership change
   is written to the audit log; new error codes `slug_taken`, `last_owner`, `member_in_use`; REST contract 1.3
   (OQ-067 – OQ-069) [T-031].
+- **Projects and project members:** owners and admins create projects with the FR-1.3 fields; the list shows
+  only projects the caller may read (filter by `q`, `status`, `mine`; sort; paged with `total`; archived hidden
+  unless asked); owners, admins and the project's managers change projects with `If-Match` and add, re-role and
+  remove project members; each response reports the caller's `permissions`; every project and project-member
+  change is written to the audit log; REST contract 1.4 (OQ-070 – OQ-074) [T-032].
 
 ### Deployment
 
@@ -83,5 +88,6 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - Invitation and password-reset e-mails need `SMTP_URL` and `MAIL_FROM` (`MAIL_FROM` required when `SMTP_URL`
   is set). Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response [T-119].
 - New migration `0008_organization_version`: run `make db-migrate` before starting the apps [T-031].
+- New migration `0009_project_version`: run `make db-migrate` before starting the apps [T-032].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main

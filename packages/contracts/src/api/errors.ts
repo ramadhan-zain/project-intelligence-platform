@@ -17,7 +17,8 @@ export const API_ERROR_STATUS = {
   version_conflict: 409,
   /** Sign-up with an e-mail that already has an account (T-030). */
   email_taken: 409,
-  /** Inviting an e-mail that already belongs to a member of the organization (OQ-063). */
+  /** Inviting an e-mail that already belongs to a member of the organization (OQ-063), or adding a project member
+   * who is one already (OQ-072). */
   already_member: 409,
   /** Inviting an e-mail that already has a pending invitation; resend it instead (OQ-063). */
   invitation_exists: 409,

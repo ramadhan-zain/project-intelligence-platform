@@ -20,3 +20,5 @@ The PM overview and the Gantt view have their data: milestones can be listed and
 ## Notes
 
 - 2026-12-17: created at the close of T-069; the design's REST needs R-19, R-20 and R-21 had no owner task. T-077 and T-078 depend on it.
+- 2026-12-18: T-032 serves `progress: null` on the project body (R-05 / R-06) and does not accept
+  `settings.progress_rule` (OQ-074). Fill `progress` from the T-018 rule and add the setting here.

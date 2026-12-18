@@ -35,6 +35,7 @@ export type ApprovalTarget = (typeof APPROVAL_TARGETS)[number];
 
 export const ACTIONS = [
   "organization.manage",
+  "project.create",
   "project.manage",
   "project.read",
   "task.read",
@@ -96,6 +97,7 @@ const WRITERS: readonly InternalColumn[] = ["admin", "manager", "developer", "de
 /** ARCHITECTURE.md §6, one entry per action. */
 const MATRIX: Record<Action, readonly InternalColumn[]> = {
   "organization.manage": ["admin"],
+  "project.create": ["admin"],
   "project.manage": ["admin", "manager"],
   "project.read": ALL,
   "task.read": ALL,
@@ -119,6 +121,9 @@ const SHARE_GRANTS: Partial<Record<Action, SharePermission | "any">> = {
   "change_request.create": "approval",
 };
 
+/** Actions on the organization itself: their resource names no project. */
+const ORGANIZATION_ACTIONS: ReadonlySet<Action> = new Set(["organization.manage", "project.create"]);
+
 const SHARE_WRITES: ReadonlySet<Action> = new Set([
   "comment.write",
   "approval.decide",
@@ -129,8 +134,8 @@ const SHARE_WRITES: ReadonlySet<Action> = new Set([
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   if (action === "document.read" && !resource.document) return false;
   if (action === "approval.decide" && !resource.approvalTarget) return false;
-  if (action !== "organization.manage" && !resource.projectId) return false;
-  if (action === "organization.manage" && resource.projectId) return false;
+  // An organization action names no project; every other action names one.
+  if (ORGANIZATION_ACTIONS.has(action) !== !resource.projectId) return false;
   return internalAllows(actor, action, resource) || shareAllows(actor, action, resource);
 }
 
