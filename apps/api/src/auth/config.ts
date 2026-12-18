@@ -16,6 +16,8 @@ export interface AuthConfig {
 export const SESSION_COOKIE = "pip_session";
 export const SESSION_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60;
 export const SESSION_UPDATE_AGE_SECONDS = 24 * 60 * 60;
+/** Lifetime of a password reset link (OQ-060). */
+export const PASSWORD_RESET_EXPIRES_IN_SECONDS = 60 * 60;
 const DEFAULT_RATE_LIMIT = { windowSeconds: 60, max: 10 };
 
 export function authConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AuthConfig {

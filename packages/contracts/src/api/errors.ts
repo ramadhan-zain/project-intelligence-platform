@@ -11,10 +11,18 @@ export const API_ERROR_STATUS = {
   /** Sign-in with a wrong e-mail or password; never says which (T-030). */
   invalid_credentials: 401,
   forbidden: 403,
+  /** Accepting an invitation while signed in with another e-mail than the invited one (OQ-064). */
+  email_mismatch: 403,
   not_found: 404,
   version_conflict: 409,
   /** Sign-up with an e-mail that already has an account (T-030). */
   email_taken: 409,
+  /** Inviting an e-mail that already belongs to a member of the organization (OQ-063). */
+  already_member: 409,
+  /** Inviting an e-mail that already has a pending invitation; resend it instead (OQ-063). */
+  invitation_exists: 409,
+  /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
+  invitation_unavailable: 410,
   source_owned: 422,
   /** Too many auth requests from one client; `Retry-After` says when to retry (OQ-058). */
   rate_limited: 429,

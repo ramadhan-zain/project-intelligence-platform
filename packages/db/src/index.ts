@@ -55,6 +55,29 @@ export {
   updateDocument,
 } from "./documents.js";
 export { type NewProjectEvent, type ProjectEvent, type RecordedEvents, recordEvents } from "./events.js";
+export {
+  AlreadyMemberError,
+  acceptInvitation,
+  createInvitation,
+  declineInvitation,
+  EmailMismatchError,
+  INVITATION_LIFETIME_MS,
+  INVITATION_LIST_LIMIT,
+  type Invitation,
+  InvitationExistsError,
+  type InvitationPreview,
+  type InvitationRole,
+  type InvitationState,
+  InvitationUnavailableError,
+  type InvitedSignUp,
+  type IssuedInvitation,
+  listInvitations,
+  type NewInvitation,
+  previewInvitation,
+  resendInvitation,
+  revokeInvitation,
+  signUpWithInvitation,
+} from "./invitations.js";
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
 export * from "./schema/index.js";
 export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";

@@ -49,6 +49,7 @@ Edit `.env`:
 | `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
 | `SESSION_SECRET`, `SECRETS_ENCRYPTION_KEY` | `openssl rand -hex 32` each; keep a copy of `SECRETS_ENCRYPTION_KEY` in the password manager — without it encrypted integration secrets are lost |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | from the GitHub App settings |
+| `SMTP_URL`, `MAIL_FROM` | SMTP server URL (e.g. `smtps://user:change-me@smtp.example.org:465`) and sender address for invitation and password-reset e-mails. Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response instead |
 | `PIP_VERSION` | the release, e.g. `v0.1.0` (never `latest`) |
 | `PIP_IMAGE_REGISTRY` | `ghcr.io/ramadhan-zain` |
 | `SITE_ADDRESS` | the DNS name, e.g. `pip.example.org` |

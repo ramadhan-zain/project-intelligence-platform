@@ -5,8 +5,10 @@ import { accounts, createOrganizationForUser, type Database, sessions, users, ve
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, getOAuthState } from "better-auth/api";
+import { type Mailer, passwordResetMail } from "../mail/index.js";
 import {
   type AuthConfig,
+  PASSWORD_RESET_EXPIRES_IN_SECONDS,
   SESSION_COOKIE,
   SESSION_EXPIRES_IN_SECONDS,
   SESSION_UPDATE_AGE_SECONDS,
@@ -21,7 +23,7 @@ async function requestedOrganizationName(): Promise<string | undefined> {
   return parsed.success ? parsed.data : undefined;
 }
 
-export function createBetterAuth(db: Database, config: AuthConfig) {
+export function createBetterAuth(db: Database, config: AuthConfig, mailer: Mailer) {
   return betterAuth({
     appName: "Project Intelligence Platform",
     baseURL: config.publicUrl,
@@ -40,7 +42,19 @@ export function createBetterAuth(db: Database, config: AuthConfig) {
       disableSignUp: true,
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
+      // Password reset (OQ-060, OQ-065): one use, 1 hour, signs the user out everywhere.
+      resetPasswordTokenExpiresIn: PASSWORD_RESET_EXPIRES_IN_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        const link = `${config.publicUrl}/reset-password?token=${encodeURIComponent(token)}`;
+        // A failed send must answer like an unknown e-mail, or the response would tell which accounts exist.
+        await mailer.send(passwordResetMail(user.email, link)).catch((err: unknown) => {
+          console.error("password reset e-mail not sent", err);
+        });
+      },
     },
+    // Only a hash of each verification identifier (reset token, OAuth state) is stored (OQ-065, NFR-8).
+    verification: { storeIdentifier: "hashed" },
     socialProviders: config.github
       ? {
           github: {

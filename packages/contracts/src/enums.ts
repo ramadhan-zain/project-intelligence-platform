@@ -40,6 +40,11 @@ export const MEMBERSHIP_STATUSES = ["invited", "active", "suspended"] as const;
 export const MembershipStatus = z.enum(MEMBERSHIP_STATUSES);
 export type MembershipStatus = z.infer<typeof MembershipStatus>;
 
+/** Invitation states (T-119). A pending invitation past its expiry reads as `expired` (OQ-061). */
+export const INVITATION_STATUSES = ["pending", "accepted", "declined", "revoked", "expired"] as const;
+export const InvitationStatus = z.enum(INVITATION_STATUSES);
+export type InvitationStatus = z.infer<typeof InvitationStatus>;
+
 /** Integration modes (FR-3.6–FR-3.8). Hybrid is the default. */
 export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");

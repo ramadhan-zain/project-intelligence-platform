@@ -1,26 +1,33 @@
-// Auth routes (T-030, FR-1.2): sign-up, sign-in (password, GitHub), sign-out, session (R-01). Error shape,
-// cookie and rate limit: OQ-057, OQ-058. API tokens for agents are T-062.
+// Auth routes (T-030, T-119, FR-1.2): sign-up, sign-in (password, GitHub), sign-out, session (R-01), password
+// reset, and the invitation routes (R-02). Error shape, cookie and rate limit: OQ-057, OQ-058. API tokens for
+// agents are T-062.
 import {
+  forgotPasswordRoute,
   getSessionRoute,
   githubSignInRoute,
+  resetPasswordRoute,
   type SessionResponse,
   signInRoute,
   signOutRoute,
   signUpRoute,
 } from "@pip/contracts";
-import { type Database, EmailTakenError, listMemberships, signUpWithOrganization } from "@pip/db";
+import { type Database, listMemberships, signUpWithInvitation, signUpWithOrganization } from "@pip/db";
 import { APIError } from "better-auth/api";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { HttpError } from "../errors.js";
+import { CaptureMailer, type Mailer } from "../mail/index.js";
 import type { Authenticate, Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
 import { type BetterAuth, createBetterAuth } from "./better-auth.js";
 import type { AuthConfig } from "./config.js";
+import { invitationNotFound, registerInvitationRoutes, toInvitationHttpError } from "./invitations.js";
 import { createRateLimit } from "./rate-limit.js";
 
 export interface AuthDeps {
   db: Database;
   config: AuthConfig;
+  /** Invitation and password-reset e-mails (OQ-056). Default: a capture transport. */
+  mailer?: Mailer;
 }
 
 /** Fastify's request headers as fetch `Headers`, for Better Auth's server API. */
@@ -62,8 +69,11 @@ export function createAuthenticator(auth: BetterAuth): Authenticate {
   };
 }
 
-export function registerAuthRoutes(app: FastifyInstance, { db, config }: AuthDeps): void {
-  const auth = createBetterAuth(db, config);
+export function registerAuthRoutes(
+  app: FastifyInstance,
+  { db, config, mailer = new CaptureMailer() }: AuthDeps,
+): void {
+  const auth = createBetterAuth(db, config, mailer);
   const rateLimit = createRateLimit(db, config.rateLimit);
   app.authenticate = createAuthenticator(auth);
 
@@ -87,19 +97,27 @@ export function registerAuthRoutes(app: FastifyInstance, { db, config }: AuthDep
 
   registerRoute(app, signUpRoute, async ({ body, req, reply }) => {
     await rateLimit(req, reply, "sign-up");
-    const ctx = await auth.$context;
+    const passwordHash = await (await auth.$context).password.hash(body.password);
     try {
-      await signUpWithOrganization(db, {
-        name: body.name,
-        email: body.email,
-        passwordHash: await ctx.password.hash(body.password),
-        organizationName: body.organization_name,
-      });
-    } catch (err) {
-      if (err instanceof EmailTakenError) {
-        throw new HttpError("email_taken", "An account with this e-mail already exists");
+      if (body.invitation_token !== undefined) {
+        // Joins the inviting organization and creates none (OQ-055).
+        const joined = await signUpWithInvitation(db, {
+          name: body.name,
+          email: body.email,
+          passwordHash,
+          invitationToken: body.invitation_token,
+        });
+        if (!joined) throw invitationNotFound();
+      } else if (body.organization_name !== undefined) {
+        await signUpWithOrganization(db, {
+          name: body.name,
+          email: body.email,
+          passwordHash,
+          organizationName: body.organization_name,
+        });
       }
-      throw err;
+    } catch (err) {
+      throw toInvitationHttpError(err);
     }
     const user = await signIn(req, reply, body.email, body.password);
     reply.code(201);
@@ -142,6 +160,38 @@ export function registerAuthRoutes(app: FastifyInstance, { db, config }: AuthDep
   registerRoute(app, getSessionRoute, async ({ req }) => {
     if (!req.principal) throw new HttpError("unauthorized", "Sign in to continue");
     return sessionResponse(db, req.principal.user);
+  });
+
+  // Always 204, so the answer never tells whether an account exists (OQ-065).
+  registerRoute(app, forgotPasswordRoute, async ({ body, req, reply }) => {
+    await rateLimit(req, reply, "password-forgot");
+    await auth.api.requestPasswordReset({ body: { email: body.email.toLowerCase() } });
+    reply.code(204);
+    return null;
+  });
+
+  registerRoute(app, resetPasswordRoute, async ({ body, req, reply }) => {
+    await rateLimit(req, reply, "password-reset");
+    try {
+      await auth.api.resetPassword({ body: { token: body.token, newPassword: body.password } });
+    } catch (err) {
+      if (err instanceof APIError && err.statusCode === 400) {
+        throw new HttpError("validation_failed", "This reset link is invalid, used or expired", {
+          issues: [{ field: "body.token", message: "invalid, used or expired" }],
+        });
+      }
+      throw err;
+    }
+    reply.code(204);
+    return null;
+  });
+
+  registerInvitationRoutes(app, {
+    db,
+    config,
+    mailer,
+    rateLimit,
+    session: (user) => sessionResponse(db, user),
   });
 
   // GitHub's OAuth redirect lands here; Better Auth answers with a redirect to the web app.

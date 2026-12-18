@@ -4,5 +4,6 @@ export * from "./auth.js";
 export * from "./credentials.js";
 export * from "./documents.js";
 export * from "./events.js";
+export * from "./invitations.js";
 export * from "./tasks.js";
 export * from "./tenancy.js";

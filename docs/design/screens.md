@@ -201,7 +201,7 @@ default `limit`.
 | Roles | anonymous |
 | Purpose | authenticate (OQ-002); first sign-up creates an organization (OQ-028) |
 | Data | none before submit; error codes (`invalid_credentials`, `email_taken`, `rate_limited`) |
-| Actions | sign in with e-mail + password, sign in with GitHub, sign up (name, e-mail, password, organization name), forgot password (link; flow is T-030's) |
+| Actions | sign in with e-mail + password, sign in with GitHub, sign up (name, e-mail, password, organization name), forgot password (link; flow is T-119's, OQ-065) |
 | Filters / sort / pagination | — |
 | SSE | — |
 
@@ -353,7 +353,7 @@ What the screens above need from the API. Base conventions stay as in `docs/fsd/
 | # | Resource / endpoint | Fields the UI needs | Filters / sort | List size | Screens | Owner |
 |---|---|---|---|---|---|---|
 | R-01 | `GET /api/auth/session` | user `{ id, name, email, image }`; memberships `[{ organization { id, name, slug }, role, status }]`; last used org / project | — | all | S-01, S-02 | T-030 |
-| R-02 | invitations: `POST /api/organizations/:orgId/invitations`, `GET …/invitations`, `POST …/invitations/:id/resend`, `DELETE …/invitations/:id`; public `GET /api/invitations/:token`, `POST /api/invitations/:token/accept`, `…/decline` | id, email, role, state, invited_by `{ name }`, sent_at, expires_at; public read: organization name, inviter name, role, email | state | ≤ 100 | S-03, S-04 | T-030 (schema: no invitation table yet; T-030 decides storage) |
+| R-02 | invitations: `POST /api/organizations/:orgId/invitations`, `GET …/invitations`, `POST …/invitations/:id/resend`, `DELETE …/invitations/:id`; public `GET /api/invitations/:token`, `POST /api/invitations/:token/accept`, `…/decline` | id, email, role, state, invited_by `{ name }`, sent_at, expires_at; public read: organization name, inviter name, role, email | state | ≤ 100 | S-03, S-04 | T-119 (`invitations` table; the link is returned once, on create and resend) |
 | R-03 | `GET/PATCH /api/organizations/:orgId` | id, name, slug, settings, created_at, version | — | — | S-04 | T-031 |
 | R-04 | `GET/PATCH/DELETE /api/organizations/:orgId/members[/:id]` | id, user `{ id, name, email, image }`, role, status, joined_at, `is_last_owner` | q, role, status; sort name, role, joined_at | 50, `total` | S-04, pickers | T-031 |
 | R-05 | `GET/POST /api/projects` | id, name, description, status, visibility, project_manager `{ id, name }`, start_date, target_date, my_role, repository_count, task_counts `{ open, blocked }`, progress `{ value, rule_name }`, last_activity_at | q, status, mine; sort -last_activity_at, name, target_date | 50, `total` | S-01, S-05 | T-032 (counts + progress need T-018) |

@@ -48,6 +48,17 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   deletes; `GET /api/auth/session` returns the user and their memberships; auth routes rate-limited per client
   address with `429 rate_limited`; new error codes `invalid_credentials`, `email_taken`, `rate_limited`; REST
   contract 1.1 (OQ-055, OQ-057 – OQ-059) [T-030].
+- **Invitations:** owners and admins invite by e-mail, list, resend and revoke invitations; the link is
+  returned once on create and resend and only its token's hash is stored; an invitee reads, accepts (joins that
+  organization only, e-mail marked verified) or declines the link; sign-up with `invitation_token` joins the
+  inviting organization and creates none; expired, revoked, declined or used links answer
+  `410 invitation_unavailable`; new error codes `email_mismatch`, `already_member`, `invitation_exists`,
+  `invitation_unavailable`; REST contract 1.2 (OQ-055, OQ-056, OQ-061 – OQ-064) [T-119].
+- **Password reset:** `POST /api/auth/password/forgot` e-mails a one-use link valid 1 hour (always `204`);
+  `POST /api/auth/password/reset` sets the new password and signs out every session of the user; reset tokens
+  and OAuth state stored only as hashes (OQ-060, OQ-065, OQ-066) [T-119].
+- **Mailer:** SMTP from `SMTP_URL` / `MAIL_FROM`, or a capture transport that logs and keeps each message when
+  `SMTP_URL` is empty (OQ-056) [T-119].
 
 ### Deployment
 
@@ -62,5 +73,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - The API now needs `PUBLIC_URL` (the origin users reach, e.g. `https://pip.example.com`) and a `SESSION_SECRET`
   of at least 32 characters; GitHub sign-in needs `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` with
   callback `$PUBLIC_URL/api/auth/callback/github`. Local: `make dev-env` adds `PUBLIC_URL` [T-030].
+- New migration `0007_invitations`: run `make db-migrate` before starting the apps [T-119].
+- Invitation and password-reset e-mails need `SMTP_URL` and `MAIL_FROM` (`MAIL_FROM` required when `SMTP_URL`
+  is set). Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response [T-119].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main

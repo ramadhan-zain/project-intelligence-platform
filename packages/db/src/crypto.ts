@@ -137,7 +137,7 @@ export function reencryptSecret(keyring: Keyring, secret: EncryptedSecret, conte
 
 // --- Tokens ---
 
-export const TOKEN_PREFIXES = { integration: "pip_it_", api: "pip_pat_" } as const;
+export const TOKEN_PREFIXES = { integration: "pip_it_", api: "pip_pat_", invitation: "pip_inv_" } as const;
 export type TokenKind = keyof typeof TOKEN_PREFIXES;
 
 const TOKEN_BYTES = 32;
