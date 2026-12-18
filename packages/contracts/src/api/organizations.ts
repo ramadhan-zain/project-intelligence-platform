@@ -1,4 +1,4 @@
-// Organization settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-067–OQ-069). Every active member reads;
+// Organization creation (T-120), settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-067–OQ-069). Every active member reads;
 // owners and admins change. The last active owner cannot be demoted, suspended or removed (`409 last_owner`).
 import { z } from "zod";
 import { MembershipStatus, OrganizationRole } from "../enums.js";
@@ -23,6 +23,13 @@ export const Organization = z.object({
   version: z.number().int().positive(),
 });
 export type Organization = z.infer<typeof Organization>;
+
+/** `slug` absent → derived from the name, with a random suffix if taken; given and taken → `409 slug_taken` (OQ-078). */
+export const CreateOrganizationBody = z.object({
+  name: z.string().trim().min(1).max(100),
+  slug: OrganizationSlug.optional(),
+});
+export type CreateOrganizationBody = z.infer<typeof CreateOrganizationBody>;
 
 /** Send with `If-Match: <version>` (OQ-069). */
 export const UpdateOrganizationBody = z
@@ -58,6 +65,19 @@ export const UpdateMemberBody = z
   .object({ role: OrganizationRole.optional(), status: z.enum(["active", "suspended"]).optional() })
   .refine((b) => b.role !== undefined || b.status !== undefined, { message: "Give role or status" });
 export type UpdateMemberBody = z.infer<typeof UpdateMemberBody>;
+
+export const createOrganizationRoute = defineRoute({
+  method: "POST",
+  path: "/api/organizations",
+  operationId: "createOrganization",
+  summary:
+    "Create another organization; the caller becomes its owner; audited (any signed-in user; OQ-055, OQ-078)",
+  tag: "organizations",
+  auth: "member",
+  body: CreateOrganizationBody,
+  responses: { 201: Organization },
+  errors: ["validation_failed", "unauthorized", "slug_taken"],
+});
 
 export const getOrganizationRoute = defineRoute({
   method: "GET",
@@ -123,6 +143,7 @@ export const removeMemberRoute = defineRoute({
 });
 
 export const ORGANIZATION_ROUTES = [
+  createOrganizationRoute,
   getOrganizationRoute,
   updateOrganizationRoute,
   listMembersRoute,

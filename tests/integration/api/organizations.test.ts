@@ -1,4 +1,4 @@
-// Organization settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-030, OQ-067–OQ-069) against real
+// Organization creation (T-120, OQ-078), settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-030, OQ-067–OQ-069) against real
 // PostgreSQL.
 import { randomBytes, randomUUID } from "node:crypto";
 import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
@@ -88,7 +88,7 @@ async function team() {
 }
 
 function call(
-  method: "GET" | "PATCH" | "DELETE",
+  method: "GET" | "POST" | "PATCH" | "DELETE",
   url: string,
   cookie?: string,
   payload?: object,
@@ -112,6 +112,96 @@ async function auditFor(targetId: string) {
   return owner`select actor_type, actor_id, action, target_type, before, after, organization_id
     from audit_log where target_id = ${targetId} order by created_at, id`;
 }
+
+describe("POST /api/organizations (T-120, OQ-055, OQ-078)", () => {
+  const create = (by: Account | undefined, body: object) =>
+    call("POST", "/api/organizations", by?.cookie, body);
+  const uniqueSlug = () => `t120-${randomUUID().slice(0, 8)}`;
+
+  it("creates the organization with the caller as its only, active owner, and audits it", async () => {
+    const u = await signUp("Una User", `Home ${randomUUID().slice(0, 8)}`);
+    const res = await create(u, { name: "  Second Venture  " });
+    expect(res.statusCode).toBe(201);
+    const body = res.json();
+    expect(body).toMatchObject({ name: "Second Venture", settings: {}, version: 1 });
+    expect(body.slug).toMatch(/^second-venture(-[0-9a-f]{4})?$/);
+    expect(Number.isNaN(Date.parse(body.created_at))).toBe(false);
+
+    const members = await owner`select user_id, role, status from organization_members
+      where organization_id = ${body.id}`;
+    expect(members.map((r) => ({ ...r }))).toEqual([{ user_id: u.userId, role: "owner", status: "active" }]);
+
+    const audit = await auditFor(body.id);
+    expect(audit.map((r) => ({ ...r }))).toEqual([
+      {
+        actor_type: "user",
+        actor_id: u.userId,
+        action: "organization.created",
+        target_type: "organization",
+        before: null,
+        after: { name: "Second Venture", slug: body.slug },
+        organization_id: body.id,
+      },
+    ]);
+
+    const read = await call("GET", org(body.id), u.cookie);
+    expect(read.statusCode).toBe(200);
+    expect(read.json().id).toBe(body.id);
+    const session = await call("GET", "/api/auth/session", u.cookie);
+    expect(
+      session.json().memberships.map((m: { organization: { id: string } }) => m.organization.id),
+    ).toEqual(expect.arrayContaining([u.orgId, body.id]));
+  });
+
+  it("uses an explicit slug as given", async () => {
+    const u = await signUp();
+    const slug = uniqueSlug();
+    const res = await create(u, { name: "Anything", slug });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().slug).toBe(slug);
+  });
+
+  it("suffixes a derived slug that is taken, but refuses a taken explicit slug (409 slug_taken)", async () => {
+    const u = await signUp();
+    const slug = uniqueSlug();
+    expect((await create(u, { name: slug })).json().slug).toBe(slug);
+    const derived = await create(u, { name: slug });
+    expect(derived.statusCode).toBe(201);
+    expect(derived.json().slug).toMatch(new RegExp(`^${slug}-[0-9a-f]{4}$`));
+
+    const [{ n: before }] = await owner`select count(*)::int as n from organizations`;
+    const taken = await create(u, { name: "Another", slug });
+    expect(taken.statusCode).toBe(409);
+    expect(taken.json().error).toBe("slug_taken");
+    const [{ n: after }] = await owner`select count(*)::int as n from organizations`;
+    expect(after).toBe(before);
+  });
+
+  it("validates the body (400 validation_failed)", async () => {
+    const u = await signUp();
+    for (const body of [
+      {},
+      { name: "  " },
+      { name: "x".repeat(101) },
+      { name: "Ok", slug: "Not A Slug" },
+      {
+        name: "Ok",
+        slug: "trailing-",
+      },
+    ]) {
+      const res = await create(u, body);
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toBe("validation_failed");
+    }
+  });
+
+  it("answers 401 without a session and creates nothing", async () => {
+    const slug = uniqueSlug();
+    const res = await create(undefined, { name: "Nobody's", slug });
+    expect(res.statusCode).toBe(401);
+    expect(await owner`select id from organizations where slug = ${slug}`).toHaveLength(0);
+  });
+});
 
 describe("GET/PATCH /api/organizations/:orgId (R-03)", () => {
   it("shows the organization to any active member", async () => {

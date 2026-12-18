@@ -66,16 +66,19 @@ export function isUniqueViolation(err: unknown, constraint: string): boolean {
 
 /**
  * Inserts the organization and the owner membership in the open transaction, which must run as that
- * organization (RLS). A taken slug gets a random suffix; each attempt runs in a savepoint so a conflict
- * does not abort the transaction.
+ * organization (RLS). Without `explicitSlug` the slug comes from the name, and a taken one gets a random
+ * suffix; each attempt runs in a savepoint so a conflict does not abort the transaction. A taken
+ * `explicitSlug` is not changed: its unique violation is thrown (OQ-078).
  */
-async function insertOrganization(
+export async function insertOrganization(
   tx: TenantTransaction,
   orgId: string,
   userId: string,
   name: string,
+  explicitSlug?: string,
 ): Promise<CreatedOrganization> {
-  const base = slugify(name);
+  const base = explicitSlug ?? slugify(name);
+  const attempts = explicitSlug === undefined ? SLUG_ATTEMPTS : 1;
   for (let attempt = 0; ; attempt++) {
     const slug = attempt === 0 ? base : `${base.slice(0, 43)}-${randomBytes(2).toString("hex")}`;
     try {
@@ -92,7 +95,7 @@ async function insertOrganization(
         .values({ organizationId: orgId, userId, role: "owner", status: "active" });
       return org;
     } catch (err) {
-      if (attempt + 1 < SLUG_ATTEMPTS && isUniqueViolation(err, "organizations_slug_unique")) continue;
+      if (attempt + 1 < attempts && isUniqueViolation(err, "organizations_slug_unique")) continue;
       throw err;
     }
   }

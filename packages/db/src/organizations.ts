@@ -1,9 +1,10 @@
 // Organization settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-067–OQ-069). Every function runs in
 // the organization's tenant context and filters on `app.current_org_id()` explicitly: RLS also shows the acting
 // user's own memberships and organizations elsewhere (OQ-041). Membership changes are audited (OQ-030).
+import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
-import { isUniqueViolation } from "./auth.js";
+import { insertOrganization, isUniqueViolation } from "./auth.js";
 import {
   type MEMBERSHIP_STATUSES,
   organizationMembers,
@@ -11,7 +12,8 @@ import {
   projectMembers,
   users,
 } from "./schema/tenancy.js";
-import type { TenantTransaction } from "./tenant.js";
+import { type TenantTransaction, withTenant } from "./tenant.js";
+import type { Database } from "./types.js";
 
 export type MemberRole = "owner" | "admin" | "member";
 export type MemberStatus = (typeof MEMBERSHIP_STATUSES)[number];
@@ -126,6 +128,44 @@ export async function getOrganization(tx: TenantTransaction): Promise<Organizati
     .from(organizations)
     .where(eq(organizations.id, currentOrg));
   return row ?? null;
+}
+
+export interface NewOrganization {
+  name: string;
+  /** Taken → `SlugTakenError`. Absent → derived from the name, with a random suffix if taken (OQ-078). */
+  slug?: string;
+}
+
+/**
+ * Creates an organization with `userId` as its active owner and audits it (`organization.created`), in one
+ * transaction run as the new organization (FR-1.1, T-120). Throws `SlugTakenError` for a taken explicit slug.
+ */
+export async function createOrganization(
+  db: Database,
+  userId: string,
+  input: NewOrganization,
+): Promise<Organization> {
+  const orgId = randomUUID();
+  try {
+    return await withTenant(db, { orgId, userId }, async (tx) => {
+      const created = await insertOrganization(tx, orgId, userId, input.name, input.slug);
+      await recordAudit(tx, {
+        action: "organization.created",
+        targetType: "organization",
+        targetId: created.id,
+        before: null,
+        after: { name: created.name, slug: created.slug },
+      });
+      const org = await getOrganization(tx);
+      if (!org) throw new Error("created organization is not visible");
+      return org;
+    });
+  } catch (err) {
+    if (input.slug !== undefined && isUniqueViolation(err, "organizations_slug_unique")) {
+      throw new SlugTakenError();
+    }
+    throw err;
+  }
 }
 
 /**

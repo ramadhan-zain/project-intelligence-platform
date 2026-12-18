@@ -1,6 +1,8 @@
-// Organization settings and members (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-067–OQ-069). Every active member
-// reads; owners and admins change (T-017 `organization.manage`). Membership changes are audited in the data layer.
+// Organization creation (T-120, OQ-055, OQ-078): any signed-in user, who becomes its owner. Settings and members
+// (T-031, FR-1.1, FR-1.2, R-03, R-04, OQ-067–OQ-069): every active member reads; owners and admins change (T-017
+// `organization.manage`). Creation and membership changes are audited in the data layer.
 import {
+  createOrganizationRoute,
   getOrganizationRoute,
   listMembersRoute,
   type OrganizationMember as MemberBody,
@@ -12,6 +14,7 @@ import {
 } from "@pip/contracts";
 import {
   type AuthorizeMemberChange,
+  createOrganization,
   type Database,
   getOrganization,
   LastOwnerError,
@@ -90,6 +93,19 @@ function authorizeChange(nextRole?: OrganizationRole): AuthorizeMemberChange {
 
 export function registerOrganizationRoutes(app: FastifyInstance, { db }: OrganizationDeps): void {
   const tenant = (principal: Principal, orgId: string) => ({ orgId, userId: principal.userId });
+
+  registerRoute(app, createOrganizationRoute, async ({ body, req, reply }) => {
+    const principal = req.principal as Principal;
+    try {
+      const org = await createOrganization(db, principal.userId, { name: body.name, slug: body.slug });
+      reply.code(201);
+      return toOrganizationBody(org);
+    } catch (err) {
+      if (err instanceof SlugTakenError)
+        throw new HttpError("slug_taken", "Another organization uses this slug");
+      throw err;
+    }
+  });
 
   registerRoute(app, getOrganizationRoute, async ({ params, req }) => {
     const principal = req.principal as Principal;
