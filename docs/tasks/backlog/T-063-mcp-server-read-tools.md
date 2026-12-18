@@ -18,3 +18,4 @@ The MCP server exposes the eight read tools over Streamable HTTP with API-token 
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-18: from T-116: also write the user guide `docs/integrations/mcp.md` (connecting an agent to the MCP server: API token, tools, scopes) and link it from `docs/README.md` (NFR-16, OQ-033).

@@ -270,7 +270,7 @@ describe("GitHub sign-in (OQ-059)", () => {
   function stubGithub(user: GithubUser) {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
+      vi.fn(async (input: string | URL | Request) => {
         const url = String(input instanceof Request ? input.url : input);
         const json = (body: unknown) =>
           new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });

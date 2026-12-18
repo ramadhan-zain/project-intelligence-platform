@@ -5,13 +5,13 @@
   "type": "module",
   "packageManager": "pnpm@10.27.0",
   "engines": {
-    "node": ">=22"
+    "node": "^22 || ^24 || >=26"
   },
   "scripts": {
     "build": "pnpm -r --filter './packages/*' run build && pnpm -r --filter './apps/*' run build",
     "lint": "biome check . && depcruise apps packages --config .dependency-cruiser.cjs",
     "format": "biome check --write .",
-    "typecheck": "pnpm -r run typecheck",
+    "typecheck": "pnpm -r run typecheck && tsc -p tsconfig.json",
     "test": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "schemas": "node --conditions=source --import tsx packages/contracts/scripts/export-schemas.ts && node --conditions=source --import tsx apps/api/scripts/export-openapi.ts && biome format --write apps/api/openapi.json",
@@ -31,6 +31,7 @@
     "@vitest/coverage-v8": "5.1.1",
     "dependency-cruiser": "18.8.0",
     "drizzle-orm": "0.45.4",
+    "fastify": "5.12.8",
     "ioredis": "6.0.0",
     "postgres": "4.1.1",
     "tsx": "4.23.15",

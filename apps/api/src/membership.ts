@@ -3,6 +3,7 @@
 import {
   type Database,
   findProjectOrganization,
+  findTaskScope,
   getProject,
   listMemberships,
   type Project,
@@ -113,4 +114,26 @@ export async function requireProject(
   if (!can(grants.actor, "project.read", grants.resource)) throw notFound();
   if (!can(grants.actor, action, grants.resource)) throw new HttpError("forbidden", refusal);
   return { orgId, project, ...grants };
+}
+
+/**
+ * As `requireProject`, for the project of a task named by id alone (OQ-091). A task the caller may not read
+ * is `404 not_found`, whether or not it exists.
+ */
+export async function requireTask(
+  db: Database,
+  principal: Principal,
+  taskId: string,
+  action: Action = "task.read",
+  refusal = "Your project role does not allow changing tasks",
+): Promise<ProjectStanding> {
+  const scope = await findTaskScope(db, principal.userId, taskId);
+  if (!scope) throw new HttpError("not_found", "Task not found");
+  try {
+    return await requireProject(db, principal, scope.projectId, action, refusal);
+  } catch (err) {
+    if (err instanceof HttpError && err.code === "not_found")
+      throw new HttpError("not_found", "Task not found");
+    throw err;
+  }
 }

@@ -1,6 +1,6 @@
 # T-102 — Two repo end to end
 
-**Phase:** 9 — Testing · **Release:** R2 · **Status:** blocked (by T-052, T-006) · **Size:** M
+**Phase:** 9 — Testing · **Release:** R2 · **Status:** blocked (by T-052) · **Size:** M
 **Satisfies:** FR-1.7, AC-1, AC-2 · **Depends on:** T-052, T-006 · **Gated by:** —
 **Files:** `tests/integration/e2e/two-repos.test.ts`
 

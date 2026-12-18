@@ -1,6 +1,6 @@
 # T-043 — Task association
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-015, T-041, T-042) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-041, T-042) · **Size:** M
 **Satisfies:** FR-4.6, FR-4.7, BR-017 · **Depends on:** T-015, T-041, T-042 · **Gated by:** —
 **Files:** `apps/worker/src/processors/task-links.ts`, `apps/api/src/routes/task-links.ts`
 

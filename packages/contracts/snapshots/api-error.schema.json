@@ -20,6 +20,8 @@
         "last_owner",
         "already_registered",
         "member_in_use",
+        "dependency_exists",
+        "dependency_cycle",
         "invitation_unavailable",
         "source_owned",
         "rate_limited",

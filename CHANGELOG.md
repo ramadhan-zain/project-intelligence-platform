@@ -93,6 +93,45 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   per-field authority table with per-integration overrides; orders by source `sequence` before `occurred_at`
   and only between changes of the owning source; agent sources never overwrite authoritative fields; every
   field gets a result record (BR-002 – BR-006, OQ-086 – OQ-090) [T-016].
+- **Task API:** list (filters, sort, total) and counts per status / assignee / repository / milestone, create
+  platform-native tasks, read with dependencies, per-field ownership, lock reasons and `editable_fields`, change with `If-Match`; a changed value of a field the task's source owns answers
+  `422 source_owned` naming owner and source path, per the authority table and the integration's overrides;
+  history with before / after per field and actor; comments; dependencies with duplicates and cycles refused
+  (`409 dependency_exists`, `409 dependency_cycle`); every write queues `task.changed`; REST contract 1.9
+  (FR-5.1 – FR-5.5, FR-8.3, OQ-091 – OQ-095) [T-034].
+- **Progress rules and risk flags:** pure `computeProgress` in `@pip/domain` with the task-count rule (done ÷
+  all − cancelled) and a priority-weighted rule, each returning rule, formula, inputs and value (null when nothing
+  is left to count); `detectRisks` flags overdue tasks, tasks blocked over a threshold, passed milestones with
+  open tasks and long-pending approvals, each with its rule and inputs, thresholds per project; no rule takes
+  Git activity (FR-6.7, BR-008, BR-016, OQ-006, OQ-014, OQ-096 – OQ-098) [T-018].
+- **Activity timeline:** `GET /api/projects/:projectId/activity` lists a project's events newest first with
+  filters by repository, entity type, source type and date range and a keyset cursor; each entry names the
+  platform task or document it concerns, its source, repository, actor and summary; a private document's events
+  reach only its author and sync results only project managers; REST contract 1.10 (FR-1.8, OQ-099, OQ-100)
+  [T-036].
+- `.node-version` pins Node 22.21.1 for local and CI; `pnpm typecheck` also type-checks the tests, so type
+  assertions in tests are enforced [T-118].
+- Dependency rule: provider SDKs (Git hosts, task and documentation tools, LLMs) only under `providers/` or
+  `adapters/`; `apps/web` importing `@pip/db` is now caught even when the import does not resolve [T-107].
+- **Task id extraction:** pure rules in `@pip/domain` find task ids in branch names, commit messages and pull
+  request text with one id pattern per integration, keep one link per task by precedence (manual > adapter >
+  convention), keep manual and adapter links through re-extraction and honour manual unlinks (FR-4.6, BR-017,
+  OQ-101) [T-015].
+- **Status mapping:** `mapStatus` in `@pip/domain` maps an external task status to a canonical one through
+  the adapter's mapping (exact, then case- and spacing-insensitive), keeps the original value and falls back to
+  `todo` with a diagnostics warning instead of guessing (FR-3.10, AC-3, OQ-102) [T-014].
+- **Branch states:** `deriveBranchState` in `@pip/domain` reports a task's canonical status beside its Git
+  stage (active branch, merged into the default branch, released), never lets a commit, merge or release mark
+  it done, and keeps unmerged branch work from counting as completed (FR-4.9, BR-007, BR-009, BR-010, OQ-103)
+  [T-013].
+- Fixture repositories `tests/fixtures/repos/repo-a` and `repo-b` in the two source §4.1 structures, with
+  different task conventions, one configured and one not, for adapter and end-to-end tests [T-006].
+- Guard test for the 80 % coverage gate over contracts and domain: lowering a threshold needs a D-number
+  [T-100].
+
+### Fixed
+
+- `/health` answers 503 with the dependency `down` when its check throws or hangs (1.5 s), instead of 500 [T-112].
 
 ### Deployment
 

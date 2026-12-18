@@ -1,0 +1,36 @@
+# Fixture: Repository A (source §4.1), configured. Proves AC-2 (configured task convention) and AC-4 (configured
+# documentation paths). `platform.*` ids are placeholders the tests replace with the ids they create.
+version: 1
+
+platform:
+  project_id: fixture-project
+  integration_id: fixture-integration-a
+
+repository:
+  name: repo-a
+  default_branch: main
+
+synchronization:
+  mode: hybrid
+
+tasks:
+  source: markdown
+  path: BACKLOG.md
+  mapping:
+    id_pattern: "TASK-\\d+"
+    title: heading
+    description: body
+    status:
+      pending: todo
+      in_progress: in_progress
+      completed: done
+      blocked: blocked
+
+documentation:
+  sources:
+    - path: CLAUDE.md
+      type: agent_instructions
+    - path: docs/architecture.md
+      type: architecture
+    - path: docs/requirements.md
+      type: requirements

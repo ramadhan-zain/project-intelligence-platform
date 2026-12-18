@@ -1,3 +1,4 @@
+export { type ActivityEntry, type ActivityFilter, listProjectActivity } from "./activity.js";
 export {
   type AuditEntry,
   type AuditFilter,
@@ -148,6 +149,37 @@ export {
   registerRepository,
 } from "./repositories.js";
 export * from "./schema/index.js";
-export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";
+export {
+  addTaskComment,
+  addTaskDependency,
+  countTasks,
+  createTask,
+  DependencyCycleError,
+  DependencyExistsError,
+  DependencyTaskNotFoundError,
+  findTaskScope,
+  getTaskDependencies,
+  getTaskView,
+  getUserStanding,
+  listTaskComments,
+  listTasks,
+  listTaskVersions,
+  milestoneInProject,
+  type NewTask,
+  removeTaskDependency,
+  TASK_COUNT_GROUPS,
+  TASK_SORT_FIELDS,
+  type Task,
+  type TaskComment,
+  type TaskCountGroup,
+  type TaskCountRow,
+  type TaskFilter,
+  type TaskLink,
+  type TaskPatch,
+  type TaskSortField,
+  type TaskVersionEntry,
+  type TaskView,
+  updateTask,
+} from "./tasks.js";
 export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";
 export type { Database } from "./types.js";

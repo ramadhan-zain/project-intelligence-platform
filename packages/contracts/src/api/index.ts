@@ -1,3 +1,4 @@
+export * from "./activity.js";
 export * from "./audit.js";
 export * from "./auth.js";
 export * from "./errors.js";
@@ -9,3 +10,4 @@ export * from "./projects.js";
 export * from "./repositories.js";
 export * from "./route.js";
 export * from "./routes.js";
+export * from "./tasks.js";
