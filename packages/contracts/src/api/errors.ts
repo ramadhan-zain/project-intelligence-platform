@@ -8,10 +8,16 @@ export const API_ERROR_STATUS = {
   bad_request: 400,
   validation_failed: 400,
   unauthorized: 401,
+  /** Sign-in with a wrong e-mail or password; never says which (T-030). */
+  invalid_credentials: 401,
   forbidden: 403,
   not_found: 404,
   version_conflict: 409,
+  /** Sign-up with an e-mail that already has an account (T-030). */
+  email_taken: 409,
   source_owned: 422,
+  /** Too many auth requests from one client; `Retry-After` says when to retry (OQ-058). */
+  rate_limited: 429,
   internal: 500,
 } as const;
 

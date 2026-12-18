@@ -1,10 +1,14 @@
 import { type HealthResponse, healthRoute, RELEASE_VERSION_HEADER } from "@pip/contracts";
 import Fastify, { type FastifyInstance } from "fastify";
-import { installErrorHandlers } from "./errors.js";
+import { type AuthDeps, registerAuthRoutes } from "./auth/routes.js";
+import { HttpError, installErrorHandlers } from "./errors.js";
 import { releaseVersion } from "./lib/version.js";
 import { registerRoute } from "./routes.js";
 
+export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
+export type { AuthDeps } from "./auth/routes.js";
 export { HttpError } from "./errors.js";
+export type { Principal } from "./principal.js";
 export { registerRoute } from "./routes.js";
 
 export type DependencyCheck = () => Promise<boolean>;
@@ -13,6 +17,8 @@ export interface ServerDeps {
   /** Named dependency checks reported by /health, e.g. { postgres, redis }. */
   checks: Record<string, DependencyCheck>;
   logger?: boolean;
+  /** Sign-up, sign-in and sessions; without it every `member` route answers 401. */
+  auth?: AuthDeps;
 }
 
 const HEALTH_CACHE_MS = 2_000;
@@ -22,6 +28,11 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   const version = releaseVersion();
   let cached: { at: number; body: HealthResponse } | undefined;
   installErrorHandlers(app);
+  app.decorateRequest("principal", null);
+  app.decorate("authenticate", async () => {
+    throw new HttpError("unauthorized", "Sign in to continue");
+  });
+  if (deps.auth) registerAuthRoutes(app, deps.auth);
 
   // Per-dependency status, cached briefly so probes cannot overload the database (Gate 7, T-112).
   registerRoute(app, healthRoute, async ({ reply }) => {

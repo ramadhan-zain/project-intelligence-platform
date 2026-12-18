@@ -1,7 +1,7 @@
 # T-071 — Organization admin screens
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070, T-031) · **Size:** S
-**Satisfies:** FR-1.1, FR-1.2 · **Depends on:** T-070, T-031 · **Gated by:** —
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070, T-031, T-119) · **Size:** S
+**Satisfies:** FR-1.1, FR-1.2 · **Depends on:** T-070, T-031, T-119 · **Gated by:** —
 **Files:** `apps/web/src/app/(org)/settings/`
 
 ## Goal

@@ -2,6 +2,7 @@ import type { ApiIssue, RouteDef } from "@pip/contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
 import { HttpError } from "./errors.js";
+import "./principal.js";
 
 type Parsed<D, K extends string> = D extends { [P in K]: infer S extends z.ZodType }
   ? z.output<S>
@@ -39,6 +40,7 @@ export function registerRoute<D extends RouteDef>(
     method: route.method,
     url: route.path,
     handler: async (req, reply) => {
+      if (route.auth === "member") req.principal = await app.authenticate(req, reply);
       const ctx = {
         params: parse(route.params, req.params, "params"),
         query: parse(route.query, req.query, "query"),

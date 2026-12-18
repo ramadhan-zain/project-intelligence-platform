@@ -2,8 +2,33 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
+
+## accounts
+
+RLS: **off**
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| user_id | uuid | no |  | → users.id |
+| account_id | text | no |  |  |
+| provider_id | text | no |  |  |
+| access_token | text | yes |  |  |
+| refresh_token | text | yes |  |  |
+| id_token | text | yes |  |  |
+| access_token_expires_at | timestamp with time zone | yes |  |  |
+| refresh_token_expires_at | timestamp with time zone | yes |  |  |
+| scope | text | yes |  |  |
+| password | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `accounts_provider_account_key` (provider_id, account_id)
+- index `accounts_user_idx` (user_id)
 
 ## api_tokens
 
@@ -63,6 +88,20 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## auth_rate_limits
+
+RLS: **off**
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| key | text | no |  | PK |
+| count | integer | no |  |  |
+| window_started_at | timestamp with time zone | no |  |  |
+
+Constraints:
+
+- check `auth_rate_limits_count_check`: `count >= 1`
 
 ## dead_letter_events
 
@@ -492,6 +531,26 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## sessions
+
+RLS: **off**
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| user_id | uuid | no |  | → users.id |
+| token | text | no |  |  |
+| expires_at | timestamp with time zone | no |  |  |
+| ip_address | text | yes |  |  |
+| user_agent | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `sessions_token_unique` (token)
+- index `sessions_user_idx` (user_id)
+
 ## sync_results
 
 RLS: enabled
@@ -707,3 +766,20 @@ RLS: **off**
 Constraints:
 
 - unique index `users_email_lower_key` (lower("email"))
+
+## verifications
+
+RLS: **off**
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| identifier | text | no |  |  |
+| value | text | no |  |  |
+| expires_at | timestamp with time zone | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- index `verifications_identifier_idx` (identifier)

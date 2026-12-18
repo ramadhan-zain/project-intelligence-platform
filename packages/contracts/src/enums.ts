@@ -30,6 +30,16 @@ export const DOCUMENT_CATEGORIES = [
 export const DocumentCategory = z.enum(DOCUMENT_CATEGORIES);
 export type DocumentCategory = z.infer<typeof DocumentCategory>;
 
+/** Organization roles (OQ-007). */
+export const ORGANIZATION_ROLES = ["owner", "admin", "member"] as const;
+export const OrganizationRole = z.enum(ORGANIZATION_ROLES);
+export type OrganizationRole = z.infer<typeof OrganizationRole>;
+
+/** Membership states (OQ-042); `invited` and `suspended` grant nothing (OQ-051). */
+export const MEMBERSHIP_STATUSES = ["invited", "active", "suspended"] as const;
+export const MembershipStatus = z.enum(MEMBERSHIP_STATUSES);
+export type MembershipStatus = z.infer<typeof MembershipStatus>;
+
 /** Integration modes (FR-3.6–FR-3.8). Hybrid is the default. */
 export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");

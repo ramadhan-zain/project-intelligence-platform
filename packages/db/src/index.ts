@@ -1,3 +1,16 @@
+export {
+  type CreatedOrganization,
+  countAuthRequest,
+  createOrganizationForUser,
+  EmailTakenError,
+  listMemberships,
+  type Membership,
+  type NewSignUp,
+  type RateWindow,
+  type SignUpResult,
+  signUpWithOrganization,
+  slugify,
+} from "./auth.js";
 export { createDatabase, createSql, pingDatabase } from "./client.js";
 export {
   type ApiToken,
@@ -45,5 +58,5 @@ export { type NewProjectEvent, type ProjectEvent, type RecordedEvents, recordEve
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
 export * from "./schema/index.js";
 export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";
-export { type TenantContext, type TenantTransaction, withTenant } from "./tenant.js";
+export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";
 export type { Database } from "./types.js";

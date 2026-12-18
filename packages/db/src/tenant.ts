@@ -37,3 +37,22 @@ export async function withTenant<T>(
     return fn(tx);
   });
 }
+
+/**
+ * Runs `fn` as a signed-in user before any organization is chosen (sign-in, the organization switcher):
+ * `app.user_id` is set, `app.org_id` is not, so RLS shows only the user's own memberships and their
+ * organizations (OQ-041) and no tenant rows.
+ */
+export async function withUser<T>(
+  db: Database,
+  userId: string,
+  fn: (tx: TenantTransaction) => Promise<T>,
+): Promise<T> {
+  assertUuid(userId, "userId");
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config('app.org_id', '', true), set_config('app.user_id', ${userId}, true)`,
+    );
+    return fn(tx);
+  });
+}

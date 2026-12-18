@@ -20,6 +20,7 @@ const CODE_BY_STATUS: Partial<Record<number, ApiErrorCode>> = {
   403: "forbidden",
   404: "not_found",
   409: "version_conflict",
+  429: "rate_limited",
 };
 
 /** Maps any thrown error to `{ status, body }`; unknown and 5xx errors never leak their message. */
