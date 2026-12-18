@@ -1,6 +1,6 @@
 # T-038 — Sse hub with permission filter
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-024, T-017) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-9.10, FR-9.13, FR-9.14, NFR-17 · **Depends on:** T-024, T-017 · **Gated by:** —
 **Files:** `apps/api/src/sse/`
 

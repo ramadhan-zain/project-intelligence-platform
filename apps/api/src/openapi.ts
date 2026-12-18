@@ -75,8 +75,8 @@ export function buildOpenApi(routes: readonly RouteDef[] = ROUTES) {
         sessionCookie: {
           type: "apiKey",
           in: "cookie",
-          name: "session",
-          description: "Web session cookie (OQ-002); the cookie name is fixed by T-030",
+          name: "pip_session",
+          description: "Web session cookie (OQ-002, OQ-058); `__Secure-pip_session` in production",
         },
       },
     },

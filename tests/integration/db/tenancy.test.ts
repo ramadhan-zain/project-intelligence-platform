@@ -187,10 +187,14 @@ describe("own memberships across organizations (OQ-041)", () => {
     expect(updated).toHaveLength(0);
   });
 
-  it("users has no RLS", async () => {
-    const [row] = await owner`select relrowsecurity as rls from pg_class where relname = 'users'`;
-    expect(row?.rls).toBe(false);
-  });
+  // Global tables: reached through the auth layer before any organization is chosen (OQ-041, T-030).
+  it.each(["users", "sessions", "accounts", "verifications", "auth_rate_limits"])(
+    "%s has no RLS",
+    async (table) => {
+      const [row] = await owner`select relrowsecurity as rls from pg_class where relname = ${table}`;
+      expect(row?.rls).toBe(false);
+    },
+  );
 });
 
 describe("ownership (FR-10.1)", () => {

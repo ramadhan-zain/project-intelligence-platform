@@ -16,6 +16,7 @@
   "dependencies": {
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
+    "better-auth": "1.7.30",
     "fastify": "5.12.8",
     "ioredis": "6.0.0",
     "zod": "4.6.7"

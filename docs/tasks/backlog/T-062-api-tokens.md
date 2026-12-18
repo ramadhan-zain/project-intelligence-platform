@@ -1,6 +1,6 @@
 # T-062 — Api tokens
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-027, T-030) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** ready · **Size:** S
 **Satisfies:** FR-8.5, NFR-17 · **Depends on:** T-027, T-030 · **Gated by:** —
 **Files:** `apps/api/src/routes/tokens.ts`
 

@@ -42,6 +42,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Permission evaluation:** pure `can(actor, action, resource)` in `@pip/domain` for the organization and
   project role matrix and project shares; shared-organization clients get only what the share grants, never
   internal activity or private documents, and a share never reaches beyond its project (OQ-051 – OQ-054) [T-017].
+- **Authentication:** sign-up creates the user, a password account, an organization and its owner membership in
+  one transaction; sign-in with e-mail and password or GitHub (a new GitHub user names an organization first);
+  database sessions in an httpOnly `pip_session` cookie (`__Secure-` and `Secure` in production) that sign-out
+  deletes; `GET /api/auth/session` returns the user and their memberships; auth routes rate-limited per client
+  address with `429 rate_limited`; new error codes `invalid_credentials`, `email_taken`, `rate_limited`; REST
+  contract 1.1 (OQ-055, OQ-057 – OQ-059) [T-030].
 
 ### Deployment
 
@@ -52,5 +58,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0001_tenancy`: run `make db-migrate` before starting the apps [T-021].
 - New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
 - New migration `0004_documents`: run `make db-migrate` before starting the apps [T-023].
+- New migration `0006_auth`: run `make db-migrate` before starting the apps [T-030].
+- The API now needs `PUBLIC_URL` (the origin users reach, e.g. `https://pip.example.com`) and a `SESSION_SECRET`
+  of at least 32 characters; GitHub sign-in needs `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` with
+  callback `$PUBLIC_URL/api/auth/callback/github`. Local: `make dev-env` adds `PUBLIC_URL` [T-030].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main

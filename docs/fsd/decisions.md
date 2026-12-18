@@ -13,6 +13,7 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
 | D-006 | Task views: Kanban view on the task board and a Gantt view of the project schedule | OQ-035 | binding |
 | D-007 | Database migrations are forward-only; rollback = restore the pre-deploy backup | OQ-036 | binding |
 | D-008 | Source requirements signed off against `PIP-dev-spec.md` v1.2; later requirement changes go through D-numbers | OQ-001 | binding |
+| D-009 | Auth endpoints are REST contract routes calling Better Auth's server API; only the OAuth callback uses its handler | OQ-057 | binding |
 
 ## D-001 — Deployables and stack
 
@@ -89,3 +90,17 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
   changed or removed only through a D-number, and the dev spec version is bumped.
 * **Agreed by:** product owner (T-001 session).
 * **Date:** 2026-11-24.
+
+## D-009 — Auth endpoints are contract routes
+
+* **Question:** OQ-057. Better Auth's own handler answers errors as `{ code, message }`, which breaks the
+  `ApiError` envelope and leaves the routes out of OpenAPI.
+* **Answer:** Every JSON auth endpoint (`/api/auth/sign-up`, `sign-in`, `sign-in/github`, `sign-out`,
+  `session`) is defined once in `packages/contracts` and handled in `apps/api/src/auth/` by calling
+  `auth.api.*` server-side, so it validates, documents and fails like every other route. Better Auth's own
+  sign-up endpoint is disabled; password sign-up is ours so user, organization and owner membership commit in
+  one transaction. Only the browser redirect `GET /api/auth/callback/:provider` goes through `auth.handler`;
+  it answers with a redirect, and a failure lands on the caller's `error_path` with `?error=<code>` rather
+  than a JSON body.
+* **Agreed by:** tech lead (T-030 session).
+* **Date:** 2026-12-18.

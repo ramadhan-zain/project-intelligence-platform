@@ -1,7 +1,7 @@
 # T-070 — Web shell auth layout sse
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-030, T-038) · **Size:** M
-**Satisfies:** FR-9.13 · **Depends on:** T-030, T-038, T-012 · **Gated by:** —
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-038, T-119) · **Size:** M
+**Satisfies:** FR-9.13 · **Depends on:** T-030, T-038, T-012, T-119 · **Gated by:** —
 **Files:** `apps/web/src/app/`, `apps/web/src/lib/`
 
 ## Goal

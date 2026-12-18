@@ -1,6 +1,6 @@
 # T-031 — Organizations and members api
 
-**Phase:** 4 — Services / API · **Release:** R1 · **Status:** blocked (by T-030) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R1 · **Status:** ready · **Size:** S
 **Satisfies:** FR-1.1, FR-1.2 · **Depends on:** T-030 · **Gated by:** —
 **Files:** `apps/api/src/routes/organizations.ts`
 
