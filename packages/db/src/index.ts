@@ -1,3 +1,4 @@
+export { type AuditEntry, recordAudit } from "./audit.js";
 export {
   type CreatedOrganization,
   countAuthRequest,
@@ -79,6 +80,28 @@ export {
   signUpWithInvitation,
 } from "./invitations.js";
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
+export {
+  type AuthorizeMemberChange,
+  getMember,
+  getOrganization,
+  LastOwnerError,
+  listMembers,
+  type Member,
+  type MemberFilter,
+  MemberInUseError,
+  type MemberPatch,
+  type MemberRole,
+  type MemberSortField,
+  type MemberStatus,
+  type MemberTarget,
+  type Organization,
+  type OrganizationPatch,
+  removeMember,
+  SlugTakenError,
+  updateMember,
+  updateOrganization,
+  VersionConflictError,
+} from "./organizations.js";
 export * from "./schema/index.js";
 export { createTask, type NewTask, type Task, type TaskPatch, updateTask } from "./tasks.js";
 export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";

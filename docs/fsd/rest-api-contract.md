@@ -1,12 +1,14 @@
 # REST API contract
 
-**Version:** 1.2 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.3 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
 1.1 auth routes, session cookie name, error codes `invalid_credentials`, `email_taken`, `rate_limited` (T-030).
 1.2 invitation routes (R-02), password reset, sign-up with `invitation_token`, error codes `email_mismatch`,
 `already_member`, `invitation_exists`, `invitation_unavailable`, first timestamps (ISO 8601) (T-119).
+1.3 organization settings and member routes (R-03, R-04), first `If-Match` route, first paged list with `total`,
+error codes `slug_taken`, `last_owner`, `member_in_use` (T-031, OQ-067–OQ-069).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -36,6 +38,9 @@ rate-limited per client address.
 | `email_taken` | 409 | sign-up with an e-mail that already has an account |
 | `already_member` | 409 | inviting an e-mail that already belongs to a member of the organization (OQ-063) |
 | `invitation_exists` | 409 | inviting an e-mail that has a pending invitation; resend it instead (OQ-063) |
+| `slug_taken` | 409 | changing an organization's slug to one another organization uses (OQ-069) |
+| `last_owner` | 409 | demoting, suspending or removing the organization's last active owner (OQ-067) |
+| `member_in_use` | 409 | removing a member still referenced as task assignee, project manager or API token holder; suspend instead (OQ-068) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
 | `rate_limited` | 429 | too many auth requests from one client; `Retry-After` gives the seconds to wait |
@@ -49,7 +54,8 @@ count. Kanban columns load per status (OQ-047).
 array even when given once. Sort: `?sort=field` ascending, `?sort=-field` descending, from a per-route list.
 
 **Versioning.** Every mutable resource returns `version`. `PATCH` takes `If-Match: <version>` and answers
-`409 version_conflict` with the current record.
+`409 version_conflict` with the current record. `If-Match` takes the bare or quoted number (`3`, `"3"`); a
+missing or malformed one answers `400 validation_failed` with the issue on `headers.if-match`.
 
 **Read responses.** Tasks and documents carry `editable_fields: string[]` computed from source ownership and
 the caller's permission, so clients never re-implement the rules. Where a screen shows a name, embed a summary
@@ -72,7 +78,9 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | POST | `/api/auth/password/forgot`, `/api/auth/password/reset` | e-mail a one-use reset link (always 204); set a new password, signs out every session (OQ-060, OQ-065, OQ-066) | R1 |
 | GET/POST/DELETE | `/api/organizations/:orgId/invitations`, `…/:invitationId/resend`, `…/:invitationId` | invite (link returned once), list, resend, revoke; owner and admin only (R-02, OQ-061–OQ-063) | R1 |
 | GET/POST | `/api/invitations/:token`, `…/accept`, `…/decline` | what a link offers; accept (signed in, invited e-mail) or decline (R-02, OQ-064) | R1 |
-| GET/POST | `/api/organizations`, `/api/organizations/:orgId/members` | organizations, members | R1 |
+| GET/PATCH | `/api/organizations/:orgId` | settings; any active member reads, owner and admin change name and slug with `If-Match` (R-03, OQ-069) | R1 |
+| GET/PATCH/DELETE | `/api/organizations/:orgId/members`, `…/:memberId` | members (`q`, `role`, `status`, sort `name`, `role`, `joined_at`, `total`); owner and admin change role, suspend, reactivate, remove; audited (R-04, OQ-067, OQ-068) | R1 |
+| POST | `/api/organizations` | create another organization (the first comes with sign-up, OQ-055) | R1 |
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects | R1 |
 | GET/POST | `/api/projects/:projectId/members` | project members | R1 |
 | GET/POST | `/api/projects/:projectId/repositories` | register repositories | R1 |

@@ -3,6 +3,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { type AuthDeps, registerAuthRoutes } from "./auth/routes.js";
 import { HttpError, installErrorHandlers } from "./errors.js";
 import { releaseVersion } from "./lib/version.js";
+import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerRoute } from "./routes.js";
 
 export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
@@ -33,7 +34,10 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   app.decorate("authenticate", async () => {
     throw new HttpError("unauthorized", "Sign in to continue");
   });
-  if (deps.auth) registerAuthRoutes(app, deps.auth);
+  if (deps.auth) {
+    registerAuthRoutes(app, deps.auth);
+    registerOrganizationRoutes(app, { db: deps.auth.db });
+  }
 
   // Per-dependency status, cached briefly so probes cannot overload the database (Gate 7, T-112).
   registerRoute(app, healthRoute, async ({ reply }) => {

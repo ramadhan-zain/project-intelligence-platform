@@ -7,6 +7,7 @@ import {
   check,
   date,
   foreignKey,
+  integer,
   jsonb,
   pgPolicy,
   pgTable,
@@ -46,6 +47,8 @@ export const organizations = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
     settings: jsonb("settings").notNull().default({}),
+    /** Optimistic concurrency for `PATCH` with `If-Match` (OQ-069). */
+    version: integer("version").notNull().default(1),
     ...timestamps,
   },
   () => [

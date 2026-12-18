@@ -59,6 +59,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   and OAuth state stored only as hashes (OQ-060, OQ-065, OQ-066) [T-119].
 - **Mailer:** SMTP from `SMTP_URL` / `MAIL_FROM`, or a capture transport that logs and keeps each message when
   `SMTP_URL` is empty (OQ-056) [T-119].
+- **Organizations and members:** any active member reads the organization and its members list (filter by `q`,
+  `role`, `status`; sort; paged with `total`); owners and admins rename the organization and change its slug
+  with `If-Match`, change member roles, suspend, reactivate and remove members; only an owner changes an owner
+  or grants owner, and the last active owner cannot be demoted, suspended or removed; every membership change
+  is written to the audit log; new error codes `slug_taken`, `last_owner`, `member_in_use`; REST contract 1.3
+  (OQ-067 – OQ-069) [T-031].
 
 ### Deployment
 
@@ -76,5 +82,6 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0007_invitations`: run `make db-migrate` before starting the apps [T-119].
 - Invitation and password-reset e-mails need `SMTP_URL` and `MAIL_FROM` (`MAIL_FROM` required when `SMTP_URL`
   is set). Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response [T-119].
+- New migration `0008_organization_version`: run `make db-migrate` before starting the apps [T-031].
 
 [Unreleased]: https://github.com/ramadhan-zain/project-intelligence-platform/commits/main
