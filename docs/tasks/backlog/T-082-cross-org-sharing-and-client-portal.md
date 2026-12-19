@@ -1,6 +1,6 @@
 # T-082 — Cross org sharing and client portal
 
-**Phase:** 4 — Services / API · **Release:** R4 · **Status:** blocked (by T-026, T-017, T-070) · **Size:** L
+**Phase:** 4 — Services / API · **Release:** R4 · **Status:** ready · **Size:** L
 **Satisfies:** FR-10.3, FR-10.4, FR-6.5, BR-014, BR-015, AC-23, AC-27, AC-28 · **Depends on:** T-026, T-017, T-070 · **Gated by:** —
 **Files:** `apps/api/src/routes/shares.ts`, `apps/web/src/app/(portal)/`
 

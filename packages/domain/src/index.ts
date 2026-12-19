@@ -4,5 +4,6 @@ export * from "./branch-state.js";
 export * from "./permissions.js";
 export * from "./progress.js";
 export * from "./risks.js";
+export * from "./schedule.js";
 export * from "./status-mapping.js";
 export * from "./task-links.js";

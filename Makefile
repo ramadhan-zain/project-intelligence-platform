@@ -6,7 +6,7 @@ PROD := docker compose -f infra/prod/stack.yml
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev-env dev-up dev-deps down clean logs build lint format typecheck test test-up \
-	      test-down test-integration schemas trace images db-migrate db-rotate-secrets db-schema mock-github-ping dev
+	      test-down test-integration test-e2e schemas trace images db-migrate db-rotate-secrets replay-dead-letters db-schema mock-github-ping dev
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -34,6 +34,9 @@ db-migrate: ## Create/update the app role and apply migrations as the owner (for
 
 db-rotate-secrets: ## Re-encrypt integration secrets under the current SECRETS_ENCRYPTION_KEY (OQ-046)
 	$(ENV) pnpm db:rotate-secrets
+
+replay-dead-letters: ## Re-enqueue dead letters not yet replayed (optional ORG=<uuid> QUEUE=<name>, FR-9.12)
+	$(ENV) pnpm worker:replay-dead-letters $(if $(ORG),--org $(ORG)) $(if $(QUEUE),--queue $(QUEUE))
 
 down: ## Stop the dev stack (keeps volumes)
 	$(DEV) down
@@ -69,6 +72,9 @@ test-down: ## Stop integration-test dependencies
 
 test-integration: test-up ## Integration tests against infra/docker-compose.test.yml
 	pnpm test:integration
+
+test-e2e: ## Browser smoke tests against the running dev stack (make dev-up first; E2E_BASE_URL to override)
+	$(ENV) pnpm test:e2e
 
 schemas: ## Regenerate contract JSON Schema snapshots (after an intended contract change)
 	pnpm schemas

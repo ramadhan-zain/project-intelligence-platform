@@ -39,6 +39,7 @@ import { decodeCursor, ifMatchVersion, nextCursor } from "../lib/http.js";
 import { projectGrants, requireMember, requireProject } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
+import { projectProgress } from "../services/progress.js";
 
 export interface ProjectDeps {
   db: Database;
@@ -52,6 +53,7 @@ const PROJECT_PERMISSIONS = [
   "task.read",
   "activity.read",
   "task.write",
+  "document.write",
   "comment.write",
   "requirement.create",
   "change_request.create",
@@ -72,7 +74,7 @@ function toProjectBody(project: Project): ProjectBody {
     my_role: project.myRole,
     repository_count: project.repositoryCount,
     task_counts: project.taskCounts,
-    progress: null,
+    progress: projectProgress(project),
     last_activity_at: project.lastActivityAt.toISOString(),
     created_at: project.createdAt.toISOString(),
     version: project.version,
@@ -82,7 +84,12 @@ function toProjectBody(project: Project): ProjectBody {
 function toProjectDetailBody(project: Project, actor: Actor): ProjectDetailBody {
   const grants = projectGrants(actor, project);
   const permissions = PROJECT_PERMISSIONS.filter((a) => can(grants.actor, a, grants.resource));
-  return { ...toProjectBody(project), permissions };
+  const settings = project.settings as ProjectDetailBody["settings"];
+  return {
+    ...toProjectBody(project),
+    permissions,
+    settings: settings.progress_rule ? { progress_rule: settings.progress_rule } : {},
+  };
 }
 
 function toProjectMemberBody(member: ProjectMember): ProjectMemberBody {
@@ -179,11 +186,21 @@ export function registerProjectRoutes(app: FastifyInstance, { db }: ProjectDeps)
 
   registerRoute(app, updateProjectRoute, async ({ params, body, req }) => {
     const principal = req.principal as Principal;
-    const { orgId, actor } = await requireProject(db, principal, params.projectId, "project.manage");
+    const {
+      orgId,
+      actor,
+      project: current,
+    } = await requireProject(db, principal, params.projectId, "project.manage");
     const version = ifMatchVersion(req);
+    let settings: Record<string, unknown> | undefined;
+    if (body.settings?.progress_rule !== undefined) {
+      const { progress_rule: _old, ...rest } = current.settings;
+      settings = body.settings.progress_rule ? { ...rest, progress_rule: body.settings.progress_rule } : rest;
+    }
     try {
       const project = await withTenant(db, tenant(principal, orgId), (tx) =>
         updateProject(tx, params.projectId, version, {
+          settings,
           name: body.name,
           description: body.description,
           status: body.status,

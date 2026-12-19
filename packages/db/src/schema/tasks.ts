@@ -36,6 +36,8 @@ export const milestones = pgTable(
     targetDate: date("target_date"),
     status: text("status").notNull().default("planned"),
     position: integer("position").notNull().default(0),
+    /** Optimistic concurrency for `PATCH` with `If-Match` (T-117). */
+    version: integer("version").notNull().default(1),
     ...timestamps,
   },
   (t) => [

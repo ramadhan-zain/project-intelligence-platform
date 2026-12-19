@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.10 (2026-12-18) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.12 (2026-12-19) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -19,6 +19,10 @@ permission check and revocation (T-038, OQ-081–OQ-085).
 1.9 task routes: list, counts, create, read, `PATCH` with source ownership, history, comments, dependencies; error codes
 `dependency_exists`, `dependency_cycle` (T-034, OQ-091–OQ-095).
 1.10 activity timeline with keyset cursor (T-036, OQ-099, OQ-100).
+1.11 document routes (R-22–R-24): list, create, read, `PATCH` of native documents, `DELETE` (soft, audited),
+versions, one version, line diff, restore as a new version (audited); `can_restore` on the document (T-035).
+1.12 milestones (R-19), schedule with derived bar starts and dependency edges (R-20), progress with rule, inputs,
+tiles, blocked list and trend (R-21); `progress` filled and `settings.progress_rule` on projects (T-117, OQ-107, OQ-108).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -103,7 +107,10 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/tasks/:taskId/history` | versions newest first, each with `changes: [{ field, before, after }]` and actor (FR-5.5, R-14, OQ-091) | R1 |
 | GET/POST | `/api/tasks/:taskId/comments` | comments oldest first; `comment.write` to add, on any task (OQ-091, OQ-094) | R1 |
 | POST/DELETE | `/api/tasks/:taskId/dependencies`, `…/:blockingTaskId` | another task of the project blocks this one (`blocking_task_id`); duplicates → `409 dependency_exists`, cycles → `409 dependency_cycle`, another project's task → `404` (`task.write`, FR-5.4, OQ-092) | R1 |
-| GET/POST/PATCH | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions` | documents, history, restore | R1 |
+| GET/POST/PATCH/DELETE | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions[/:version[/restore]]`, `/api/documents/:id/diff` | documents, history, diff, restore (T-035) | R1 |
+| GET/POST/PATCH | `/api/projects/:projectId/milestones[/:milestoneId]` | milestones by position with `task_counts { done, total }` and `is_late` (R-19, OQ-107); `project.manage` to create and change (`If-Match`) | R1 |
+| GET | `/api/projects/:projectId/schedule` | Gantt (S-13, R-20): tasks with `start`, `due`, `start_derivation` (OQ-035) and dependency edges; `milestone_id` / `assignee` / `repository` / `status` filters; pages of 100 | R1 |
+| GET | `/api/projects/:projectId/progress` | PM overview (S-12, R-21): rule, value, inputs, tiles, milestones, blocked (≤ 20), 12-week trend; `?explain=1` adds counted task ids (OQ-006, OQ-107, OQ-108) | R1 |
 | GET | `/api/projects/:projectId/activity` | timeline (S-11, R-25, FR-1.8): newest first, `repository_id`, `entity_type`, `source_type` (repeated), `from` / `to` (inclusive); keyset cursor so new events do not shift older pages; entry = event type, entity `{ type, id, external_id, title }` (id and title when the platform holds it), source, repository, actor derived from the source, summary, `sync_result` for `project.manage` only; a private document's events reach only its author; `activity.read` (OQ-099, OQ-100) | R1 |
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md) | R2 |

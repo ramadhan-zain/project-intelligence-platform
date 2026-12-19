@@ -57,3 +57,34 @@ jobs:
       - name: Stop test dependencies
         if: always()
         run: docker compose -f infra/docker-compose.test.yml down -v
+
+  # images — build every service image, start the dev stack and wait for each HEALTHCHECK, check each service
+  # runs as a non-root user (T-110, NFR-12), then run the browser smoke tests against it (T-070).
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build images and start the stack (waits until every healthcheck passes)
+        run: make dev-up
+      - name: Services run as non-root
+        run: |
+          for s in api worker mcp web; do
+            uid=$(docker compose -f infra/compose.yml exec -T "$s" id -u)
+            echo "$s runs as uid $uid"
+            [ "$uid" != "0" ]
+          done
+      - name: Browser smoke tests against the stack (T-070)
+        run: pnpm exec playwright install --with-deps chromium && make test-e2e
+      - name: Logs
+        if: failure()
+        run: docker compose -f infra/compose.yml logs --tail=200
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f infra/compose.yml down -v

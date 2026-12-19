@@ -1,6 +1,6 @@
 # T-084 — Qa interface and results
 
-**Phase:** 8 — UI · **Release:** R4 · **Status:** blocked (by T-080, T-026) · **Size:** L
+**Phase:** 8 — UI · **Release:** R4 · **Status:** blocked (by T-080) · **Size:** L
 **Satisfies:** FR-6.4, FR-2.8, AC-22 · **Depends on:** T-080, T-026 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/qa/`, `apps/api/src/routes/qa-results.ts`
 

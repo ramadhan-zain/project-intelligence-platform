@@ -117,3 +117,36 @@ export function computeProgress(
   inputs.done_weight = weigh(done);
   return result(inputs.counted_weight === 0 ? null : inputs.done_weight / inputs.counted_weight);
 }
+
+/** What the tiles read of a task: its status and whether an unfinished task blocks it. */
+export interface TileTask {
+  status: TaskStatus;
+  /** Another task blocks it and is neither done nor cancelled (FR-5.4). */
+  hasOpenBlocker: boolean;
+}
+
+/**
+ * The PM overview tiles (S-12, R-21, OQ-107): every task but cancelled falls in exactly one. `blocked` is the
+ * `blocked` status; `waiting` an unfinished task held by an open blocker; `in_progress` covers `in_review`;
+ * `ready` is backlog and todo with nothing in the way.
+ */
+export interface ProgressTiles {
+  done: number;
+  in_progress: number;
+  ready: number;
+  blocked: number;
+  waiting: number;
+}
+
+export function progressTiles(tasks: readonly TileTask[]): ProgressTiles {
+  const tiles: ProgressTiles = { done: 0, in_progress: 0, ready: 0, blocked: 0, waiting: 0 };
+  for (const t of tasks) {
+    if (t.status === "cancelled") continue;
+    if (t.status === "done") tiles.done += 1;
+    else if (t.status === "blocked") tiles.blocked += 1;
+    else if (t.hasOpenBlocker) tiles.waiting += 1;
+    else if (t.status === "in_progress" || t.status === "in_review") tiles.in_progress += 1;
+    else tiles.ready += 1;
+  }
+  return tiles;
+}

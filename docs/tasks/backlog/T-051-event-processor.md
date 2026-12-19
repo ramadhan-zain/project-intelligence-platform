@@ -1,6 +1,6 @@
 # T-051 — Event processor
 
-**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** blocked (by T-050, T-016, T-022) · **Size:** L
+**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** ready · **Size:** L
 **Satisfies:** FR-2.1, FR-2.14, FR-9.1, FR-9.8, FR-9.9, BR-006, AC-5, AC-6, AC-8 · **Depends on:** T-050, T-016, T-022 · **Gated by:** —
 **Files:** `apps/worker/src/processors/events.ts`
 

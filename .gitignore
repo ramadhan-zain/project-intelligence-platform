@@ -22,3 +22,7 @@ graphify-out/
 .DS_Store
 *.log
 tests/load/reports/*.html
+
+# Playwright (T-070)
+test-results/
+playwright-report/

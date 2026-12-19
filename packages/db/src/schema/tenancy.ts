@@ -112,6 +112,8 @@ export const projects = pgTable(
     projectManagerId: uuid("project_manager_id"),
     startDate: date("start_date"),
     targetDate: date("target_date"),
+    /** Per-project options; `progress_rule` = `{ rule, weights? }` (T-117, OQ-108). */
+    settings: jsonb("settings").notNull().default({}),
     /** Optimistic concurrency for `PATCH` with `If-Match` (T-032). */
     version: integer("version").notNull().default(1),
     ...timestamps,

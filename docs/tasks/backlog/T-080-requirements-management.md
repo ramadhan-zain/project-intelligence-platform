@@ -1,6 +1,6 @@
 # T-080 — Requirements management
 
-**Phase:** 4 — Services / API · **Release:** R4 · **Status:** blocked (by T-026, T-070) · **Size:** L
+**Phase:** 4 — Services / API · **Release:** R4 · **Status:** ready · **Size:** L
 **Satisfies:** FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 · **Depends on:** T-026, T-070 · **Gated by:** —
 **Files:** `apps/api/src/routes/requirements.ts`, `apps/web/src/app/(project)/requirements/`
 

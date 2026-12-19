@@ -180,6 +180,15 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       }),
     );
 
+    // document.restored, document.deleted (T-035)
+    const doc = await ok(
+      call("POST", `${projectUrl}/documents`, o.cookie, { title: "Spec", content: "one" }),
+    );
+    const docUrl = `/api/documents/${doc.id}`;
+    await ok(call("PATCH", docUrl, o.cookie, { content: "two" }, { "if-match": String(doc.version) }));
+    await ok(call("POST", `${docUrl}/versions/1/restore`, o.cookie));
+    await ok(call("DELETE", docUrl, o.cookie));
+
     // Credentials, through the data layer until their routes exist (T-062, R2 integrations).
     const integrationId = randomUUID();
     await owner`insert into repository_integrations (id, organization_id, project_id, repository_id, adapter_type, adapter_version)
@@ -281,6 +290,12 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       after: { name: "agent", revoked_at: expect.any(String) },
     });
     expect(one("member.removed", memberId)).toMatchObject({ actor: { id: a.userId } });
+    expect(one("document.restored", doc.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { version: 2 },
+      after: { version: 3, restored_from: 1 },
+    });
+    expect(one("document.deleted", doc.id)).toMatchObject({ before: { title: "Spec", version: 3 } });
   });
 
   it("audits the organization a sign-up creates, with the new user as actor", async () => {
