@@ -31,6 +31,18 @@ services:
       interval: 5s
       retries: 10
 
+  # One-shot migrations, as in infra/prod/stack.yml (T-111).
+  migrate:
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    env_file: .env
+    environment:
+      <<: *app-env
+      DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     build: { context: .., dockerfile: apps/api/Dockerfile }
     env_file: .env
@@ -38,6 +50,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   worker:
     build: { context: .., dockerfile: apps/worker/Dockerfile }
@@ -46,6 +59,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   mcp:
     build: { context: .., dockerfile: apps/mcp/Dockerfile }

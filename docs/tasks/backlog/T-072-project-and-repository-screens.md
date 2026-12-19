@@ -1,6 +1,6 @@
 # T-072 — Project and repository screens
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070, T-033, T-054) · **Size:** M
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-054) · **Size:** M
 **Satisfies:** FR-1.3, FR-1.6, FR-3.19 · **Depends on:** T-070, T-033, T-054 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/settings/`
 

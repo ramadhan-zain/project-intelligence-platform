@@ -1,6 +1,11 @@
 // Project documents with version history, technical decisions and document links (T-023, FR-2.4, FR-2.5,
 // FR-11.4). Allowed values, the source key and what a version holds: OQ-045. RLS: OQ-004.
-import { DOCUMENT_CATEGORIES, DOCUMENT_FORMATS, DOCUMENT_VISIBILITIES } from "@pip/contracts";
+import {
+  DOCUMENT_CATEGORIES,
+  DOCUMENT_FORMATS,
+  DOCUMENT_ORIGINS,
+  DOCUMENT_VISIBILITIES,
+} from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -19,16 +24,7 @@ import { PLATFORM_SOURCE } from "./tasks.js";
 import { projects, repositories, repositoryIntegrations, users } from "./tenancy.js";
 
 // Values of the canonical document (docs/fsd/adapter-contract.md); defined in contracts since T-010 (OQ-104).
-export { DOCUMENT_FORMATS, DOCUMENT_VISIBILITIES };
-/** How a document came to exist (FR-11.1); `generated` and `agent` are derived, never authoritative (BR-003). */
-export const DOCUMENT_ORIGINS = [
-  "repository",
-  "external_service",
-  "platform",
-  "upload",
-  "generated",
-  "agent",
-] as const;
+export { DOCUMENT_FORMATS, DOCUMENT_ORIGINS, DOCUMENT_VISIBILITIES };
 export const DECISION_ORIGINS = ["repository", "platform", "agent"] as const;
 /** Entities a document links to; names from the envelope's `entity.type` (event-envelope-contract.md). */
 export const DOCUMENT_LINK_ENTITY_TYPES = [
@@ -79,6 +75,9 @@ export const documents = pgTable(
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
     version: integer("version").notNull().default(1),
+    /** Deleted on the platform (T-035): hidden from every read; the row and its versions are kept. */
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedBy: uuid("deleted_by").references(() => users.id),
     ...timestamps,
   },
   (t) => [
@@ -122,6 +121,7 @@ export const documents = pgTable(
       sql`integration_id is null or (external_id is not null and source_reference is not null)`,
     ),
     check("documents_generator_check", sql`(origin = 'generated') = (generator is not null)`),
+    check("documents_deleted_check", sql`deleted_by is null or deleted_at is not null`),
     tenantIsolation(),
   ],
 );

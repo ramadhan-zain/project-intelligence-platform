@@ -1,6 +1,6 @@
 # T-056 — Retention job
 
-**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** blocked (by T-050) · **Size:** S
+**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** ready · **Size:** S
 **Satisfies:** NFR-14 · **Depends on:** T-050 · **Gated by:** —
 **Files:** `apps/worker/src/jobs/retention.ts`
 

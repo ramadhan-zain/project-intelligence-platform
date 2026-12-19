@@ -5,14 +5,21 @@ RUN corepack enable && corepack prepare pnpm@10.27.0 --activate
 WORKDIR /repo
 
 FROM base AS build
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc .pnpmfile.cjs ./
 RUN pnpm fetch
 COPY . .
 RUN pnpm install --offline --frozen-lockfile \
  && pnpm --filter "@pip/api..." run build \
  && pnpm --filter "@pip/api" deploy --legacy --prod /out
 
-FROM node:22.21-alpine AS runtime
+# Runtime: the Node binary alone on Alpine, without npm, corepack or yarn (smaller, less to patch).
+# Keep the Alpine release equal to the node image's: node:22.21-alpine is Alpine 3.23 (musl, libstdc++).
+FROM node:22.21-alpine AS node
+
+FROM alpine:3.23 AS runtime
+RUN apk add --no-cache libstdc++ \
+ && addgroup -g 1000 node && adduser -u 1000 -G node -s /bin/sh -D node
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out ./

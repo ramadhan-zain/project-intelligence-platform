@@ -1,6 +1,7 @@
 // Drizzle table definitions. Each tenant table carries `organization_id` and gets the RLS policy shown in
 // migrations/0000_tenant_context.sql (OQ-004).
 export * from "./auth.js";
+export * from "./collaboration.js";
 export * from "./credentials.js";
 export * from "./documents.js";
 export * from "./events.js";

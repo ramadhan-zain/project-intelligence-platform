@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -60,6 +60,41 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## approvals
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| entity_type | text | no |  |  |
+| entity_id | uuid | no |  |  |
+| entity_version | integer | yes |  |  |
+| approval_type | text | no | `'internal'` |  |
+| status | text | no | `'pending'` |  |
+| requested_by | uuid | yes | `app.current_user_id()` | → users.id |
+| approver_id | uuid | yes |  | → users.id |
+| decided_at | timestamp with time zone | yes |  |  |
+| comment | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `approvals_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `approvals_entity_type_check`: `entity_type in ('requirement', 'change_request', 'deliverable', 'design_reference')`
+- check `approvals_approval_type_check`: `approval_type in ('internal', 'client')`
+- check `approvals_status_check`: `status in ('pending', 'approved', 'rejected', 'withdrawn')`
+- check `approvals_decision_check`: `(status in ('approved', 'rejected')) = (decided_at is not null and approver_id is not null)`
+- check `approvals_entity_version_check`: `entity_version is null or (entity_type = 'requirement' and entity_version >= 1)`
+- index `approvals_entity_idx` (entity_type, entity_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## audit_log
 
 RLS: enabled
@@ -103,6 +138,40 @@ Constraints:
 
 - check `auth_rate_limits_count_check`: `count >= 1`
 
+## change_requests
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| code | text | no |  |  |
+| requirement_id | uuid | yes |  |  |
+| title | text | no |  |  |
+| description | text | no | `''` |  |
+| reason | text | no | `''` |  |
+| impact | jsonb | no | `'[]'::jsonb` |  |
+| status | text | no | `'draft'` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `change_requests_id_project_organization_key` (id, project_id, organization_id)
+- unique `change_requests_project_code_key` (project_id, code)
+- foreign key `change_requests_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `change_requests_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- check `change_requests_code_check`: `code ~ '^CR-[1-9][0-9]*$'`
+- check `change_requests_status_check`: `status in ('draft', 'submitted', 'approved', 'rejected', 'implemented', 'withdrawn')`
+- check `change_requests_impact_check`: `jsonb_typeof(impact) = 'array'`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## dead_letter_events
 
 RLS: enabled
@@ -128,6 +197,37 @@ Constraints:
 - check `dead_letter_events_event_project_check`: `event_id is null or project_id is not null`
 - check `dead_letter_events_attempts_check`: `attempts >= 1`
 - index `dead_letter_events_organization_idx` (organization_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## design_references
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| title | text | no |  |  |
+| url | text | no |  |  |
+| requirement_id | uuid | yes |  |  |
+| task_id | uuid | yes |  |  |
+| approval_status | text | no | `'not_requested'` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `design_references_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `design_references_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- foreign key `design_references_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `design_references_url_check`: `url ~ '^https?://'`
+- check `design_references_approval_status_check`: `approval_status in ('not_requested', 'pending', 'approved', 'rejected')`
+- index `design_references_project_idx` (project_id)
 
 Policies:
 
@@ -217,6 +317,8 @@ RLS: enabled
 | metadata | jsonb | no | `'{}'::jsonb` |  |
 | created_by | uuid | yes | `app.current_user_id()` | → users.id |
 | version | integer | no | `1` |  |
+| deleted_at | timestamp with time zone | yes |  |  |
+| deleted_by | uuid | yes |  | → users.id |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -234,6 +336,7 @@ Constraints:
 - check `documents_origin_source_check`: `case origin when 'repository' then integration_id is not null and source_path is not null when 'external_service' then true else integration_id is null end`
 - check `documents_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
 - check `documents_generator_check`: `(origin = 'generated') = (generator is not null)`
+- check `documents_deleted_check`: `deleted_by is null or deleted_at is not null`
 - index `documents_project_type_idx` (project_id, type)
 
 Policies:
@@ -343,6 +446,7 @@ RLS: enabled
 | target_date | date | yes |  |  |
 | status | text | no | `'planned'` |  |
 | position | integer | no | `0` |  |
+| version | integer | no | `1` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -475,6 +579,36 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## project_shares
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| shared_with_organization_id | uuid | no |  | → organizations.id |
+| permissions | text[] | no |  |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| revoked_at | timestamp with time zone | yes |  |  |
+| revoked_by | uuid | yes |  | → users.id |
+
+Constraints:
+
+- unique index `project_shares_live_key` (project_id, shared_with_organization_id)
+- foreign key `project_shares_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `project_shares_other_organization_check`: `shared_with_organization_id <> organization_id`
+- check `project_shares_permissions_check`: `cardinality(permissions) >= 1 and permissions <@ array['read_only', 'task_visibility', 'document_visibility', 'approval', 'comment']::text[]`
+- check `project_shares_revoked_check`: `revoked_by is null or revoked_at is not null`
+- index `project_shares_shared_with_idx` (shared_with_organization_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `shared_with_read` (select): using `shared_with_organization_id = app.current_org_id()`
+
 ## projects
 
 RLS: enabled
@@ -490,6 +624,7 @@ RLS: enabled
 | project_manager_id | uuid | yes |  |  |
 | start_date | date | yes |  |  |
 | target_date | date | yes |  |  |
+| settings | jsonb | no | `'{}'::jsonb` |  |
 | version | integer | no | `1` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
@@ -501,6 +636,43 @@ Constraints:
 - check `projects_status_check`: `status in ('planned', 'active', 'on_hold', 'completed', 'archived')`
 - check `projects_visibility_check`: `visibility in ('organization', 'members')`
 - check `projects_dates_check`: `target_date is null or start_date is null or target_date >= start_date`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## qa_results
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | yes |  |  |
+| requirement_id | uuid | yes |  |  |
+| title | text | no |  |  |
+| test_status | text | no | `'planned'` |  |
+| result | text | yes |  |  |
+| notes | text | no | `''` |  |
+| tester_id | uuid | yes | `app.current_user_id()` | → users.id |
+| tested_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `qa_results_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- foreign key `qa_results_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- foreign key `qa_results_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- check `qa_results_target_check`: `task_id is not null or requirement_id is not null`
+- check `qa_results_test_status_check`: `test_status in ('planned', 'in_progress', 'completed')`
+- check `qa_results_result_check`: `result in ('passed', 'failed', 'blocked', 'skipped')`
+- check `qa_results_completed_check`: `(test_status = 'completed') = (result is not null)`
+- check `qa_results_tested_at_check`: `test_status <> 'completed' or tested_at is not null`
+- index `qa_results_task_idx` (task_id)
+- index `qa_results_requirement_idx` (requirement_id)
 
 Policies:
 
@@ -561,6 +733,78 @@ Constraints:
 - foreign key `repository_integrations_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
 - check `repository_integrations_sync_mode_check`: `sync_mode in ('push', 'pull', 'hybrid')`
 - check `repository_integrations_status_check`: `status in ('pending', 'active', 'paused', 'error')`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## requirement_versions
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| requirement_id | uuid | no |  |  |
+| version | integer | no |  |  |
+| title | text | no |  |  |
+| description | text | no |  |  |
+| acceptance_criteria | text | no |  |  |
+| priority | text | yes |  |  |
+| status | text | no |  |  |
+| approval_status | text | no | `'not_requested'` |  |
+| approved_by | uuid | yes |  | → users.id |
+| approved_at | timestamp with time zone | yes |  |  |
+| changed_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `requirement_versions_requirement_version_key` (requirement_id, version)
+- foreign key `requirement_versions_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- check `requirement_versions_version_check`: `version >= 1`
+- check `requirement_versions_status_check`: `status in ('draft', 'in_review', 'approved', 'implemented', 'verified', 'obsolete')`
+- check `requirement_versions_priority_check`: `priority in ('low', 'medium', 'high', 'urgent')`
+- check `requirement_versions_approval_status_check`: `approval_status in ('not_requested', 'pending', 'approved', 'rejected')`
+- check `requirement_versions_approved_check`: `(approval_status = 'approved') = (approved_at is not null)`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## requirements
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| code | text | no |  |  |
+| title | text | no |  |  |
+| description | text | no | `''` |  |
+| status | text | no | `'draft'` |  |
+| version | integer | no | `1` |  |
+| priority | text | yes |  |  |
+| acceptance_criteria | text | no | `''` |  |
+| approval_status | text | no | `'not_requested'` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `requirements_id_project_organization_key` (id, project_id, organization_id)
+- unique `requirements_project_code_key` (project_id, code)
+- foreign key `requirements_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `requirements_code_check`: `code ~ '^[A-Za-z][A-Za-z0-9_.-]*$'`
+- check `requirements_status_check`: `status in ('draft', 'in_review', 'approved', 'implemented', 'verified', 'obsolete')`
+- check `requirements_priority_check`: `priority in ('low', 'medium', 'high', 'urgent')`
+- check `requirements_approval_status_check`: `approval_status in ('not_requested', 'pending', 'approved', 'rejected')`
+- check `requirements_version_check`: `version >= 1`
 
 Policies:
 

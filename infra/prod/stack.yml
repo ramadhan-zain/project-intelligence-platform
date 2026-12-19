@@ -37,14 +37,28 @@ services:
       interval: 10s
       retries: 10
 
+  # One-shot: creates or updates the app role and applies pending migrations as the owner, then exits; the apps
+  # start only after it succeeded (T-111, T-020, OQ-036). The owner URL is given to this service only.
+  migrate:
+    image: ${PIP_IMAGE_REGISTRY:?set PIP_IMAGE_REGISTRY}/pip-api:${PIP_VERSION}
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    env_file: .env
+    environment:
+      <<: *app-env
+      DATABASE_MIGRATION_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres: { condition: service_healthy }
+
   api:
     <<: *restart
-    image: ${PIP_IMAGE_REGISTRY:?set PIP_IMAGE_REGISTRY}/pip-api:${PIP_VERSION}
+    image: ${PIP_IMAGE_REGISTRY}/pip-api:${PIP_VERSION}
     env_file: .env
     environment: *app-env
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   worker:
     <<: *restart
@@ -54,6 +68,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
 
   mcp:
     <<: *restart

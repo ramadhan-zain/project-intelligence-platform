@@ -7,7 +7,7 @@ done by a person; this file says what and in which order.
 
 - [ ] Every task planned for this release is in `docs/tasks/done/`; `python3 tools/trace.py` is green.
 - [ ] CI is green on the default branch at the commit to release.
-- [ ] `version` bumped in every manifest: `package.json`, `apps/api/package.json`, `apps/worker/package.json`, `apps/mcp/package.json`, `apps/web/package.json`, `packages/contracts/package.json`, `packages/domain/package.json`, `packages/db/package.json`, `tools/github_mock/package.json` (`node tools/bump-version.mjs X.Y.Z` once T-115 lands).
+- [ ] `version` bumped in every manifest: `package.json`, `apps/api/package.json`, `apps/worker/package.json`, `apps/mcp/package.json`, `apps/web/package.json`, `packages/contracts/package.json`, `packages/domain/package.json`, `packages/db/package.json`, `tools/github_mock/package.json` (`node tools/bump-version.mjs X.Y.Z`; `--check` lists any manifest left behind).
 - [ ] `CHANGELOG.md`: `## [Unreleased]` renamed to `## [X.Y.Z] — YYYY-MM-DD`; **Deployment** section says
       exactly what the operator must do; compare link added at the bottom. Same PR as the bump.
 - [ ] Migrations in this release reviewed: each is either reversible (has a tested down step) or listed
@@ -19,7 +19,7 @@ done by a person; this file says what and in which order.
 
 1. Merge the bump PR (squash).
 2. Tag the merge commit: `git tag -a vX.Y.Z -m "vX.Y.Z"` then `git push origin vX.Y.Z`.
-3. CI builds and pushes images tagged `vX.Y.Z` and `latest` (`.github/workflows/release.yml`; or by hand: `make images`, then for each of `api worker mcp web`: `docker tag pip-$s:X.Y.Z ghcr.io/ramadhan-zain/pip-$s:vX.Y.Z` and push).
+3. CI checks the tag equals every manifest's version, then builds and pushes images tagged `vX.Y.Z` and `latest` (`.github/workflows/release.yml`; or by hand: `make images`, then for each of `api worker mcp web`: `docker tag pip-$s:X.Y.Z ghcr.io/ramadhan-zain/pip-$s:vX.Y.Z` and push).
 
 ## 3. Deploy
 

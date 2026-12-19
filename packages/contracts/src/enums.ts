@@ -40,6 +40,18 @@ export const DOCUMENT_VISIBILITIES = ["organization", "project", "shared", "priv
 export const DocumentVisibility = z.enum(DOCUMENT_VISIBILITIES);
 export type DocumentVisibility = z.infer<typeof DocumentVisibility>;
 
+/** How a document came to exist (FR-11.1, OQ-045); `generated` and `agent` are derived, never authoritative (BR-003). */
+export const DOCUMENT_ORIGINS = [
+  "repository",
+  "external_service",
+  "platform",
+  "upload",
+  "generated",
+  "agent",
+] as const;
+export const DocumentOrigin = z.enum(DOCUMENT_ORIGINS);
+export type DocumentOrigin = z.infer<typeof DocumentOrigin>;
+
 /** Organization roles (OQ-007). */
 export const ORGANIZATION_ROLES = ["owner", "admin", "member"] as const;
 export const OrganizationRole = z.enum(ORGANIZATION_ROLES);
@@ -116,6 +128,8 @@ export const AUDIT_ACTIONS = [
   "integration_token.revoked",
   "api_token.created",
   "api_token.revoked",
+  "document.restored",
+  "document.deleted",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

@@ -1,6 +1,6 @@
 # T-101 — Tenant isolation suite
 
-**Phase:** 9 — Testing · **Release:** R1 · **Status:** blocked (by T-021, T-063, T-050) · **Size:** M
+**Phase:** 9 — Testing · **Release:** R1 · **Status:** blocked (by T-063) · **Size:** M
 **Satisfies:** NFR-6, NFR-10, FR-10.2, AC-19, AC-26 · **Depends on:** T-021, T-063, T-050 · **Gated by:** —
 **Files:** `tests/integration/security/isolation.test.ts`
 

@@ -1,20 +1,26 @@
 import { QUEUES } from "@pip/contracts";
-import { Worker } from "bullmq";
+import { createDatabase } from "@pip/db";
 import { Redis } from "ioredis";
 import { releaseVersion } from "./lib/version.js";
+import { startQueueWorker } from "./runtime/index.js";
 
-// Event processing arrives with T-050 / T-051. Until then the worker consumes and logs.
 const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
   maxRetriesPerRequest: null,
 });
+const { db, sql } = createDatabase();
 
-const worker = new Worker(
-  QUEUES.events,
-  async (job) => {
-    console.log(JSON.stringify({ msg: "event job received", id: job.id, name: job.name }));
+// Event processing arrives with T-051. Until then the events queue runs through the tenant-scoped runtime
+// and logs each job.
+const worker = startQueueWorker({
+  db,
+  connection,
+  queue: QUEUES.events,
+  handler: async ({ job, tenant }) => {
+    console.log(
+      JSON.stringify({ msg: "event job received", id: job.id, name: job.name, organization: tenant.orgId }),
+    );
   },
-  { connection },
-);
+});
 
 console.log(JSON.stringify({ msg: "worker started", version: releaseVersion(), queue: QUEUES.events }));
 
@@ -22,6 +28,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
     await worker.close();
     connection.disconnect();
+    await sql.end({ timeout: 5 });
     process.exit(0);
   });
 }

@@ -1,6 +1,6 @@
 # T-073 — Task board and detail
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-070, T-034, T-043) · **Size:** L
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-043) · **Size:** L
 **Satisfies:** FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 · **Depends on:** T-070, T-034, T-043 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/tasks/`
 

@@ -16,7 +16,14 @@
   "dependencies": {
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
+    "@pip/domain": "workspace:*",
     "bullmq": "6.7.8",
     "ioredis": "6.0.0"
+  },
+  "exports": {
+    "./runtime": {
+      "source": "./src/runtime/index.ts",
+      "default": "./dist/runtime/index.js"
+    }
   }
 }

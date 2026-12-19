@@ -127,6 +127,7 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 | Manage project, members, shares | ✓ | ✓ | — | — | — | — | — |
 | Read tasks, activity, internal docs | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | per share |
 | Write tasks, comments | ✓ | ✓ | ✓ | ✓ | ✓ | — | comment if shared |
+| Write native documents (restore, delete: also creator or manager) | ✓ | ✓ | ✓ | ✓ | ✓ | — | — |
 | Requirements, CRs: create | ✓ | ✓ | — | — | — | — | CR if shared |
 | Approvals | ✓ | ✓ | — | design only | — | — | if shared |
 | QA results | ✓ | ✓ | — | — | ✓ | — | — |
@@ -139,8 +140,9 @@ Secrets: AES-256-GCM, key from environment, key id stored for rotation (OQ-021, 
 checked before parsing (NFR-9). Tokens: stored as hashes, scoped, revocable; permission checks read current grants
 on every request, no long-lived cached grants (NFR-17). A token is resolved before its organization is known through
 `app.resolve_integration_token` / `app.resolve_api_token` (OQ-046); an invitation link likewise through
-`app.find_invitation` (exact token hash → invitation and organization id, OQ-064), and a project route through
-`app.find_project_organization` (project id → organization id, only for an active member of it, OQ-070). These are
+`app.find_invitation` (exact token hash → invitation and organization id, OQ-064), a project route through
+`app.find_project_organization` (project id → organization id, only for an active member of it, OQ-070), and
+a task or document route through `app.find_task_scope` / `app.find_document_scope` (OQ-091, T-035). These are
 the only SECURITY DEFINER paths past RLS.
 
 ## 7. Decisions and positions

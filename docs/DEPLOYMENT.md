@@ -46,7 +46,8 @@ Edit `.env`:
 
 | Variable | Value |
 |---|---|
-| `POSTGRES_PASSWORD` | `openssl rand -hex 24` |
+| `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` | `openssl rand -hex 24` each (owner role; app role `pip_app`) |
+| `PUBLIC_URL` | `https://` + `SITE_ADDRESS` |
 | `SESSION_SECRET`, `SECRETS_ENCRYPTION_KEY` | `openssl rand -hex 32` each; keep a copy of `SECRETS_ENCRYPTION_KEY` in the password manager — without it encrypted integration secrets are lost |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | from the GitHub App settings |
 | `SMTP_URL`, `MAIL_FROM` | SMTP server URL (e.g. `smtps://user:change-me@smtp.example.org:465`) and sender address for invitation and password-reset e-mails. Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response instead |
@@ -65,7 +66,9 @@ docker compose -f stack.yml up -d --wait
 docker compose -f stack.yml ps            # every service "healthy"
 ```
 
-Database migrations run with `docker compose -f stack.yml run --rm api node dist/migrate.js` once T-020 lands.
+The one-shot `migrate` service (the API image running `node dist/migrate.js`) creates or updates the app role and
+applies pending migrations as the owner before `api` and `worker` start; `up --wait` fails if it fails, and
+`docker compose -f stack.yml logs migrate` says why. It shows as exited (0) in `ps` (T-111).
 
 ## 5. Per-integration setup
 
@@ -97,7 +100,7 @@ Record in the operations log: version deployed, date, host, who deployed, backup
 4. Set `PIP_VERSION=vX.Y.Z` in `/opt/pip/prod/.env`; refresh infra files if they changed:
    `git -C ../src fetch --depth 1 origin tag vX.Y.Z && git -C ../src checkout vX.Y.Z && cp ../src/infra/caddy/Caddyfile ../caddy/ && cp ../src/infra/prod/stack.yml .`
 5. `docker compose -f stack.yml pull && docker compose -f stack.yml up -d --wait`
-6. Run migrations if the changelog says so; repeat §7 checks 1–2.
+6. Migrations run by themselves (`migrate` service) before the apps start; repeat §7 checks 1–2.
 
 On failure: `RELEASE.md` §4 Rollback.
 

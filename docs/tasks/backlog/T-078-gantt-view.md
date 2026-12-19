@@ -1,6 +1,6 @@
 # T-078 — Gantt view
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073, T-034, T-117) · **Size:** M
+**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-073) · **Size:** M
 **Satisfies:** FR-5.13 · **Depends on:** T-073, T-034, T-117 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/gantt/`
 

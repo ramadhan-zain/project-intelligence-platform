@@ -1,7 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
-import { eq } from "drizzle-orm";
-import { documents, documentVersions } from "./schema/documents.js";
-import type { TenantTransaction } from "./tenant.js";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { recordAudit } from "./audit.js";
+import { VersionConflictError } from "./organizations.js";
+import { documentLinks, documents, documentVersions } from "./schema/documents.js";
+import { repositories, users } from "./schema/tenancy.js";
+import { type TenantTransaction, withUser } from "./tenant.js";
+import type { Database } from "./types.js";
 
 export type Document = typeof documents.$inferSelect;
 export type NewDocument = Omit<typeof documents.$inferInsert, "version" | "createdAt" | "updatedAt">;
@@ -38,7 +42,7 @@ export async function getDocumentAccess(
       createdBy: documents.createdBy,
     })
     .from(documents)
-    .where(eq(documents.id, documentId));
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)));
   return row ?? null;
 }
 
@@ -60,15 +64,24 @@ export async function createDocument(tx: TenantTransaction, values: NewDocument)
 /**
  * Applies `patch` and writes the next `document_versions` row in the same transaction (FR-11.4). The row
  * lock serializes concurrent updates. A patch that changes nothing writes nothing. Returns null when the
- * document does not exist in the current organization.
+ * document does not exist (or is deleted) in the current organization; `expectedVersion` other than the current
+ * one throws `VersionConflictError`.
  */
 export async function updateDocument(
   tx: TenantTransaction,
   documentId: string,
   patch: DocumentPatch,
+  options: { expectedVersion?: number } = {},
 ): Promise<Document | null> {
-  const [current] = await tx.select().from(documents).where(eq(documents.id, documentId)).for("update");
+  const [current] = await tx
+    .select()
+    .from(documents)
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)))
+    .for("update");
   if (!current) return null;
+  if (options.expectedVersion !== undefined && options.expectedVersion !== current.version) {
+    throw new VersionConflictError(current);
+  }
 
   const changed = VERSIONED_FIELDS.filter(
     (f) => patch[f] !== undefined && !isDeepStrictEqual(patch[f], current[f]),
@@ -110,4 +123,265 @@ function isEmpty(value: unknown): boolean {
   return (
     value === null || value === "" || (typeof value === "object" && Object.keys(value as object).length === 0)
   );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Reads and platform writes of the document API (T-035)
+
+/** The organization and project of a document, for a user who is an active member of its organization. */
+export async function findDocumentScope(
+  db: Database,
+  userId: string,
+  documentId: string,
+): Promise<{ orgId: string; projectId: string } | null> {
+  const rows = await withUser(db, userId, (tx) =>
+    tx.execute(sql`select organization_id, project_id from app.find_document_scope(${documentId})`),
+  );
+  const row = rows[0] as { organization_id: string; project_id: string } | undefined;
+  return row ? { orgId: row.organization_id, projectId: row.project_id } : null;
+}
+
+/** Which documents a reader sees: the visibilities they may read, and `private` ones of `privateOf` (OQ-045). */
+export interface DocumentReach {
+  visibilities: string[];
+  privateOf: string | null;
+}
+
+export interface DocumentView {
+  document: Document;
+  repository: { id: string; name: string } | null;
+  createdBy: { id: string; name: string } | null;
+  /** Who made the latest version; null for a synchronization. */
+  updatedBy: { id: string; name: string } | null;
+}
+
+export interface DocumentFilter {
+  q?: string;
+  types?: string[];
+  origins?: string[];
+  repositoryIds?: string[];
+  /** Include documents no repository holds. */
+  platform?: boolean;
+  sort?: { field: "updated_at" | "title"; direction: "asc" | "desc" };
+  offset?: number;
+  limit?: number;
+}
+
+function reachCondition(reach: DocumentReach): SQL {
+  const parts: SQL[] = [];
+  if (reach.visibilities.length > 0) parts.push(inArray(documents.visibility, reach.visibilities));
+  if (reach.privateOf) {
+    parts.push(and(eq(documents.visibility, "private"), eq(documents.createdBy, reach.privateOf)) as SQL);
+  }
+  return parts.length > 0 ? (or(...parts) as SQL) : sql`false`;
+}
+
+const creator = sql<string | null>`(select u.name from users u where u.id = "documents"."created_by")`;
+const latestEditor = sql<{ id: string; name: string } | null>`(
+  select json_build_object('id', u.id, 'name', u.name) from document_versions v
+  join users u on u.id = v.changed_by
+  where v.document_id = "documents"."id" and v.version = "documents"."version")`;
+
+const viewColumns = {
+  document: documents,
+  repositoryName: repositories.externalId,
+  creatorName: creator,
+  updatedBy: latestEditor,
+};
+
+function toView(row: {
+  document: Document;
+  repositoryName: string | null;
+  creatorName: string | null;
+  updatedBy: { id: string; name: string } | null;
+}): DocumentView {
+  const d = row.document;
+  return {
+    document: d,
+    // A repository is shown by the part of `owner/name` after `/` (OQ-076).
+    repository:
+      d.repositoryId && row.repositoryName
+        ? { id: d.repositoryId, name: row.repositoryName.slice(row.repositoryName.indexOf("/") + 1) }
+        : null,
+    createdBy: d.createdBy && row.creatorName ? { id: d.createdBy, name: row.creatorName } : null,
+    updatedBy: row.updatedBy,
+  };
+}
+
+/** The project's documents within `reach`, filtered, sorted and paged, with the total. Deleted ones never. */
+export async function listDocuments(
+  tx: TenantTransaction,
+  projectId: string,
+  reach: DocumentReach,
+  filter: DocumentFilter = {},
+): Promise<{ items: DocumentView[]; total: number }> {
+  const conditions: (SQL | undefined)[] = [
+    eq(documents.projectId, projectId),
+    isNull(documents.deletedAt),
+    reachCondition(reach),
+  ];
+  if (filter.q) conditions.push(ilike(documents.title, `%${filter.q.replace(/[\\%_]/g, "\\$&")}%`));
+  if (filter.types?.length) conditions.push(inArray(documents.type, filter.types));
+  if (filter.origins?.length) conditions.push(inArray(documents.origin, filter.origins));
+  if (filter.repositoryIds || filter.platform) {
+    const sources: SQL[] = [];
+    if (filter.repositoryIds?.length) sources.push(inArray(documents.repositoryId, filter.repositoryIds));
+    if (filter.platform) sources.push(isNull(documents.repositoryId));
+    conditions.push(sources.length > 0 ? (or(...sources) as SQL) : sql`false`);
+  }
+  const where = and(...conditions);
+  const sort = filter.sort ?? { field: "updated_at", direction: "desc" };
+  const column = sort.field === "title" ? documents.title : documents.updatedAt;
+  const rows = await tx
+    .select(viewColumns)
+    .from(documents)
+    .leftJoin(repositories, eq(repositories.id, documents.repositoryId))
+    .where(where)
+    .orderBy(sort.direction === "asc" ? asc(column) : desc(column), asc(documents.id))
+    .offset(filter.offset ?? 0)
+    .limit(filter.limit ?? 50);
+  const [counted] = await tx.select({ total: count() }).from(documents).where(where);
+  return { items: rows.map(toView), total: counted?.total ?? 0 };
+}
+
+/** One document that is not deleted, with names for its repository, creator and last editor. */
+export async function getDocumentView(
+  tx: TenantTransaction,
+  documentId: string,
+): Promise<DocumentView | null> {
+  const [row] = await tx
+    .select(viewColumns)
+    .from(documents)
+    .leftJoin(repositories, eq(repositories.id, documents.repositoryId))
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)));
+  return row ? toView(row) : null;
+}
+
+export async function listDocumentLinks(
+  tx: TenantTransaction,
+  documentId: string,
+): Promise<{ entityType: string; entityId: string }[]> {
+  return tx
+    .select({ entityType: documentLinks.entityType, entityId: documentLinks.entityId })
+    .from(documentLinks)
+    .where(eq(documentLinks.documentId, documentId))
+    .orderBy(asc(documentLinks.createdAt));
+}
+
+export interface DocumentVersionEntry {
+  version: number;
+  title: string;
+  content: string;
+  changedFields: string[];
+  sourceCommit: string | null;
+  changedBy: { id: string; name: string } | null;
+  createdAt: Date;
+}
+
+const versionColumns = {
+  version: documentVersions.version,
+  title: documentVersions.title,
+  content: documentVersions.content,
+  changedFields: documentVersions.changedFields,
+  sourceCommit: documentVersions.sourceCommit,
+  changedById: documentVersions.changedBy,
+  changedByName: users.name,
+  createdAt: documentVersions.createdAt,
+};
+
+function toVersionEntry(r: {
+  version: number;
+  title: string;
+  content: string;
+  changedFields: string[];
+  sourceCommit: string | null;
+  changedById: string | null;
+  changedByName: string | null;
+  createdAt: Date;
+}): DocumentVersionEntry {
+  const { changedById, changedByName, ...rest } = r;
+  return { ...rest, changedBy: changedById ? { id: changedById, name: changedByName ?? "" } : null };
+}
+
+/** The document's versions, newest first. */
+export async function listDocumentVersions(
+  tx: TenantTransaction,
+  documentId: string,
+  page: { offset?: number; limit?: number } = {},
+): Promise<{ items: DocumentVersionEntry[]; total: number }> {
+  const rows = await tx
+    .select(versionColumns)
+    .from(documentVersions)
+    .leftJoin(users, eq(users.id, documentVersions.changedBy))
+    .where(eq(documentVersions.documentId, documentId))
+    .orderBy(desc(documentVersions.version))
+    .offset(page.offset ?? 0)
+    .limit(page.limit ?? 50);
+  const [counted] = await tx
+    .select({ total: count() })
+    .from(documentVersions)
+    .where(eq(documentVersions.documentId, documentId));
+  return { items: rows.map(toVersionEntry), total: counted?.total ?? 0 };
+}
+
+export async function getDocumentVersion(
+  tx: TenantTransaction,
+  documentId: string,
+  version: number,
+): Promise<DocumentVersionEntry | null> {
+  const [row] = await tx
+    .select(versionColumns)
+    .from(documentVersions)
+    .leftJoin(users, eq(users.id, documentVersions.changedBy))
+    .where(and(eq(documentVersions.documentId, documentId), eq(documentVersions.version, version)));
+  return row ? toVersionEntry(row) : null;
+}
+
+/**
+ * Restores `version`'s title and content as the next version (FR-11.5); history is never rewritten, and
+ * visibility stays as it is now. Audited as `document.restored`. Null when the document or version does not
+ * exist; a version equal to the current content writes nothing and is not audited.
+ */
+export async function restoreDocumentVersion(
+  tx: TenantTransaction,
+  documentId: string,
+  version: number,
+): Promise<Document | null> {
+  const target = await getDocumentVersion(tx, documentId, version);
+  if (!target) return null;
+  const [current] = await tx
+    .select({ version: documents.version })
+    .from(documents)
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)));
+  if (!current) return null;
+  const restored = await updateDocument(tx, documentId, { title: target.title, content: target.content });
+  if (restored && restored.version !== current.version) {
+    await recordAudit(tx, {
+      action: "document.restored",
+      targetType: "document",
+      targetId: documentId,
+      projectId: restored.projectId,
+      before: { version: current.version },
+      after: { version: restored.version, restored_from: version },
+    });
+  }
+  return restored;
+}
+
+/** Marks the document deleted (its versions are kept) and audits `document.deleted`; false when there is none. */
+export async function deleteDocument(tx: TenantTransaction, documentId: string): Promise<boolean> {
+  const [deleted] = await tx
+    .update(documents)
+    .set({ deletedAt: new Date(), deletedBy: sql`app.current_user_id()` })
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)))
+    .returning({ projectId: documents.projectId, title: documents.title, version: documents.version });
+  if (!deleted) return false;
+  await recordAudit(tx, {
+    action: "document.deleted",
+    targetType: "document",
+    targetId: documentId,
+    projectId: deleted.projectId,
+    before: { title: deleted.title, version: deleted.version },
+  });
+  return true;
 }

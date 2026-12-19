@@ -29,8 +29,9 @@ Needs Node 22, pnpm 10 (`corepack enable`), Docker, Python 3 (for `tools/trace.p
 make install          # dependencies from the lockfile
 make dev              # PostgreSQL + Redis in Docker, migrations, apps on the host (web :3000, api :3001)
 make dev-up           # alternative: full stack in Docker at http://localhost:8088
-make test             # unit + contract tests, coverage gate
+make test             # unit + contract tests, coverage gate, web component tests
 make test-integration # integration tests against throwaway PostgreSQL / Redis
+make test-e2e         # browser smoke tests against `make dev-up` (once: pnpm exec playwright install chromium)
 make lint             # biome, dependency rules, type check
 make help             # every target
 ```

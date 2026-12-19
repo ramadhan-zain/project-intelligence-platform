@@ -82,6 +82,7 @@ const MATRIX: [string, Action, Resource, string][] = [
   ["read internal docs", "document.read", doc("project"), "YYYYYYY-"],
   ["read shared docs", "document.read", doc("shared"), "YYYYYYYY"],
   ["write tasks", "task.write", project(), "YYYYYY--"],
+  ["write native documents", "document.write", project(), "YYYYYY--"],
   ["write comments", "comment.write", project(), "YYYYYY-Y"],
   ["create requirements", "requirement.create", project(), "YYY-----"],
   ["create change requests", "change_request.create", project(), "YYY----Y"],

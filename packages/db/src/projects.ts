@@ -1,6 +1,7 @@
 // Projects and project members (T-032, FR-1.3, FR-1.4, R-05–R-07, OQ-070–OQ-074). Every function but
 // `findProjectOrganization` runs in the project's organization's tenant context and filters on
 // `app.current_org_id()` explicitly. Every change is audited in its own transaction (OQ-030).
+import { isDeepStrictEqual } from "node:util";
 import { and, asc, count, desc, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
 import { isUniqueViolation } from "./auth.js";
@@ -37,6 +38,10 @@ export interface Project {
   repositoryCount: number;
   /** `open`: any status but done and cancelled (OQ-074). */
   taskCounts: { open: number; blocked: number };
+  /** Per-project options, e.g. `progress_rule` (OQ-108). */
+  settings: Record<string, unknown>;
+  /** Task counts per status and priority, what the progress rule reads (T-117). */
+  progressCounts: { status: string; priority: string | null; n: number }[];
   /** The latest event of the project, else its last change (OQ-074). */
   lastActivityAt: Date;
   createdAt: Date;
@@ -54,7 +59,10 @@ export interface NewProject {
   targetDate?: string | null;
 }
 
-export type ProjectPatch = Partial<NewProject>;
+export type ProjectPatch = Partial<NewProject> & {
+  /** Replaces the whole settings object (T-117). */
+  settings?: Record<string, unknown>;
+};
 
 export type ProjectSortField = "last_activity_at" | "name" | "target_date";
 
@@ -141,6 +149,11 @@ const projectColumns = {
     blocked: sql<number>`(select count(*) from tasks t
       where t.project_id = ${projects.id} and t.status = 'blocked')::int`,
   },
+  settings: sql<Record<string, unknown>>`${projects.settings}`,
+  progressCounts: sql<{ status: string; priority: string | null; n: number }[]>`coalesce((
+    select json_agg(json_build_object('status', c.status, 'priority', c.priority, 'n', c.n))
+    from (select t.status, t.priority, count(*)::int as n from tasks t
+          where t.project_id = ${projects.id} group by t.status, t.priority) c), '[]'::json)`,
   lastActivityAt: lastActivityAt.mapWith(projects.updatedAt),
   createdAt: projects.createdAt,
   version: projects.version,
@@ -246,6 +259,7 @@ function auditFields(p: ProjectPatch) {
   if (p.projectManagerId !== undefined) out.project_manager_id = p.projectManagerId;
   if (p.startDate !== undefined) out.start_date = p.startDate;
   if (p.targetDate !== undefined) out.target_date = p.targetDate;
+  if (p.settings !== undefined) out.settings = p.settings;
   return out;
 }
 
@@ -301,6 +315,7 @@ export async function updateProject(
       projectManagerId: projects.projectManagerId,
       startDate: projects.startDate,
       targetDate: projects.targetDate,
+      settings: sql<Record<string, unknown>>`${projects.settings}`,
       version: projects.version,
     })
     .from(projects)
@@ -313,7 +328,7 @@ export async function updateProject(
   const after: ProjectPatch = {};
   for (const key of Object.keys(patch) as (keyof ProjectPatch)[]) {
     const value = patch[key];
-    if (value === undefined || value === locked[key]) continue;
+    if (value === undefined || isDeepStrictEqual(value, locked[key])) continue;
     Object.assign(before, { [key]: locked[key] });
     Object.assign(after, { [key]: value });
   }

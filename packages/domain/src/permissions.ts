@@ -42,6 +42,7 @@ export const ACTIONS = [
   "activity.read",
   "document.read",
   "task.write",
+  "document.write",
   "comment.write",
   "requirement.create",
   "change_request.create",
@@ -104,6 +105,8 @@ const MATRIX: Record<Action, readonly InternalColumn[]> = {
   "activity.read": ALL,
   "document.read": ALL,
   "task.write": WRITERS,
+  /** Create and edit native documents (S-10, T-035); restore and delete also need to be its creator or a manager. */
+  "document.write": WRITERS,
   "comment.write": WRITERS,
   "requirement.create": ["admin", "manager"],
   "change_request.create": ["admin", "manager"],

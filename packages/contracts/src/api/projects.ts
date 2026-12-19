@@ -23,6 +23,24 @@ const datesInOrder = (b: { start_date?: string | null; target_date?: string | nu
   !b.start_date || !b.target_date || b.target_date >= b.start_date;
 const DATES_IN_ORDER = { message: "target_date is before start_date", path: ["target_date"] };
 
+/** Progress rules (T-018, OQ-006); the same values as `PROGRESS_RULES` in @pip/domain. */
+export const PROGRESS_RULE_IDS = ["task_count", "priority_weighted"] as const;
+const Weight = z.number().positive().max(1000);
+
+/** A project's progress rule (OQ-108); `weights` applies to `priority_weighted` only. */
+export const ProgressRuleSetting = z.object({
+  rule: z.enum(PROGRESS_RULE_IDS),
+  weights: z
+    .object({ low: Weight, medium: Weight, high: Weight, urgent: Weight, none: Weight })
+    .partial()
+    .optional(),
+});
+export type ProgressRuleSetting = z.infer<typeof ProgressRuleSetting>;
+
+/** Per-project options. Absent `progress_rule` = `task_count`. */
+export const ProjectSettings = z.object({ progress_rule: ProgressRuleSetting.optional() });
+export type ProjectSettings = z.infer<typeof ProjectSettings>;
+
 export const Project = z.object({
   id: z.uuid(),
   organization_id: z.uuid(),
@@ -39,7 +57,7 @@ export const Project = z.object({
   repository_count: z.number().int().nonnegative(),
   /** `open`: any status but done and cancelled; `blocked`: status blocked (OQ-074). */
   task_counts: z.object({ open: z.number().int().nonnegative(), blocked: z.number().int().nonnegative() }),
-  /** Null until progress rules exist (T-018, OQ-074). */
+  /** Under the project's rule (OQ-006, OQ-108); null when no task is left to count. */
   progress: z.object({ value: z.number().min(0).max(1), rule_name: z.string() }).nullable(),
   /** The latest event of the project, else its last change (OQ-074). */
   last_activity_at: z.iso.datetime({ offset: true }),
@@ -49,7 +67,7 @@ export const Project = z.object({
 export type Project = z.infer<typeof Project>;
 
 /** One project with the caller's permissions on it, which drive the actions a screen shows (R-06). */
-export const ProjectDetail = Project.extend({ permissions: z.array(z.string()) });
+export const ProjectDetail = Project.extend({ permissions: z.array(z.string()), settings: ProjectSettings });
 export type ProjectDetail = z.infer<typeof ProjectDetail>;
 
 export const PROJECT_SORT_FIELDS = ["last_activity_at", "name", "target_date"] as const;
@@ -92,6 +110,8 @@ export const UpdateProjectBody = z
     project_manager_id: z.uuid().nullable().optional(),
     start_date: CalendarDate.nullable().optional(),
     target_date: CalendarDate.nullable().optional(),
+    /** Replaces the given settings; `progress_rule: null` returns to the default rule (OQ-108). */
+    settings: z.object({ progress_rule: ProgressRuleSetting.nullable().optional() }).optional(),
   })
   .refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Give at least one field" })
   .refine(datesInOrder, DATES_IN_ORDER);

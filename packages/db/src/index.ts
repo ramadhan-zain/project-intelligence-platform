@@ -56,12 +56,32 @@ export {
   tokenHashFor,
 } from "./crypto.js";
 export {
+  type DeadLetter,
+  type DeadLetterFilter,
+  listPendingDeadLetters,
+  markDeadLetterReplayed,
+  type NewDeadLetter,
+  recordDeadLetter,
+} from "./dead-letters.js";
+export {
   createDocument,
   type Document,
+  type DocumentFilter,
   type DocumentPatch,
+  type DocumentReach,
   type DocumentVersion,
+  type DocumentVersionEntry,
+  type DocumentView,
+  deleteDocument,
+  findDocumentScope,
   getDocumentAccess,
+  getDocumentVersion,
+  getDocumentView,
+  listDocumentLinks,
+  listDocuments,
+  listDocumentVersions,
   type NewDocument,
+  restoreDocumentVersion,
   updateDocument,
 } from "./documents.js";
 export { type NewProjectEvent, type ProjectEvent, type RecordedEvents, recordEvents } from "./events.js";
@@ -113,6 +133,25 @@ export {
   updateOrganization,
   VersionConflictError,
 } from "./organizations.js";
+export {
+  type BlockedTask,
+  createMilestone,
+  getMilestoneView,
+  listBlockedTasks,
+  listDependencyEdges,
+  listMilestones,
+  listProgressTasks,
+  listSchedule,
+  type Milestone,
+  type MilestonePatch,
+  type MilestoneView,
+  type NewMilestone,
+  type ProgressTaskRow,
+  type ScheduleFilter,
+  type ScheduleRow,
+  updateMilestone,
+  weeklyDoneTrend,
+} from "./planning.js";
 export {
   AlreadyProjectMemberError,
   addProjectMember,

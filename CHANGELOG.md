@@ -132,6 +132,40 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   six `git.*` per FR-4.3), payloads resolved by `(event_type, schema_version)` with a clear issue for an
   unsupported version, `parseEventIntakeBody` for one envelope or a batch of up to 100, canonical task and
   document schemas, JSON Schema snapshots per payload version (FR-9.2, FR-9.15, OQ-104–OQ-106) [T-010].
+- **Collaboration schema:** requirements with versions (an approved version can no longer change), change
+  requests, design references, approvals on `(entity_type, entity_id)`, QA results on a task and/or requirement,
+  and project shares with the FR-10.4 permission flags and `revoked_at` [T-026].
+- **Document API:** list, create and edit native Markdown documents, read any document the caller's visibility
+  allows (`private` = its creator), version history, line diff between two versions, restore as a new version and
+  delete (both audited, creator or manager); synchronized documents answer `422 source_owned` to writes [T-035].
+- **Milestones, schedule and progress:** milestones with done / total and a late flag (managers create and change
+  them); a Gantt schedule whose bars start at the task's start date or its first move to in progress, with
+  dependency edges; project progress with its rule, inputs, tiles, blocked tasks and a 12-week trend, and a
+  per-project rule (task count or priority-weighted) that changes the figure; the project list now shows progress
+  [T-117].
+- **Web app shell:** sign in (e-mail and password or GitHub), sign up with a new organization, forgot and reset
+  password, invitation acceptance; organization and project switcher, project list and project page that update
+  live from the project's change stream; browser smoke tests (`make test-e2e`) [T-070].
+- **Organization admin screen:** owners and admins rename the organization and change its slug, invite members by
+  e-mail (several at once), resend or revoke invitations, change roles, suspend, reactivate and remove members;
+  other members neither see nor open it [T-071].
+- **Activity timeline screen:** a project's events by day with repository, entity, source and date filters kept in
+  the URL, "Load older", and a live "n new events · Show" banner [T-075].
+- **Document screens:** browse documents by category, origin and repository; read them with their source and
+  provenance markers (Generated and Agent content visibly marked); write native Markdown documents with Write /
+  Preview; compare any two versions side by side or inline and restore one as a new version [T-074].
+- **Worker runtime:** every queue job runs in its organization's tenant scope; a job without `organization_id`
+  is refused. Failed jobs retry 5 times with exponential backoff from 2 s, then land in `dead_letter_events`
+  with their error; `make replay-dead-letters [ORG=<uuid>] [QUEUE=<name>]` re-enqueues them once. Jobs check
+  permissions with the API's evaluator (FR-9.11, FR-9.12, NFR-10) [T-050].
+
+### Changed
+
+- **Service images:** each runs the Node binary alone on Alpine as user `node` (no npm, corepack or yarn), and
+  the API image no longer carries Next.js, React and test tooling through better-auth's optional peers
+  (716 MB → 176 MB); CI builds every image and waits for its healthcheck (NFR-12) [T-110].
+- **Release:** `node tools/bump-version.mjs X.Y.Z` sets the version in every manifest (`--check` finds one left
+  behind); the release workflow refuses a tag that differs from the manifests [T-115].
 
 ### Fixed
 
@@ -147,6 +181,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
 - New migration `0004_documents`: run `make db-migrate` before starting the apps [T-023].
 - New migration `0006_auth`: run `make db-migrate` before starting the apps [T-030].
+- New migration `0011_collaboration`: run `make db-migrate` before starting the apps [T-026].
+- New migration `0012_document_deletion`: run `make db-migrate` before starting the apps [T-035].
+- New migration `0013_planning`: run `make db-migrate` before starting the apps [T-117].
+- The stacks now run migrations themselves: a one-shot `migrate` service (API image, `node dist/migrate.js`) runs
+  before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the
+  production `.env` (DEPLOYMENT.md §3) [T-111].
 - The API now needs `PUBLIC_URL` (the origin users reach, e.g. `https://pip.example.com`) and a `SESSION_SECRET`
   of at least 32 characters; GitHub sign-in needs `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` with
   callback `$PUBLIC_URL/api/auth/callback/github`. Local: `make dev-env` adds `PUBLIC_URL` [T-030].

@@ -37,9 +37,13 @@ One section per failure: **symptom → check → fix**. Commands run in `/opt/pi
 ## 4. Worker stuck or dead letters growing
 
 * **Symptom:** sync results stop; dashboard data stale; dead-letter count rising (T-050 diagnostics).
-* **Check:** `dc logs --tail=300 worker`; dead letters in the admin view.
+* **Check:** `dc logs --tail=300 worker` (`job dead-lettered`, `job refused`); pending dead letters as the
+  owner role: `select queue, job_name, attempts, left(error, 200), created_at from dead_letter_events
+  where replayed_at is null order by created_at`. A job is retried 5 times with exponential backoff from 2 s
+  (`JOB_RETRY`) before it becomes a dead letter; a job refused for its organization or forbidden by permissions
+  is not retried. A job without `organization_id` is refused and never stored.
 * **Fix:** fix the cause (credential, schema mismatch), `dc restart worker`, replay dead letters
-  (`make replay-dead-letters`, T-050).
+  (`make replay-dead-letters`, optionally `ORG=<uuid>` and `QUEUE=<name>`; T-050). Each replays once.
 
 ## 5. External system down — GitHub
 

@@ -290,6 +290,7 @@ describe("permission matrix on every route (FR-1.5, OQ-051)", () => {
       "task.read",
       "activity.read",
       "task.write",
+      "document.write",
       "comment.write",
     ]);
     expect((await perms(viewer)).permissions).toEqual(["project.read", "task.read", "activity.read"]);
