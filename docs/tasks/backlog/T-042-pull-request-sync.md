@@ -1,6 +1,6 @@
 # T-042 — Pull request sync
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-040, T-025, T-051) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-040, T-051) · **Size:** M
 **Satisfies:** FR-4.5 · **Depends on:** T-040, T-025, T-051 · **Gated by:** —
 **Files:** `apps/worker/src/processors/git-pull-request.ts`
 

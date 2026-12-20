@@ -1,11 +1,14 @@
 # Repository adapter contract
 
-**Version:** 0.1 draft (2026-11-20) — to be frozen as 1.0 by T-011.
+**Version:** 1.0 frozen 2026-12-20 (T-011)
 **Changelog:** 0.1 initial draft from source §4.2–§4.7 (FR-3.1–FR-3.12), config shape per OQ-016.
-Canonical task and document schemas written by T-010 as event payloads (`src/adapter/canonical.ts`, OQ-104);
-T-011 adds the config schema and freezes this contract.
-**Schema source:** `packages/contracts/src/adapter/`; snapshots `project-sync.schema.json`,
-`canonical-task.schema.json`, `canonical-document.schema.json`.
+1.0 frozen: `.project-sync.yaml` v1 schema with strict objects and path-specific issues (OQ-110), canonical task
+and document as written by T-010 (OQ-104), logical operation names and the modes that need them.
+**Schema source:** `packages/contracts/src/adapter/` (`project-sync.ts`, `canonical.ts`, `operations.ts`);
+snapshots `project-sync.schema.json`, `canonical-task.schema.json`, `canonical-document.schema.json`.
+
+A breaking change to the config schema is a new `version` of `.project-sync.yaml`; a breaking change to the
+canonical task or document is a new `schema_version` of its event payload (event-envelope-contract.md).
 
 ## Logical operations (FR-3.5)
 
@@ -23,6 +26,7 @@ T-011 adds the config schema and freezes this contract.
 
 Built-in adapters (Markdown tasks, docs discovery) implement these in `apps/worker` (OQ-034). Custom
 adapters may implement only `publishEvent()` by posting envelopes.
+In code: `ADAPTER_OPERATIONS`, `ADAPTER_OPERATION_MODES`, `adapterOperationsFor(mode)`.
 
 ## `.project-sync.yaml` v1 (OQ-016)
 
@@ -42,6 +46,13 @@ adapters may implement only `publishEvent()` by posting envelopes.
 | `documentation.sources[]` | `{ path, type }` (path may be a glob) | no | `type` = document category, default by discovery |
 | `decisions.path` | string | no | folder of ADR-style Markdown |
 | `activity.include_commits`, `activity.include_pull_requests` | bool | no | default true |
+
+Every object is strict: an unknown key is an issue at its own path (OQ-110). The schema validates the parsed
+YAML and applies no defaults; the consumer applies them. `parseProjectSyncConfig(value)` returns issues as
+`{ path, message }` with paths like `tasks.mapping.status.pending` or `documentation.sources[1].path`.
+`documentation.sources[].type` is any string; an unknown category is kept as `custom` with
+`metadata.original_type` (`normalizeDocumentCategory`, FR-3.12). Adapters without the file are valid (FR-3.4):
+no field of the canonical schemas or the envelope refers to it.
 
 Without the file, discovery falls back to conventions (FR-3.14): `CLAUDE.md`/`AGENTS.md` →
 `agent_instructions`; `README.md` → `overview`; `docs/**/architecture*.md`, `system-design*.md` →

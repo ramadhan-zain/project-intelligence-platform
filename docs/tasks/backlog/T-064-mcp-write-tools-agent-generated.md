@@ -1,6 +1,6 @@
 # T-064 — Mcp write tools agent generated
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-063, T-034) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-063) · **Size:** M
 **Satisfies:** FR-8.2, FR-8.3, FR-8.5, BR-012, AC-16, AC-17 · **Depends on:** T-063, T-034 · **Gated by:** —
 **Files:** `apps/mcp/src/tools/write/`
 
