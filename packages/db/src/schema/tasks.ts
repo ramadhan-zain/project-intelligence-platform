@@ -15,6 +15,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { projectEvents } from "./events.js";
 import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 import { organizationMembers, projects, repositoryIntegrations, users } from "./tenancy.js";
 
@@ -75,6 +76,10 @@ export const tasks = pgTable(
     priority: text("priority"),
     labels: text("labels").array().notNull().default(sql`'{}'::text[]`),
     assigneeId: uuid("assignee_id"),
+    /** Assignee as the source names it; not matched to a platform user (OQ-113). */
+    assigneeExternalId: text("assignee_external_id"),
+    /** External id of the parent task at the same source (OQ-113). */
+    parentExternalId: text("parent_external_id"),
     milestoneId: uuid("milestone_id"),
     startDate: date("start_date"),
     dueDate: date("due_date"),
@@ -154,9 +159,16 @@ export const taskVersions = pgTable(
     changedBy: uuid("changed_by")
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
+    /** The event that made this version; null for a platform write. Orders a field's next change (OQ-112). */
+    eventId: uuid("event_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    foreignKey({
+      name: "task_versions_event_fk",
+      columns: [t.eventId, t.projectId, t.organizationId],
+      foreignColumns: [projectEvents.id, projectEvents.projectId, projectEvents.organizationId],
+    }),
     foreignKey({
       name: "task_versions_task_fk",
       columns: [t.taskId, t.projectId, t.organizationId],

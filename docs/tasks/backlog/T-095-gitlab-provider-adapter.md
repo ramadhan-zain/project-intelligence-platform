@@ -1,6 +1,6 @@
 # T-095 — Gitlab provider adapter
 
-**Phase:** 5 — Integrations · **Release:** R5 · **Status:** blocked (by T-040, T-051) · **Size:** L
+**Phase:** 5 — Integrations · **Release:** R5 · **Status:** blocked (by T-040) · **Size:** L
 **Satisfies:** FR-4.10 · **Depends on:** T-040, T-051 · **Gated by:** —
 **Files:** `apps/api/src/routes/webhooks-gitlab.ts`, `apps/worker/src/providers/gitlab/`
 

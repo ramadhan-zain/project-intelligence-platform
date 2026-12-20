@@ -1,6 +1,6 @@
 # T-104 — Load and endurance
 
-**Phase:** 9 — Testing · **Release:** R2 · **Status:** blocked (by T-051, T-004) · **Size:** M
+**Phase:** 9 — Testing · **Release:** R2 · **Status:** blocked (by T-004) · **Size:** M
 **Satisfies:** NFR-13 · **Depends on:** T-051, T-004 · **Gated by:** —
 **Files:** `tests/load/`, `tests/load/reports/`
 

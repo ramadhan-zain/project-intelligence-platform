@@ -189,6 +189,18 @@ export {
 } from "./repositories.js";
 export * from "./schema/index.js";
 export {
+  type ConflictFilter,
+  getIntegrationConfiguration,
+  getProjectEvent,
+  getSyncResult,
+  listConflicts,
+  type NewSyncConflict,
+  recordConflicts,
+  recordSyncResult,
+  type SyncConflict,
+  type SyncResultValue,
+} from "./sync.js";
+export {
   addTaskComment,
   addTaskDependency,
   countTasks,
@@ -196,6 +208,8 @@ export {
   DependencyCycleError,
   DependencyExistsError,
   DependencyTaskNotFoundError,
+  type FieldOrder,
+  findSourceTask,
   findTaskScope,
   getTaskDependencies,
   getTaskView,
@@ -218,7 +232,9 @@ export {
   type TaskSortField,
   type TaskVersionEntry,
   type TaskView,
+  taskFieldOrders,
   updateTask,
+  type WriteOrigin,
 } from "./tasks.js";
 export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";
 export type { Database } from "./types.js";

@@ -117,6 +117,47 @@ export const syncResults = pgTable(
   ],
 );
 
+/**
+ * One field of an event that the authority rules flagged for human review (BR-006, OQ-087, OQ-089, OQ-111).
+ * The stored value stays; this row keeps the value that did not apply. A replay adds no second row.
+ */
+export const syncConflicts = pgTable(
+  "sync_conflicts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    eventId: uuid("event_id").notNull(),
+    entityType: text("entity_type").notNull(),
+    entityExternalId: text("entity_external_id").notNull(),
+    /** The platform record, when there is one (the task id for a task event). */
+    entityId: uuid("entity_id"),
+    /** Field name of the canonical payload. */
+    field: text("field").notNull(),
+    /** Decision reason of the resolver: `not_owner`, `same_order`, `no_authority`. */
+    reason: text("reason").notNull(),
+    /** The rule that owns the field; null when there is none. */
+    owner: text("owner"),
+    /** jsonb `null` when the value is null; SQL null never. */
+    incoming: jsonb("incoming").notNull(),
+    current: jsonb("current").notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: uuid("resolved_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "sync_conflicts_event_fk",
+      columns: [t.eventId, t.projectId, t.organizationId],
+      foreignColumns: [projectEvents.id, projectEvents.projectId, projectEvents.organizationId],
+    }),
+    unique("sync_conflicts_event_field_key").on(t.eventId, t.field),
+    index("sync_conflicts_project_open_idx").on(t.projectId, t.createdAt).where(sql`resolved_at is null`),
+    check("sync_conflicts_resolved_check", sql`resolved_at is not null or resolved_by is null`),
+    tenantIsolation(),
+  ],
+);
+
 /** A job that failed after all retries: an event, or any other queue job (FR-9.12). */
 export const deadLetterEvents = pgTable(
   "dead_letter_events",

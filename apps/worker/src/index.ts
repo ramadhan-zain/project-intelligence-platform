@@ -2,6 +2,7 @@ import { QUEUES } from "@pip/contracts";
 import { createDatabase } from "@pip/db";
 import { Redis } from "ioredis";
 import { releaseVersion } from "./lib/version.js";
+import { handleEventJob } from "./processors/events.js";
 import { startQueueWorker } from "./runtime/index.js";
 
 const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
@@ -9,18 +10,8 @@ const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", 
 });
 const { db, sql } = createDatabase();
 
-// Event processing arrives with T-051. Until then the events queue runs through the tenant-scoped runtime
-// and logs each job.
-const worker = startQueueWorker({
-  db,
-  connection,
-  queue: QUEUES.events,
-  handler: async ({ job, tenant }) => {
-    console.log(
-      JSON.stringify({ msg: "event job received", id: job.id, name: job.name, organization: tenant.orgId }),
-    );
-  },
-});
+// Each `events` job applies one stored event in its organization's tenant scope (T-051).
+const worker = startQueueWorker({ db, connection, queue: QUEUES.events, handler: handleEventJob });
 
 console.log(JSON.stringify({ msg: "worker started", version: releaseVersion(), queue: QUEUES.events }));
 
