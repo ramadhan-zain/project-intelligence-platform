@@ -46,7 +46,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-022](done/T-022-schema-tasks-milestones-history.md) schema tasks milestones history | R1 | M | done 2026-11-30 | FR-2.2, FR-2.11, FR-2.14, FR-5.5 |
 | [T-023](done/T-023-schema-documents-decisions.md) schema documents decisions | R1 | M | done 2026-12-09 | FR-2.4, FR-2.5, FR-11.4 |
 | [T-024](done/T-024-schema-events-sync-audit.md) schema events sync audit | R1 | M | done 2026-11-30 | FR-2.6, FR-9.7, FR-9.9, FR-10.5 |
-| [T-025](backlog/T-025-schema-git-activity.md) schema git activity | R2 | M | ready | FR-2.7, FR-2.12, FR-2.13, FR-4.8 |
+| [T-025](done/T-025-schema-git-activity.md) schema git activity | R2 | M | done 2026-12-19 | FR-2.7, FR-2.12, FR-2.13, FR-4.8 |
 | [T-026](done/T-026-schema-requirements-qa-approvals-shares.md) schema requirements qa approvals shares | R1 | M | done 2026-12-19 | FR-2.3, FR-2.8, FR-2.9, FR-2.11 |
 | [T-027](done/T-027-secrets-encryption-and-token-hashing.md) secrets encryption and token hashing | R1 | M | done 2026-12-15 | NFR-7, NFR-8, AC-29 |
 

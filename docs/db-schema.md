@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -138,6 +138,37 @@ Constraints:
 
 - check `auth_rate_limits_count_check`: `count >= 1`
 
+## branches
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| name | text | no |  |  |
+| head_sha | text | yes |  |  |
+| merged_into_default | boolean | no | `false` |  |
+| merged_at | timestamp with time zone | yes |  |  |
+| deleted_at | timestamp with time zone | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `branches_id_project_organization_key` (id, project_id, organization_id)
+- unique `branches_repository_name_key` (repository_id, name)
+- foreign key `branches_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- check `branches_name_check`: `name <> ''`
+- check `branches_head_sha_check`: `head_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
+- check `branches_merged_at_check`: `merged_at is null or merged_into_default`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## change_requests
 
 RLS: enabled
@@ -172,6 +203,40 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## commits
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| sha | text | no |  |  |
+| message | text | no |  |  |
+| author_name | text | no |  |  |
+| author_email | text | yes |  |  |
+| author_login | text | yes |  |  |
+| committed_at | timestamp with time zone | no |  |  |
+| branch | text | yes |  |  |
+| changed_files | text[] | no | `'{}'::text[]` |  |
+| url | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `commits_id_project_organization_key` (id, project_id, organization_id)
+- unique `commits_repository_sha_key` (repository_id, sha)
+- foreign key `commits_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- check `commits_sha_check`: `sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
+- index `commits_project_committed_at_idx` (project_id, committed_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## dead_letter_events
 
 RLS: enabled
@@ -197,6 +262,38 @@ Constraints:
 - check `dead_letter_events_event_project_check`: `event_id is null or project_id is not null`
 - check `dead_letter_events_attempts_check`: `attempts >= 1`
 - index `dead_letter_events_organization_idx` (organization_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## decision_changes
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| decision_id | uuid | no |  |  |
+| commit_id | uuid | yes |  |  |
+| pull_request_id | uuid | yes |  |  |
+| source | text | no | `'manual'` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `decision_changes_decision_commit_key` (decision_id, commit_id)
+- unique `decision_changes_decision_pull_request_key` (decision_id, pull_request_id)
+- foreign key `decision_changes_decision_fk` (decision_id, project_id, organization_id) → technical_decisions (id, project_id, organization_id)
+- foreign key `decision_changes_commit_fk` (commit_id, project_id, organization_id) → commits (id, project_id, organization_id)
+- foreign key `decision_changes_pull_request_fk` (pull_request_id, project_id, organization_id) → pull_requests (id, project_id, organization_id)
+- check `decision_changes_target_check`: `num_nonnulls(commit_id, pull_request_id) = 1`
+- check `decision_changes_source_check`: `source in ('manual', 'adapter', 'agent')`
+- index `decision_changes_commit_idx` (commit_id)
+- index `decision_changes_pull_request_idx` (pull_request_id)
 
 Policies:
 
@@ -641,6 +738,75 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## pull_request_status_history
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| pull_request_id | uuid | no |  |  |
+| action | text | no |  |  |
+| status | text | no |  |  |
+| occurred_at | timestamp with time zone | no |  |  |
+| event_id | uuid | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `pull_request_status_history_pull_request_fk` (pull_request_id, project_id, organization_id) → pull_requests (id, project_id, organization_id)
+- check `pull_request_status_history_action_check`: `action in ('opened', 'updated', 'approved', 'changes_requested', 'merged', 'closed')`
+- check `pull_request_status_history_status_check`: `status in ('open', 'closed', 'merged')`
+- index `pull_request_status_history_pull_request_idx` (pull_request_id, occurred_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## pull_requests
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| number | integer | no |  |  |
+| title | text | no |  |  |
+| body | text | no | `''` |  |
+| head_branch | text | no |  |  |
+| base_branch | text | no |  |  |
+| head_sha | text | yes |  |  |
+| status | text | no | `'open'` |  |
+| author_name | text | yes |  |  |
+| author_login | text | yes |  |  |
+| merged_at | timestamp with time zone | yes |  |  |
+| merge_commit_sha | text | yes |  |  |
+| closed_at | timestamp with time zone | yes |  |  |
+| url | text | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `pull_requests_id_project_organization_key` (id, project_id, organization_id)
+- unique `pull_requests_repository_number_key` (repository_id, number)
+- foreign key `pull_requests_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- check `pull_requests_number_check`: `number >= 1`
+- check `pull_requests_status_check`: `status in ('open', 'closed', 'merged')`
+- check `pull_requests_merged_check`: `(status = 'merged') = (merged_at is not null)`
+- check `pull_requests_head_sha_check`: `head_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
+- check `pull_requests_merge_commit_sha_check`: `merge_commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
+- index `pull_requests_project_status_idx` (project_id, status)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## qa_results
 
 RLS: enabled
@@ -673,6 +839,37 @@ Constraints:
 - check `qa_results_tested_at_check`: `test_status <> 'completed' or tested_at is not null`
 - index `qa_results_task_idx` (task_id)
 - index `qa_results_requirement_idx` (requirement_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## releases
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| tag | text | no |  |  |
+| name | text | yes |  |  |
+| published_at | timestamp with time zone | yes |  |  |
+| target_commitish | text | yes |  |  |
+| target_commit_sha | text | yes |  |  |
+| url | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `releases_id_project_organization_key` (id, project_id, organization_id)
+- unique `releases_repository_tag_key` (repository_id, tag)
+- foreign key `releases_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- check `releases_tag_check`: `tag <> ''`
+- check `releases_target_commit_sha_check`: `target_commit_sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
 
 Policies:
 
@@ -856,6 +1053,36 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## task_branches
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| source | text | no |  |  |
+| suppressed | boolean | no | `false` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+| branch_id | uuid | no |  |  |
+
+Constraints:
+
+- unique `task_branches_task_item_key` (task_id, branch_id)
+- foreign key `task_branches_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- foreign key `task_branches_item_fk` (branch_id, project_id, organization_id) → branches (id, project_id, organization_id)
+- check `task_branches_source_check`: `source in ('manual', 'adapter', 'branch', 'description', 'message')`
+- check `task_branches_suppressed_check`: `not suppressed or source = 'manual'`
+- index `task_branches_item_idx` (branch_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## task_comments
 
 RLS: enabled
@@ -875,6 +1102,36 @@ Constraints:
 
 - foreign key `task_comments_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
 - index `task_comments_task_idx` (task_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_commits
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| source | text | no |  |  |
+| suppressed | boolean | no | `false` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+| commit_id | uuid | no |  |  |
+
+Constraints:
+
+- unique `task_commits_task_item_key` (task_id, commit_id)
+- foreign key `task_commits_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- foreign key `task_commits_item_fk` (commit_id, project_id, organization_id) → commits (id, project_id, organization_id)
+- check `task_commits_source_check`: `source in ('manual', 'adapter', 'branch', 'description', 'message')`
+- check `task_commits_suppressed_check`: `not suppressed or source = 'manual'`
+- index `task_commits_item_idx` (commit_id)
 
 Policies:
 
@@ -900,6 +1157,36 @@ Constraints:
 - foreign key `task_dependencies_blocked_fk` (blocked_task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
 - check `task_dependencies_self_check`: `blocking_task_id <> blocked_task_id`
 - index `task_dependencies_blocked_idx` (blocked_task_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_pull_requests
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| source | text | no |  |  |
+| suppressed | boolean | no | `false` |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+| pull_request_id | uuid | no |  |  |
+
+Constraints:
+
+- unique `task_pull_requests_task_item_key` (task_id, pull_request_id)
+- foreign key `task_pull_requests_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- foreign key `task_pull_requests_item_fk` (pull_request_id, project_id, organization_id) → pull_requests (id, project_id, organization_id)
+- check `task_pull_requests_source_check`: `source in ('manual', 'adapter', 'branch', 'description', 'message')`
+- check `task_pull_requests_suppressed_check`: `not suppressed or source = 'manual'`
+- index `task_pull_requests_item_idx` (pull_request_id)
 
 Policies:
 
@@ -1013,6 +1300,7 @@ RLS: enabled
 
 Constraints:
 
+- unique `technical_decisions_id_project_organization_key` (id, project_id, organization_id)
 - unique `technical_decisions_project_source_external_key` (project_id, source, external_id)
 - foreign key `technical_decisions_project_fk` (project_id, organization_id) → projects (id, organization_id)
 - foreign key `technical_decisions_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)

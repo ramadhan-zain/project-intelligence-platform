@@ -217,6 +217,7 @@ export const technicalDecisions = pgTable(
       columns: [t.documentId, t.projectId, t.organizationId],
       foreignColumns: [documents.id, documents.projectId, documents.organizationId],
     }),
+    unique("technical_decisions_id_project_organization_key").on(t.id, t.projectId, t.organizationId),
     unique("technical_decisions_project_source_external_key").on(t.projectId, t.source, t.externalId),
     index("technical_decisions_project_idx").on(t.projectId),
     check("technical_decisions_origin_check", oneOf("origin", DECISION_ORIGINS)),

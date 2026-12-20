@@ -139,6 +139,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   allows (`private` = its creator), version history, line diff between two versions, restore as a new version and
   delete (both audited, creator or manager); synchronized documents answer `422 source_owned` to writes [T-035].
 - **Milestones, schedule and progress:** milestones with done / total and a late flag (managers create and change
+- **Git activity schema:** branches, commits with their changed files, pull requests with an append-only status
+  history, and releases per repository, none required (FR-2.13); task links to commits, pull requests and
+  branches recording their source (`manual`, `adapter`, `branch`, `description`, `message`) with manual
+  suppression, and decision links to the commit or pull request that implements them, all with RLS (OQ-109)
+  [T-025].
   them); a Gantt schedule whose bars start at the task's start date or its first move to in progress, with
   dependency edges; project progress with its rule, inputs, tiles, blocked tasks and a 12-week trend, and a
   per-project rule (task count or priority-weighted) that changes the figure; the project list now shows progress
@@ -188,6 +193,7 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the
   production `.env` (DEPLOYMENT.md §3) [T-111].
 - The API now needs `PUBLIC_URL` (the origin users reach, e.g. `https://pip.example.com`) and a `SESSION_SECRET`
+- New migration `0014_git`: run `make db-migrate` before starting the apps [T-025].
   of at least 32 characters; GitHub sign-in needs `GITHUB_OAUTH_CLIENT_ID` / `GITHUB_OAUTH_CLIENT_SECRET` with
   callback `$PUBLIC_URL/api/auth/callback/github`. Local: `make dev-env` adds `PUBLIC_URL` [T-030].
 - New migration `0007_invitations`: run `make db-migrate` before starting the apps [T-119].
