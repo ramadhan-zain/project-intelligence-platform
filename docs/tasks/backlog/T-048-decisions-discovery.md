@@ -17,3 +17,4 @@ ADR-style decision files in the configured folder are read into technical decisi
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-20: from T-051: `decision.published` is `skipped` / `unsupported_event_type` until a processor is added to `PROCESSORS` in `apps/worker/src/processors/events.ts` (OQ-115).

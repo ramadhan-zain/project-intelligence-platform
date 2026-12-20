@@ -167,6 +167,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   is refused. Failed jobs retry 5 times with exponential backoff from 2 s, then land in `dead_letter_events`
   with their error; `make replay-dead-letters [ORG=<uuid>] [QUEUE=<name>]` re-enqueues them once. Jobs check
   permissions with the API's evaluator (FR-9.11, FR-9.12, NFR-10) [T-050].
+- **Event processor:** the worker applies `task.created`, `task.updated` and `task.deleted` events field by field
+  under the authority rules, writing the task, a version row naming the event, the event's one sync result and the
+  realtime change in one transaction; a deleted task becomes `cancelled`. Conflicting fields are kept for review
+  in `sync_conflicts`; an event already processed is not applied twice; a dead-lettered event records `failed`
+  until its replay. Other event types are recorded as `skipped` until their handlers land (FR-9.8, FR-9.9,
+  BR-006, AC-5, AC-6, AC-8) [T-051].
 
 ### Changed
 
@@ -194,6 +200,7 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0012_document_deletion`: run `make db-migrate` before starting the apps [T-035].
 - New migration `0013_planning`: run `make db-migrate` before starting the apps [T-117].
 - New migration `0014_git`: run `make db-migrate` before starting the apps [T-025].
+- New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
 - The stacks now run migrations themselves: a one-shot `migrate` service (API image, `node dist/migrate.js`) runs
   before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the
   production `.env` (DEPLOYMENT.md §3) [T-111].

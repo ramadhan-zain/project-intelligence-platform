@@ -1,6 +1,6 @@
 # T-055 — Sync recovery
 
-**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** blocked (by T-051, T-053) · **Size:** M
+**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** blocked (by T-053) · **Size:** M
 **Satisfies:** FR-3.20, AC-7 · **Depends on:** T-051, T-053 · **Gated by:** —
 **Files:** `apps/worker/src/sync/recovery.ts`
 

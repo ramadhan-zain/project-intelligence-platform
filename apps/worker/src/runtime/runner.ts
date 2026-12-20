@@ -5,6 +5,7 @@ import { JOB_RETRY } from "@pip/contracts";
 import {
   type Database,
   recordDeadLetter,
+  recordSyncResult,
   type TenantContext,
   type TenantTransaction,
   withTenant,
@@ -51,6 +52,12 @@ function errorText(err: unknown): string {
   return String(err);
 }
 
+/** The one-line reason a `failed` sync result carries. */
+function failureReason(err: unknown): string {
+  const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  return text.slice(0, 1000);
+}
+
 async function deadLetter(
   db: Database,
   queue: string,
@@ -70,7 +77,14 @@ async function deadLetter(
     eventId: projectId && isUuid(job.data.event_id) ? job.data.event_id : null,
   };
   try {
-    await withTenant(db, tenant, (tx) => recordDeadLetter(tx, entry));
+    await withTenant(db, tenant, async (tx) => {
+      await recordDeadLetter(tx, entry);
+      // The event's sync result says it failed (FR-9.9): one row per event, replaced by a later replay.
+      if (entry.projectId && entry.eventId) {
+        const event = { id: entry.eventId, projectId: entry.projectId, organizationId: tenant.orgId };
+        await recordSyncResult(tx, event, "failed", failureReason(err));
+      }
+    });
   } catch {
     // A project or event that does not exist (or is not the organization's) must not lose the dead letter:
     // keep it without the references; the job data still names them.

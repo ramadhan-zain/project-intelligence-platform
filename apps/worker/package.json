@@ -24,6 +24,10 @@
     "./runtime": {
       "source": "./src/runtime/index.ts",
       "default": "./dist/runtime/index.js"
+    },
+    "./processors": {
+      "source": "./src/processors/events.ts",
+      "default": "./dist/processors/events.js"
     }
   }
 }

@@ -28,6 +28,8 @@ const VERSIONED_FIELDS = [
   "priority",
   "labels",
   "assigneeId",
+  "assigneeExternalId",
+  "parentExternalId",
   "milestoneId",
   "startDate",
   "dueDate",
@@ -40,8 +42,17 @@ const VERSIONED_FIELDS = [
 type VersionedField = (typeof VERSIONED_FIELDS)[number];
 export type TaskPatch = Partial<Pick<Task, VersionedField>>;
 
+/** The event a write applies, recorded on its version row (OQ-112); absent for a platform write. */
+export interface WriteOrigin {
+  eventId?: string | null;
+}
+
 /** Inserts a task and its version 1. */
-export async function createTask(tx: TenantTransaction, values: NewTask): Promise<Task> {
+export async function createTask(
+  tx: TenantTransaction,
+  values: NewTask,
+  origin: WriteOrigin = {},
+): Promise<Task> {
   const [task] = await tx
     .insert(tasks)
     .values({ ...values, version: 1 })
@@ -51,6 +62,7 @@ export async function createTask(tx: TenantTransaction, values: NewTask): Promis
     tx,
     task,
     VERSIONED_FIELDS.filter((f) => !isEmpty(task[f])),
+    origin,
   );
   return task;
 }
@@ -65,7 +77,7 @@ export async function updateTask(
   tx: TenantTransaction,
   taskId: string,
   patch: TaskPatch,
-  options: { expectedVersion?: number } = {},
+  options: { expectedVersion?: number } & WriteOrigin = {},
 ): Promise<Task | null> {
   const [current] = await tx.select().from(tasks).where(eq(tasks.id, taskId)).for("update");
   if (!current) return null;
@@ -85,7 +97,7 @@ export async function updateTask(
     .where(eq(tasks.id, taskId))
     .returning();
   if (!updated) throw new Error("task update returned no row");
-  await writeVersion(tx, updated, changed);
+  await writeVersion(tx, updated, changed, options);
   return updated;
 }
 
@@ -93,8 +105,10 @@ async function writeVersion(
   tx: TenantTransaction,
   task: Task,
   changedFields: VersionedField[],
+  origin: WriteOrigin,
 ): Promise<void> {
   await tx.insert(taskVersions).values({
+    eventId: origin.eventId ?? null,
     organizationId: task.organizationId,
     projectId: task.projectId,
     taskId: task.id,
@@ -107,6 +121,66 @@ async function writeVersion(
 
 function isEmpty(value: unknown): boolean {
   return value === null || (Array.isArray(value) && value.length === 0);
+}
+
+/**
+ * The task a source knows as `externalId`, locked for update; null when there is none. `integrationId` null
+ * means a platform-native task (OQ-043).
+ */
+export async function findSourceTask(
+  tx: TenantTransaction,
+  projectId: string,
+  integrationId: string | null,
+  externalId: string,
+): Promise<Task | null> {
+  const [task] = await tx
+    .select()
+    .from(tasks)
+    .where(
+      and(
+        eq(tasks.projectId, projectId),
+        integrationId === null ? isNull(tasks.integrationId) : eq(tasks.integrationId, integrationId),
+        eq(tasks.externalId, externalId),
+      ),
+    )
+    .for("update");
+  return task ?? null;
+}
+
+/** Where at its source the change that set a field stands (BR-005). */
+export interface FieldOrder {
+  sequence: number | null;
+  occurredAt: Date;
+}
+
+/**
+ * For each field of the task: the position of the event that last changed it (OQ-112). A field last changed
+ * by a platform write maps to null: its order is unknown.
+ */
+export async function taskFieldOrders(
+  tx: TenantTransaction,
+  taskId: string,
+): Promise<Map<string, FieldOrder | null>> {
+  const rows = await tx.execute(sql`
+    select distinct on (f.field) f.field, e.sequence, e.occurred_at
+    from task_versions v
+    cross join lateral unnest(v.changed_fields) as f(field)
+    left join project_events e on e.id = v.event_id
+    where v.task_id = ${taskId}
+    order by f.field, v.version desc`);
+  const orders = new Map<string, FieldOrder | null>();
+  for (const r of rows as unknown as Record<string, unknown>[]) {
+    orders.set(
+      r.field as string,
+      r.occurred_at == null
+        ? null
+        : {
+            sequence: r.sequence == null ? null : Number(r.sequence),
+            occurredAt: new Date(r.occurred_at as string),
+          },
+    );
+  }
+  return orders;
 }
 
 // ---------------------------------------------------------------------------------------------------------

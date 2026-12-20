@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -1027,6 +1027,39 @@ Constraints:
 - unique `sessions_token_unique` (token)
 - index `sessions_user_idx` (user_id)
 
+## sync_conflicts
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| event_id | uuid | no |  |  |
+| entity_type | text | no |  |  |
+| entity_external_id | text | no |  |  |
+| entity_id | uuid | yes |  |  |
+| field | text | no |  |  |
+| reason | text | no |  |  |
+| owner | text | yes |  |  |
+| incoming | jsonb | no |  |  |
+| current | jsonb | no |  |  |
+| resolved_at | timestamp with time zone | yes |  |  |
+| resolved_by | uuid | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `sync_conflicts_event_field_key` (event_id, field)
+- foreign key `sync_conflicts_event_fk` (event_id, project_id, organization_id) → project_events (id, project_id, organization_id)
+- check `sync_conflicts_resolved_check`: `resolved_at is not null or resolved_by is null`
+- index `sync_conflicts_project_open_idx` (project_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## sync_results
 
 RLS: enabled
@@ -1207,11 +1240,13 @@ RLS: enabled
 | changed_fields | text[] | no |  |  |
 | snapshot | jsonb | no |  |  |
 | changed_by | uuid | yes | `app.current_user_id()` | → users.id |
+| event_id | uuid | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
 
 - unique `task_versions_task_version_key` (task_id, version)
+- foreign key `task_versions_event_fk` (event_id, project_id, organization_id) → project_events (id, project_id, organization_id)
 - foreign key `task_versions_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
 
 Policies:
@@ -1238,6 +1273,8 @@ RLS: enabled
 | priority | text | yes |  |  |
 | labels | text[] | no | `'{}'::text[]` |  |
 | assignee_id | uuid | yes |  |  |
+| assignee_external_id | text | yes |  |  |
+| parent_external_id | text | yes |  |  |
 | milestone_id | uuid | yes |  |  |
 | start_date | date | yes |  |  |
 | due_date | date | yes |  |  |

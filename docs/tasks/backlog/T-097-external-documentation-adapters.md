@@ -1,6 +1,6 @@
 # T-097 — External documentation adapters
 
-**Phase:** 5 — Integrations · **Release:** R5 · **Status:** blocked (by T-051) · **Size:** L
+**Phase:** 5 — Integrations · **Release:** R5 · **Status:** ready · **Size:** L
 **Satisfies:** FR-11.7, FR-11.1 · **Depends on:** T-051 · **Gated by:** —
 **Files:** `apps/worker/src/adapters/notion/`
 

@@ -1,6 +1,6 @@
 # T-096 — External task adapters
 
-**Phase:** 5 — Integrations · **Release:** R5 · **Status:** blocked (by T-051) · **Size:** L
+**Phase:** 5 — Integrations · **Release:** R5 · **Status:** ready · **Size:** L
 **Satisfies:** FR-13.1 · **Depends on:** T-051 · **Gated by:** —
 **Files:** `apps/worker/src/adapters/github-issues/`, `apps/worker/src/adapters/linear/`
 
