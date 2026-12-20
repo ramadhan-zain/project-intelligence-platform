@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { CanonicalDocument, CanonicalTask } from "./adapter/canonical.js";
+import { ProjectSyncConfig } from "./adapter/project-sync.js";
 import { ApiError } from "./api/errors.js";
 import { ListQuery } from "./api/list.js";
 import { CanonicalTaskStatus, DocumentCategory } from "./enums.js";
@@ -17,6 +19,9 @@ export const SNAPSHOT_SCHEMAS: Record<string, z.ZodType> = {
   "health-response": HealthResponse,
   "list-query": ListQuery,
   "event-envelope": EventEnvelope,
+  "project-sync": ProjectSyncConfig,
+  "canonical-task": CanonicalTask,
+  "canonical-document": CanonicalDocument,
   ...eventPayloadSnapshots(),
 };
 

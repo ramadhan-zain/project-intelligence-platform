@@ -1,6 +1,6 @@
 // Tasks, task history, comments, dependencies and milestones (T-022, FR-2.2, FR-2.11, FR-2.14, FR-5.5).
 // Allowed values and the source key: OQ-008, OQ-009, OQ-013, OQ-043. RLS: OQ-004.
-import { CANONICAL_TASK_STATUSES } from "@pip/contracts";
+import { CANONICAL_TASK_STATUSES, TASK_PRIORITIES, TASK_TYPES } from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   check,
@@ -18,9 +18,8 @@ import {
 import { oneOf, tenantIsolation, timestamps } from "./shared.js";
 import { organizationMembers, projects, repositoryIntegrations, users } from "./tenancy.js";
 
-// Values of the canonical task (docs/fsd/adapter-contract.md).
-export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
-export const TASK_TYPES = ["task", "bug"] as const;
+// Values of the canonical task (docs/fsd/adapter-contract.md), owned by `@pip/contracts` (T-011).
+export { TASK_PRIORITIES, TASK_TYPES };
 export const MILESTONE_STATUSES = ["planned", "active", "completed", "cancelled"] as const;
 /** `source` and `source_type` of a platform-native task. */
 export const PLATFORM_SOURCE = "platform";

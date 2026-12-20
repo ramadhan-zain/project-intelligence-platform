@@ -1,6 +1,6 @@
 # T-047 — Documentation discovery
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-011) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** ready · **Size:** M
 **Satisfies:** FR-3.14, FR-3.11, AC-4 · **Depends on:** T-011, T-006 · **Gated by:** —
 **Files:** `apps/worker/src/adapters/docs-discovery/`
 

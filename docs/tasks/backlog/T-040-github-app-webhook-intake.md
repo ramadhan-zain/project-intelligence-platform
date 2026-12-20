@@ -1,6 +1,6 @@
 # T-040 — Github app webhook intake
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-024, T-045) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-045) · **Size:** M
 **Satisfies:** FR-4.1, FR-4.2, FR-4.3, NFR-9 · **Depends on:** T-024, T-045 · **Gated by:** —
 **Files:** `apps/api/src/routes/webhooks-github.ts`, `docs/fsd/github-integration.md`
 

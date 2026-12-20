@@ -1,10 +1,16 @@
 // Canonical task and document (docs/fsd/adapter-contract.md §Canonical task, §Canonical document; FR-3.9 –
-// FR-3.12). Written by T-010 as the payloads of `task.*` and `documentation.updated` (OQ-104); T-011 adds the
-// `.project-sync.yaml` schema and freezes the adapter contract. Objects are loose: unknown keys are kept as
-// received (OQ-106).
+// FR-3.12). Written by T-010 as the payloads of `task.*` and `documentation.updated` (OQ-104); T-011 added the
+// `.project-sync.yaml` schema (`project-sync.ts`) and froze the adapter contract at 1.0. Objects are loose:
+// unknown keys are kept as received (OQ-106).
 import { z } from "zod";
 import { TaskPriority, TaskType } from "../api/tasks.js";
-import { CanonicalTaskStatus, DocumentCategory, DocumentFormat, DocumentVisibility } from "../enums.js";
+import {
+  CanonicalTaskStatus,
+  DocumentCategory,
+  DocumentFormat,
+  DocumentVisibility,
+  toDocumentCategory,
+} from "../enums.js";
 
 /** A Git commit id: SHA-1 (40 hex) or SHA-256 (64 hex), lower case. */
 export const CommitSha = z
@@ -72,3 +78,15 @@ export const CanonicalDocument = z.looseObject({
   updated_at: Timestamp,
 });
 export type CanonicalDocument = z.infer<typeof CanonicalDocument>;
+
+/**
+ * A source's document category as the canonical document carries it: a known one as is, anything else as
+ * `custom` with the source value in `metadata.original_type` (FR-3.12).
+ */
+export function normalizeDocumentCategory(value: string): {
+  type: DocumentCategory;
+  metadata?: { original_type: string };
+} {
+  const type = toDocumentCategory(value);
+  return type === value ? { type } : { type, metadata: { original_type: value } };
+}
