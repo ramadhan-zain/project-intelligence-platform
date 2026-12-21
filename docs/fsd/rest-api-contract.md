@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.12 (2026-12-19) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.13 (2026-12-21) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -23,6 +23,8 @@ permission check and revocation (T-038, OQ-081–OQ-085).
 versions, one version, line diff, restore as a new version (audited); `can_restore` on the document (T-035).
 1.12 milestones (R-19), schedule with derived bar starts and dependency edges (R-20), progress with rule, inputs,
 tiles, blocked list and trend (R-21); `progress` filled and `settings.progress_rule` on projects (T-117, OQ-107, OQ-108).
+1.13 event intake `POST /api/integrations/events` live: integration token, event contract error codes, not in
+`openapi.json` (T-037, OQ-116).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -113,7 +115,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/projects/:projectId/progress` | PM overview (S-12, R-21): rule, value, inputs, tiles, milestones, blocked (≤ 20), 12-week trend; `?explain=1` adds counted task ids (OQ-006, OQ-107, OQ-108) | R1 |
 | GET | `/api/projects/:projectId/activity` | timeline (S-11, R-25, FR-1.8): newest first, `repository_id`, `entity_type`, `source_type` (repeated), `from` / `to` (inclusive); keyset cursor so new events do not shift older pages; entry = event type, entity `{ type, id, external_id, title }` (id and title when the platform holds it), source, repository, actor derived from the source, summary, `sync_result` for `project.manage` only; a private document's events reach only its author; `activity.read` (OQ-099, OQ-100) | R1 |
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
-| POST | `/api/integrations/events` | event intake (event-envelope-contract.md) | R2 |
+| POST | `/api/integrations/events` | event intake (event-envelope-contract.md): integration token, not a session; its errors use the event contract's codes (`validation`, `unauthenticated`, `forbidden`, `unavailable`) with `message`, not the table above (OQ-116); not in `openapi.json` | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |
 | GET/POST | `/api/repositories/:id/integration`, `/sync`, `/health` | integration config, trigger sync, diagnostics | R2 |
 | GET | `/api/projects/:projectId/context/*` | context engine (overview, tasks, activity, decisions, requirements) | R3 |

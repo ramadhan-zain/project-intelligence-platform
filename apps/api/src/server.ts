@@ -6,6 +6,7 @@ import { registerActivityRoutes } from "./routes/activity.js";
 import { registerAuditRoutes } from "./routes/audit.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
+import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
 import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
@@ -18,7 +19,9 @@ export type { AuthDeps } from "./auth/routes.js";
 export { HttpError } from "./errors.js";
 export { CaptureMailer, type Mailer, type MailMessage, mailerFromEnv } from "./mail/index.js";
 export type { Principal } from "./principal.js";
+export { createEventsQueue } from "./queue.js";
 export type { DependencyCheck } from "./routes/health.js";
+export type { EnqueueEvents, EventJob, IntegrationEventDeps } from "./routes/integration-events.js";
 export { registerRoute } from "./routes.js";
 
 export interface ServerDeps {
@@ -29,6 +32,8 @@ export interface ServerDeps {
   auth?: AuthDeps;
   /** The SSE stream of project changes (T-038); needs `auth`. */
   realtime?: Omit<StreamDeps, "db">;
+  /** Event intake `POST /api/integrations/events` (T-037); authenticates integration tokens, not sessions. */
+  intake?: IntegrationEventDeps;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -50,6 +55,8 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerAuditRoutes(app, { db: deps.auth.db });
     if (deps.realtime) registerStreamRoutes(app, { db: deps.auth.db, ...deps.realtime });
   }
+
+  if (deps.intake) registerIntegrationEventRoutes(app, deps.intake);
 
   registerHealthRoute(app, { checks: deps.checks, version: releaseVersion() });
 

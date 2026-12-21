@@ -61,7 +61,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-034](done/T-034-task-api-with-source-ownership.md) task api with source ownership | R1 | M | done 2026-12-18 | FR-5.1, FR-5.2, FR-5.3, FR-5.4, FR-5.5, FR-8.3 |
 | [T-035](done/T-035-document-api-versions-restore.md) document api versions restore | R1 | M | done 2026-12-19 | FR-11.1, FR-11.2, FR-11.4, FR-11.5 |
 | [T-036](done/T-036-activity-timeline-api.md) activity timeline api | R1 | S | done 2026-12-18 | FR-1.8 |
-| [T-037](backlog/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | ready | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |
+| [T-037](done/T-037-event-intake-endpoint.md) event intake endpoint | R2 | M | done 2026-12-21 | FR-9.3, FR-9.4, FR-9.5, FR-9.6, FR-9.7, FR-3.6, NFR-7 |
 | [T-038](done/T-038-sse-hub-with-permission-filter.md) sse hub with permission filter | R1 | M | done 2026-12-18 | FR-9.10, FR-9.13, FR-9.14, NFR-17 |
 | [T-039](done/T-039-audit-log-service.md) audit log service | R1 | S | done 2026-12-18 | FR-10.5, AC-30 |
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
@@ -73,7 +73,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-062](backlog/T-062-api-tokens.md) api tokens | R3 | S | ready | FR-8.5, NFR-17 |
 | [T-063](backlog/T-063-mcp-server-read-tools.md) mcp server read tools | R3 | M | blocked (by T-060, T-062) | FR-8.1, AC-14, AC-15, AC-19, NFR-10 |
 | [T-064](backlog/T-064-mcp-write-tools-agent-generated.md) mcp write tools agent generated | R3 | M | blocked (by T-063) | FR-8.2, FR-8.3, FR-8.5, BR-012, AC-16, AC-17 |
-| [T-065](backlog/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | blocked (by T-064, T-037) | FR-8.7 |
+| [T-065](backlog/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | blocked (by T-064) | FR-8.7 |
 | [T-066](backlog/T-066-context-rest-endpoints-parity.md) context rest endpoints parity | R3 | S | blocked (by T-060) | FR-8.4, NFR-11 |
 | [T-080](backlog/T-080-requirements-management.md) requirements management | R4 | L | ready | FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 |
 | [T-081](backlog/T-081-change-requests-and-approvals.md) change requests and approvals | R4 | L | blocked (by T-080) | FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 |
@@ -94,7 +94,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-046](backlog/T-046-markdown-task-adapter.md) markdown task adapter | R2 | M | ready | FR-3.13, FR-3.10, AC-2, AC-3 |
 | [T-047](backlog/T-047-documentation-discovery.md) documentation discovery | R2 | M | ready | FR-3.14, FR-3.11, AC-4 |
 | [T-048](backlog/T-048-decisions-discovery.md) decisions discovery | R2 | S | blocked (by T-047) | FR-3.5 |
-| [T-049](backlog/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | blocked (by T-037) | FR-8.6, FR-3.2, FR-3.6 |
+| [T-049](backlog/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | ready | FR-8.6, FR-3.2, FR-3.6 |
 | [T-095](backlog/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | blocked (by T-040) | FR-4.10 |
 | [T-096](backlog/T-096-external-task-adapters.md) external task adapters | R5 | L | ready | FR-13.1 |
 | [T-097](backlog/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | ready | FR-11.7, FR-11.1 |

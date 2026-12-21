@@ -1,6 +1,6 @@
 # T-065 — Implementation summary publishing
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-064, T-037) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-064) · **Size:** S
 **Satisfies:** FR-8.7 · **Depends on:** T-064, T-037 · **Gated by:** —
 **Files:** `apps/api/src/services/implementation-summaries.ts`
 

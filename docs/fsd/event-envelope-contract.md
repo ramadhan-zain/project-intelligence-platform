@@ -1,9 +1,11 @@
 # Event envelope contract
 
-**Version:** 1.0 frozen 2026-12-18 (T-010)
+**Version:** 1.1 (2026-12-21); envelope frozen at 1.0 (T-010)
 **Changelog:** 0.1 initial draft from source §11.1 (FR-9.2). 1.0 frozen: ids are UUIDs, strict envelope,
 `platform` not accepted, `repository_id` rule, six `git.*` types per FR-4.3, every v1 payload defined
-(OQ-104 – OQ-106).
+(OQ-104 – OQ-106). 1.1 responses as built (T-037): every error body carries `message`, `issues` as `{ field,
+message }`; 400 for a non-JSON content type or body and for `\u0000`; 403 for a paused integration or another
+repository; batch refused whole; 202 while the queue is down (OQ-116 – OQ-119).
 **Schema source:** `packages/contracts/src/events/` (`envelope.ts`, `payloads.ts`, `registry.ts`; canonical task and
 document in `src/adapter/canonical.ts`); snapshots `packages/contracts/snapshots/event-envelope.schema.json` and
 `event-payload.<event_type>.v<n>.schema.json`.
@@ -68,3 +70,9 @@ Timestamps are RFC 3339 with offset; a commit sha is 40 or 64 lower-case hex cha
 | 401 | `{ error: "unauthenticated" }` | token missing / invalid / revoked |
 | 403 | `{ error: "forbidden" }` | scope mismatch (org / project / repository) |
 | 503 | `{ error: "unavailable" }` | database down; sender retries |
+
+Every error body also carries a human-readable `message`; `issues` are `{ field, message }` with `field` like
+`payload.title` or, in a batch, `events.1.payload.title` (OQ-116). A content type other than `application/json`, a
+body that is not JSON and a NUL character (`\u0000`) anywhere in it are `400`. A paused integration (OQ-117) and a
+`repository_id` other than the integration's repository (OQ-118) are `403`. One refused event refuses the whole
+batch; an event stored while the queue is down is still `202`, queued when the sender retries (OQ-119).

@@ -13,7 +13,7 @@ import { defineRoute } from "./route.js";
 import { TASK_ROUTES } from "./tasks.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.12.0";
+export const REST_API_CONTRACT_VERSION = "1.13.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
