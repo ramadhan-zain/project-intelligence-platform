@@ -82,6 +82,9 @@ importers:
       better-auth:
         specifier: 1.7.30
         version: 1.7.30(drizzle-orm@0.45.4(kysely@0.29.10)(postgres@4.1.1))
+      bullmq:
+        specifier: 6.7.8
+        version: 6.7.8(ioredis@6.0.0)
       fastify:
         specifier: 5.12.8
         version: 5.12.8

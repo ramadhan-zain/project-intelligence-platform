@@ -2,6 +2,7 @@
 // replay (OQ-044), and one review row per conflicting field (OQ-111).
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { ProjectEvent } from "./events.js";
+import type { IntegrationStatus } from "./repositories.js";
 import { projectEvents, type SYNC_RESULTS, syncConflicts, syncResults } from "./schema/events.js";
 import { repositoryIntegrations } from "./schema/tenancy.js";
 import type { TenantTransaction } from "./tenant.js";
@@ -13,6 +14,22 @@ export type SyncConflict = typeof syncConflicts.$inferSelect;
 export async function getProjectEvent(tx: TenantTransaction, eventId: string): Promise<ProjectEvent | null> {
   const [event] = await tx.select().from(projectEvents).where(eq(projectEvents.id, eventId));
   return event ?? null;
+}
+
+/** The integration's repository and status, or null when the current organization has no such one. */
+export async function getIntegration(
+  tx: TenantTransaction,
+  integrationId: string,
+): Promise<{ id: string; repositoryId: string; status: IntegrationStatus } | null> {
+  const [row] = await tx
+    .select({
+      id: repositoryIntegrations.id,
+      repositoryId: repositoryIntegrations.repositoryId,
+      status: repositoryIntegrations.status,
+    })
+    .from(repositoryIntegrations)
+    .where(eq(repositoryIntegrations.id, integrationId));
+  return row ? { ...row, status: row.status as IntegrationStatus } : null;
 }
 
 /** The integration's non-secret `configuration`, or null when the current organization has no such one. */

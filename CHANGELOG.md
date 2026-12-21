@@ -173,6 +173,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   in `sync_conflicts`; an event already processed is not applied twice; a dead-lettered event records `failed`
   until its replay. Other event types are recorded as `skipped` until their handlers land (FR-9.8, FR-9.9,
   BR-006, AC-5, AC-6, AC-8) [T-051].
+- **Event intake:** `POST /api/integrations/events` takes one envelope or a batch of up to 100 with an integration
+  token, validates envelope and payload, accepts only the token's own organization, project and repository (and
+  no paused integration), stores each event once with its payload as received and queues it for the worker,
+  answering `{ accepted, duplicates }`. Errors follow the event contract (400 / 401 / 403, 503 while the database
+  is down); a batch with one refused event stores nothing; an event stored while Redis is down is queued when the
+  sender retries (FR-9.3–FR-9.7, FR-3.6, NFR-7, OQ-116–OQ-119) [T-037].
 
 ### Changed
 

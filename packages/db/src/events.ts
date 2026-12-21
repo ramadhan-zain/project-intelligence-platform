@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { projectEvents } from "./schema/events.js";
 import type { TenantTransaction } from "./tenant.js";
 
@@ -65,4 +66,37 @@ export async function recordEvents(
     byId.delete(id);
   }
   return result;
+}
+
+/** Sets `enqueued_at` on those of the events that do not have it yet (ARCHITECTURE.md §5). */
+export async function markEventsEnqueued(tx: TenantTransaction, eventIds: string[]): Promise<void> {
+  if (eventIds.length === 0) return;
+  await tx
+    .update(projectEvents)
+    .set({ enqueuedAt: sql`now()` })
+    .where(and(inArray(projectEvents.id, eventIds), isNull(projectEvents.enqueuedAt)));
+}
+
+/**
+ * The integration's stored events with these source names and event ids that were never enqueued, so a sender's
+ * retry enqueues what an earlier request stored while the queue was down (OQ-119).
+ */
+export async function listUnqueuedEvents(
+  tx: TenantTransaction,
+  integrationId: string,
+  keys: { sourceName: string; externalEventId: string }[],
+): Promise<ProjectEvent[]> {
+  if (keys.length === 0) return [];
+  const rows = await tx
+    .select()
+    .from(projectEvents)
+    .where(
+      and(
+        eq(projectEvents.integrationId, integrationId),
+        isNull(projectEvents.enqueuedAt),
+        inArray(projectEvents.externalEventId, [...new Set(keys.map((k) => k.externalEventId))]),
+      ),
+    );
+  const wanted = new Set(keys.map((k) => JSON.stringify([k.sourceName, k.externalEventId])));
+  return rows.filter((e) => wanted.has(JSON.stringify([e.sourceName, e.externalEventId])));
 }

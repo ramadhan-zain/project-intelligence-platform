@@ -84,7 +84,14 @@ export {
   restoreDocumentVersion,
   updateDocument,
 } from "./documents.js";
-export { type NewProjectEvent, type ProjectEvent, type RecordedEvents, recordEvents } from "./events.js";
+export {
+  listUnqueuedEvents,
+  markEventsEnqueued,
+  type NewProjectEvent,
+  type ProjectEvent,
+  type RecordedEvents,
+  recordEvents,
+} from "./events.js";
 export {
   AlreadyMemberError,
   acceptInvitation,
@@ -190,6 +197,7 @@ export {
 export * from "./schema/index.js";
 export {
   type ConflictFilter,
+  getIntegration,
   getIntegrationConfiguration,
   getProjectEvent,
   getSyncResult,

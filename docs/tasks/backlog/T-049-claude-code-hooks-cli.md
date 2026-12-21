@@ -1,6 +1,6 @@
 # T-049 — Claude code hooks cli
 
-**Phase:** 5 — Integrations · **Release:** R3 · **Status:** blocked (by T-037) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R3 · **Status:** ready · **Size:** M
 **Satisfies:** FR-8.6, FR-3.2, FR-3.6 · **Depends on:** T-037 · **Gated by:** —
 **Files:** `packages/cli/`, `docs/integrations/claude-code.md`
 
