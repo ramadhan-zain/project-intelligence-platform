@@ -1,6 +1,7 @@
 // What processing an event leaves behind (T-051, FR-9.9, BR-006): one sync result per event, updated on
 // replay (OQ-044), and one review row per conflicting field (OQ-111).
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lt, or, sql } from "drizzle-orm";
+import { recordAudit } from "./audit.js";
 import type { ProjectEvent } from "./events.js";
 import type { IntegrationStatus } from "./repositories.js";
 import { projectEvents, type SYNC_RESULTS, syncConflicts, syncResults } from "./schema/events.js";
@@ -114,6 +115,8 @@ export async function recordConflicts(
 export interface ConflictFilter {
   /** Include conflicts already resolved; default false. */
   resolved?: boolean;
+  /** Keyset cursor: conflicts older than this one (newest-first order). */
+  before?: { createdAt: Date; id: string };
   limit?: number;
 }
 
@@ -130,8 +133,60 @@ export async function listConflicts(
       and(
         eq(syncConflicts.projectId, projectId),
         filter.resolved ? undefined : isNull(syncConflicts.resolvedAt),
+        filter.before
+          ? or(
+              lt(syncConflicts.createdAt, filter.before.createdAt),
+              and(
+                eq(syncConflicts.createdAt, filter.before.createdAt),
+                lt(syncConflicts.id, filter.before.id),
+              ),
+            )
+          : undefined,
       ),
     )
     .orderBy(desc(syncConflicts.createdAt), desc(syncConflicts.id))
     .limit(filter.limit ?? 100);
+}
+
+/**
+ * Marks a conflict of the project resolved by the acting user and audits `sync_conflict.resolved` (BR-006). The
+ * stored value is not touched. A conflict resolved already is returned as it is, without a second audit entry;
+ * undefined when the project has no such conflict.
+ */
+export async function resolveConflict(
+  tx: TenantTransaction,
+  projectId: string,
+  conflictId: string,
+): Promise<SyncConflict | undefined> {
+  const [resolved] = await tx
+    .update(syncConflicts)
+    .set({ resolvedAt: sql`now()`, resolvedBy: sql`app.current_user_id()` })
+    .where(
+      and(
+        eq(syncConflicts.id, conflictId),
+        eq(syncConflicts.projectId, projectId),
+        isNull(syncConflicts.resolvedAt),
+      ),
+    )
+    .returning();
+  if (!resolved) {
+    const [existing] = await tx
+      .select()
+      .from(syncConflicts)
+      .where(and(eq(syncConflicts.id, conflictId), eq(syncConflicts.projectId, projectId)));
+    return existing;
+  }
+  await recordAudit(tx, {
+    action: "sync_conflict.resolved",
+    targetType: "sync_conflict",
+    targetId: resolved.id,
+    projectId,
+    before: { resolved_at: null },
+    after: {
+      resolved_at: resolved.resolvedAt?.toISOString() ?? null,
+      field: resolved.field,
+      event_id: resolved.eventId,
+    },
+  });
+  return resolved;
 }

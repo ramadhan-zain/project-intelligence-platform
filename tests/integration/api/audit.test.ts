@@ -215,6 +215,20 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     // A second revocation changes nothing and audits nothing.
     expect(await asOwner((tx) => revokeApiToken(tx, apiToken.record.id))).toBe(false);
 
+    // sync_conflict.resolved (T-121): a conflict the event processor kept, resolved through the route.
+    const [event] = await owner`insert into project_events
+        (organization_id, project_id, integration_id, event_type, schema_version, source_type, source_name,
+         entity_type, entity_external_id, external_event_id, occurred_at, payload, payload_sha256)
+      values (${orgId}, ${project.id}, ${integrationId}, 'task.updated', 1, 'repository_adapter', 'markdown',
+         'task', 'TASK-1', ${randomUUID()}, now(), '{}'::jsonb, ${"0".repeat(64)})
+      returning id`;
+    const [conflict] = await owner`insert into sync_conflicts
+        (organization_id, project_id, event_id, entity_type, entity_external_id, field, reason, incoming, current)
+      values (${orgId}, ${project.id}, ${event?.id}, 'task', 'TASK-1', 'status', 'not_owner', '"done"'::jsonb,
+         '"todo"'::jsonb)
+      returning id`;
+    await ok(call("POST", `${projectUrl}/conflicts/${conflict?.id}/resolve`, o.cookie));
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -296,6 +310,11 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       after: { version: 3, restored_from: 1 },
     });
     expect(one("document.deleted", doc.id)).toMatchObject({ before: { title: "Spec", version: 3 } });
+    expect(one("sync_conflict.resolved", conflict?.id as string)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { resolved_at: null },
+      after: { field: "status", event_id: event?.id, resolved_at: expect.any(String) },
+    });
   });
 
   it("audits the organization a sign-up creates, with the new user as actor", async () => {

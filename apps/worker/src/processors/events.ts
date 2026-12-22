@@ -2,7 +2,7 @@
 // checks its payload, hands it to the processor of its type, and records the one sync result of the event,
 // all in the job's tenant transaction. A processor writes records, version rows and conflicts and queues the
 // realtime change in the same transaction. No step calls an LLM (NFR-3).
-import { type CanonicalTaskUpdate, EventType, payloadSchemaFor } from "@pip/contracts";
+import { type CanonicalTaskUpdate, EventType, upcastPayload } from "@pip/contracts";
 import {
   getIntegrationConfiguration,
   getProjectEvent,
@@ -67,10 +67,11 @@ async function decide(tx: TenantTransaction, event: ProjectEvent): Promise<Outco
 
   // Retention (OQ-023) drops the payload of old events: nothing is left to apply.
   if (event.payload === null) return { result: "skipped", reason: "payload_dropped" };
-  // Older or newer payload versions are T-057's (FR-9.15).
-  const schema = payloadSchemaFor(type.data, event.schemaVersion);
-  if (!schema) return { result: "skipped", reason: "unsupported_schema_version" };
-  const parsed = schema.safeParse(event.payload);
+  // An older supported version is upcast to the current one before it is applied (FR-9.15, T-057).
+  const parsed = upcastPayload(type.data, event.schemaVersion, event.payload);
+  if (!parsed.success && parsed.reason === "unsupported_schema_version") {
+    return { result: "skipped", reason: "unsupported_schema_version" };
+  }
   // Intake checked it; a payload that no longer parses will not parse on a retry either.
   if (!parsed.success) return { result: "failed", reason: "invalid_payload" };
 
@@ -82,7 +83,7 @@ async function decide(tx: TenantTransaction, event: ProjectEvent): Promise<Outco
       return { result: "failed", reason: `authority_config: ${err.message}` };
     throw err;
   }
-  return processor(tx, event, parsed.data, table);
+  return processor(tx, event, parsed.payload, table);
 }
 
 /** The `events` queue handler: refuses a job without a stored event of its organization. */

@@ -1,6 +1,7 @@
 // Payload schemas by `(event_type, schema_version)` (FR-9.15) and the full event check intake uses (T-037).
 // A new payload version is a new entry; supported older versions stay (FR-9.15, T-057).
 import { z } from "zod";
+import { adapterVersionProblem } from "../adapter/compatibility.js";
 import { EventEnvelope, type EventType, MAX_EVENT_BATCH } from "./envelope.js";
 import {
   DecisionPublishedPayloadV1,
@@ -51,6 +52,12 @@ export function payloadSchemaFor(eventType: EventType, schemaVersion: number): z
 export const IntakeEvent = EventEnvelope.superRefine((event, ctx) => {
   // The payload is checked only for a valid envelope, so its issues never follow from a wrong envelope field.
   if (ctx.issues.length > 0) return;
+  // A platform-distributed adapter this platform version does not accept (FR-3.21, OQ-123).
+  const adapterProblem = adapterVersionProblem(event.source.name, event.source.adapter_version);
+  if (adapterProblem) {
+    ctx.addIssue({ code: "custom", path: ["source", "adapter_version"], message: adapterProblem });
+    return;
+  }
   const schema = payloadSchemaFor(event.event_type, event.schema_version);
   if (!schema) {
     const supported = supportedSchemaVersions(event.event_type).join(", ");

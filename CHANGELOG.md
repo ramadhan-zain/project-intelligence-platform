@@ -179,6 +179,27 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   answering `{ accepted, duplicates }`. Errors follow the event contract (400 / 401 / 403, 503 while the database
   is down); a batch with one refused event stores nothing; an event stored while Redis is down is queued when the
   sender retries (FR-9.3–FR-9.7, FR-3.6, NFR-7, OQ-116–OQ-119) [T-037].
+- **Markdown task adapter:** reads a task file with its `tasks.mapping` (id pattern, heading or list-item
+  entries, body as description, status mapping) into canonical tasks whose source reference points at the
+  heading anchor or line; entries it cannot read, duplicate ids and unmapped or missing statuses are reported as
+  diagnostics instead of being dropped (FR-3.13, FR-3.10, AC-2, AC-3, OQ-120) [T-046].
+- **Documentation discovery:** finds a repository's documents from `documentation.sources` or, without them, from
+  the conventions (`CLAUDE.md` / `AGENTS.md`, `README.md`, architecture, system design, requirements and
+  specification files), yields canonical documents with category, path, branch, commit and blob sha, keeps unknown
+  categories as `custom`, skips files whose blob sha is unchanged and reports `BACKLOG.md` / `TASKS.md` as task
+  source candidates (FR-3.14, FR-3.11, FR-3.12, AC-4, OQ-121) [T-047].
+- **Decisions discovery:** reads ADR-style Markdown files from `decisions.path` or a conventional ADR folder into
+  technical decision records (title, context, decision, consequences, status and author as written) with source
+  references; free-form files keep their whole body as the decision, unchanged files are not read again, and a
+  removed file marks its decision superseded instead of deleting it (FR-3.5, FR-2.5, OQ-122) [T-048].
+- **Schema version compatibility:** older supported payload versions are stored as received and upcast one
+  version at a time before the worker applies them; event intake refuses an event from a platform-distributed
+  adapter (`pip-sync`) whose `adapter_version` this platform does not accept, naming the supported range; the
+  compatibility table is in `adapter-contract.md` (FR-9.15, FR-3.21, FR-3.18, OQ-123) [T-057].
+- **Sync conflict review:** `GET /api/projects/:projectId/conflicts` lists the conflicts the event processor kept
+  (open ones, or all with `?resolved=true`, newest first, paged) and `POST …/conflicts/:conflictId/resolve` marks one
+  resolved by the caller, audited as `sync_conflict.resolved`, without changing the stored value; both for project
+  managers (BR-006, FR-9.9, OQ-124) [T-121].
 
 ### Changed
 

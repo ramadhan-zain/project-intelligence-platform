@@ -130,6 +130,7 @@ export const AUDIT_ACTIONS = [
   "api_token.revoked",
   "document.restored",
   "document.deleted",
+  "sync_conflict.resolved",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;
