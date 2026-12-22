@@ -205,6 +205,7 @@ export {
   type NewSyncConflict,
   recordConflicts,
   recordSyncResult,
+  resolveConflict,
   type SyncConflict,
   type SyncResultValue,
 } from "./sync.js";

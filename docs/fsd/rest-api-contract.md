@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.13 (2026-12-21) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.14 (2026-12-22) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -25,6 +25,7 @@ versions, one version, line diff, restore as a new version (audited); `can_resto
 tiles, blocked list and trend (R-21); `progress` filled and `settings.progress_rule` on projects (T-117, OQ-107, OQ-108).
 1.13 event intake `POST /api/integrations/events` live: integration token, event contract error codes, not in
 `openapi.json` (T-037, OQ-116).
+1.14 sync conflict review: list a project's conflicts (keyset cursor, `resolved`) and resolve one (audited) (T-121, OQ-124).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -114,6 +115,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/projects/:projectId/schedule` | Gantt (S-13, R-20): tasks with `start`, `due`, `start_derivation` (OQ-035) and dependency edges; `milestone_id` / `assignee` / `repository` / `status` filters; pages of 100 | R1 |
 | GET | `/api/projects/:projectId/progress` | PM overview (S-12, R-21): rule, value, inputs, tiles, milestones, blocked (≤ 20), 12-week trend; `?explain=1` adds counted task ids (OQ-006, OQ-107, OQ-108) | R1 |
 | GET | `/api/projects/:projectId/activity` | timeline (S-11, R-25, FR-1.8): newest first, `repository_id`, `entity_type`, `source_type` (repeated), `from` / `to` (inclusive); keyset cursor so new events do not shift older pages; entry = event type, entity `{ type, id, external_id, title }` (id and title when the platform holds it), source, repository, actor derived from the source, summary, `sync_result` for `project.manage` only; a private document's events reach only its author; `activity.read` (OQ-099, OQ-100) | R1 |
+| GET/POST | `/api/projects/:projectId/conflicts`, `/api/projects/:projectId/conflicts/:conflictId/resolve` | sync conflict review (BR-006, FR-9.9): newest first, open ones unless `resolved=true`, keyset cursor; entry = event, entity `{ type, id, external_id }`, field, reason, owner rule, `incoming` and `current` values, `resolved_at` / `resolved_by`; resolve sets both for the caller, is audited `sync_conflict.resolved` once (resolving again returns it unchanged) and never changes the stored value; `project.manage` (403 for other project members, 404 outside the project) (OQ-111, OQ-124) | R2 |
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md): integration token, not a session; its errors use the event contract's codes (`validation`, `unauthenticated`, `forbidden`, `unavailable`) with `message`, not the table above (OQ-116); not in `openapi.json` | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |

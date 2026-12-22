@@ -4,6 +4,7 @@ import { HttpError, installErrorHandlers } from "./errors.js";
 import { releaseVersion } from "./lib/version.js";
 import { registerActivityRoutes } from "./routes/activity.js";
 import { registerAuditRoutes } from "./routes/audit.js";
+import { registerConflictRoutes } from "./routes/conflicts.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
 import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
@@ -52,6 +53,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });
+    registerConflictRoutes(app, { db: deps.auth.db });
     registerAuditRoutes(app, { db: deps.auth.db });
     if (deps.realtime) registerStreamRoutes(app, { db: deps.auth.db, ...deps.realtime });
   }

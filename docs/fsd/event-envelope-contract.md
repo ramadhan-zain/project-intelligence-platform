@@ -1,12 +1,15 @@
 # Event envelope contract
 
-**Version:** 1.1 (2026-12-21); envelope frozen at 1.0 (T-010)
+**Version:** 1.2 (2026-12-22); envelope frozen at 1.0 (T-010)
 **Changelog:** 0.1 initial draft from source §11.1 (FR-9.2). 1.0 frozen: ids are UUIDs, strict envelope,
 `platform` not accepted, `repository_id` rule, six `git.*` types per FR-4.3, every v1 payload defined
 (OQ-104 – OQ-106). 1.1 responses as built (T-037): every error body carries `message`, `issues` as `{ field,
 message }`; 400 for a non-JSON content type or body and for `\u0000`; 403 for a paused integration or another
-repository; batch refused whole; 202 while the queue is down (OQ-116 – OQ-119).
-**Schema source:** `packages/contracts/src/events/` (`envelope.ts`, `payloads.ts`, `registry.ts`; canonical task and
+repository; batch refused whole; 202 while the queue is down (OQ-116 – OQ-119). 1.2 (2026-12-22, T-057): an older
+supported `schema_version` is stored as received and upcast step by step to the current version before it is
+applied (`upcasters.ts`); an event from a platform-distributed adapter outside its accepted versions is refused at
+`source.adapter_version` (adapter-contract.md §Compatibility, OQ-123).
+**Schema source:** `packages/contracts/src/events/` (`envelope.ts`, `payloads.ts`, `registry.ts`, `upcasters.ts`; canonical task and
 document in `src/adapter/canonical.ts`); snapshots `packages/contracts/snapshots/event-envelope.schema.json` and
 `event-payload.<event_type>.v<n>.schema.json`.
 

@@ -28,6 +28,18 @@
     "./processors": {
       "source": "./src/processors/events.ts",
       "default": "./dist/processors/events.js"
+    },
+    "./adapters/markdown-tasks": {
+      "source": "./src/adapters/markdown-tasks/index.ts",
+      "default": "./dist/adapters/markdown-tasks/index.js"
+    },
+    "./adapters/docs-discovery": {
+      "source": "./src/adapters/docs-discovery/index.ts",
+      "default": "./dist/adapters/docs-discovery/index.js"
+    },
+    "./adapters/decisions": {
+      "source": "./src/adapters/decisions/index.ts",
+      "default": "./dist/adapters/decisions/index.js"
     }
   }
 }
