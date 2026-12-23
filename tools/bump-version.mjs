@@ -17,6 +17,7 @@ const MANIFESTS = [
   "packages/contracts/package.json",
   "packages/domain/package.json",
   "packages/db/package.json",
+  "packages/cli/package.json",
   "tools/github_mock/package.json",
 ];
 

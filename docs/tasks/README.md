@@ -67,6 +67,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
 | [T-120](done/T-120-create-organization-api.md) create organization api | R1 | S | done 2026-12-18 | FR-1.1 |
 | [T-121](done/T-121-sync-conflict-review.md) sync conflict review | R2 | M | done 2026-12-22 | BR-006, FR-9.9 |
+| [T-122](backlog/T-122-repository-edit-and-removal.md) repository edit and removal | R1 | M | ready | FR-1.6, FR-1.7 |
 | [T-117](done/T-117-milestones-schedule-and-progress-api.md) milestones schedule and progress api | R1 | M | done 2026-12-19 | FR-5.13, FR-6.2, FR-6.7, AC-13 |
 | [T-060](backlog/T-060-context-engine-service.md) context engine service | R3 | L | ready | FR-7.1, FR-7.2, FR-7.3, FR-7.4, NFR-5 |
 | [T-061](backlog/T-061-context-caching-and-invalidation.md) context caching and invalidation | R3 | M | blocked (by T-060) | FR-7.8, NFR-4 |
@@ -94,7 +95,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-046](done/T-046-markdown-task-adapter.md) markdown task adapter | R2 | M | done 2026-12-22 | FR-3.13, FR-3.10, AC-2, AC-3 |
 | [T-047](done/T-047-documentation-discovery.md) documentation discovery | R2 | M | done 2026-12-22 | FR-3.14, FR-3.11, AC-4 |
 | [T-048](done/T-048-decisions-discovery.md) decisions discovery | R2 | S | done 2026-12-22 | FR-3.5 |
-| [T-049](backlog/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | ready | FR-8.6, FR-3.2, FR-3.6 |
+| [T-049](done/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | done 2026-12-23 | FR-8.6, FR-3.2, FR-3.6 |
 | [T-095](backlog/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | blocked (by T-040) | FR-4.10 |
 | [T-096](backlog/T-096-external-task-adapters.md) external task adapters | R5 | L | ready | FR-13.1 |
 | [T-097](backlog/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | ready | FR-11.7, FR-11.1 |
@@ -109,7 +110,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-053](backlog/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | ready | FR-3.16, FR-3.8 |
 | [T-054](done/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | done 2026-12-23 | FR-3.17, FR-3.18, FR-3.19 |
 | [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | blocked (by T-053) | FR-3.20, AC-7 |
-| [T-056](backlog/T-056-retention-job.md) retention job | R2 | S | ready | NFR-14 |
+| [T-056](done/T-056-retention-job.md) retention job | R2 | S | done 2026-12-23 | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
 | [T-086](backlog/T-086-notifications.md) notifications | R4 | L | ready | FR-12.1, FR-12.2 |
 | [T-087](backlog/T-087-structured-reports.md) structured reports | R4 | L | blocked (by T-080) | FR-12.3, FR-12.4, FR-11.6 |
@@ -124,7 +125,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-069](done/T-069-ui-design-screens-flows-wireframes.md) ui design screens flows wireframes | R1 | M | done 2026-12-17 | tooling |
 | [T-070](done/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | done 2026-12-19 | FR-9.13 |
 | [T-071](done/T-071-organization-admin-screens.md) organization admin screens | R1 | S | done 2026-12-19 | FR-1.1, FR-1.2 |
-| [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | ready | FR-1.3, FR-1.6, FR-3.19 |
+| [T-072](done/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | done 2026-12-23 | FR-1.3, FR-1.6, FR-3.19 |
 | [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | blocked (by T-043) | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
 | [T-074](done/T-074-document-viewer-editor.md) document viewer editor | R1 | M | done 2026-12-19 | FR-11.2, FR-11.5, BR-013 |
 | [T-075](done/T-075-activity-timeline-screen.md) activity timeline screen | R1 | S | done 2026-12-19 | FR-1.8 |
@@ -144,7 +145,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-100](done/T-100-coverage-gate.md) coverage gate | R1 | S | done 2026-12-18 | NFR-15 |
 | [T-101](backlog/T-101-tenant-isolation-suite.md) tenant isolation suite | R1 | M | blocked (by T-063) | NFR-6, NFR-10, FR-10.2, AC-19, AC-26 |
 | [T-102](backlog/T-102-two-repo-end-to-end.md) two repo end to end | R2 | M | ready | FR-1.7, AC-1, AC-2 |
-| [T-103](backlog/T-103-no-llm-on-sync-guard.md) no llm on sync guard | R2 | S | ready | NFR-3, AC-18 |
+| [T-103](done/T-103-no-llm-on-sync-guard.md) no llm on sync guard | R2 | S | done 2026-12-23 | NFR-3, AC-18 |
 | [T-104](backlog/T-104-load-and-endurance.md) load and endurance | R2 | M | blocked (by T-004) | NFR-13 |
 | [T-105](backlog/T-105-fault-injection.md) fault injection | R2 | M | blocked (by T-055) | AC-7 |
 | [T-106](backlog/T-106-uat-harness.md) uat harness | R3 | M | blocked (by T-102) | tooling |

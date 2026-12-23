@@ -4,6 +4,8 @@ export const QUEUES = {
   sync: "sync",
   reports: "reports",
   notifications: "notifications",
+  /** Organization-less housekeeping, e.g. the daily retention job (T-056); each run enters every tenant itself. */
+  maintenance: "maintenance",
 } as const;
 
 /**

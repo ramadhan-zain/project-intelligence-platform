@@ -54,6 +54,7 @@ Edit `.env`:
 | `PIP_VERSION` | the release, e.g. `v0.1.0` (never `latest`) |
 | `PIP_IMAGE_REGISTRY` | `ghcr.io/ramadhan-zain` |
 | `SITE_ADDRESS` | the DNS name, e.g. `pip.example.org` |
+| `RETENTION_*` | optional; empty keeps OQ-023's periods (raw payloads 180 days, audit 2 years, sync runs 180 days). `RETENTION_DRY_RUN=true` makes the daily 03:30 UTC job only log what it would drop (OQ-135) |
 
 Leave `DATABASE_URL` / `REDIS_URL` as they are: the stack overrides them with the internal service names.
 

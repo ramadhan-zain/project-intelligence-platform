@@ -16,6 +16,9 @@ importers:
       '@pip/api':
         specifier: workspace:*
         version: link:apps/api
+      '@pip/cli':
+        specifier: workspace:*
+        version: link:packages/cli
       '@pip/contracts':
         specifier: workspace:*
         version: link:packages/contracts
@@ -195,6 +198,12 @@ importers:
       yaml:
         specifier: 2.9.1
         version: 2.9.1
+
+  packages/cli:
+    dependencies:
+      '@pip/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/contracts:
     dependencies:

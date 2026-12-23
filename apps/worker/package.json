@@ -22,6 +22,10 @@
     "yaml": "2.9.1"
   },
   "exports": {
+    "./jobs/retention": {
+      "source": "./src/jobs/retention.ts",
+      "default": "./dist/jobs/retention.js"
+    },
     "./runtime": {
       "source": "./src/runtime/index.ts",
       "default": "./dist/runtime/index.js"

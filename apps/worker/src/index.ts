@@ -1,6 +1,7 @@
 import { QUEUES } from "@pip/contracts";
 import { createDatabase } from "@pip/db";
 import { Redis } from "ioredis";
+import { retentionConfig, startRetention } from "./jobs/retention.js";
 import { releaseVersion } from "./lib/version.js";
 import { handleEventJob } from "./processors/events.js";
 import { JobRefusedError, startQueueWorker } from "./runtime/index.js";
@@ -25,13 +26,20 @@ const sync = startQueueWorker({
   onDeadLetter: recordFailedSync,
 });
 
+// Daily retention (T-056, OQ-023, OQ-135); a bad period in the environment stops the worker at start.
+const retention = await startRetention(db, connection, retentionConfig());
+
 console.log(
-  JSON.stringify({ msg: "worker started", version: releaseVersion(), queues: [QUEUES.events, QUEUES.sync] }),
+  JSON.stringify({
+    msg: "worker started",
+    version: releaseVersion(),
+    queues: [QUEUES.events, QUEUES.sync, QUEUES.maintenance],
+  }),
 );
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
-    await Promise.all([events.close(), sync.close()]);
+    await Promise.all([events.close(), sync.close(), retention.close()]);
     connection.disconnect();
     await sql.end({ timeout: 5 });
     process.exit(0);

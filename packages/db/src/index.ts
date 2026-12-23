@@ -213,6 +213,13 @@ export {
   upsertSyncedDecision,
   upsertSyncedDocument,
 } from "./repository-sync.js";
+export {
+  applyRetention,
+  maintenanceOrganizationIds,
+  type RetentionCounts,
+  type RetentionCutoffs,
+  SYNC_RUNS_KEPT_PER_INTEGRATION,
+} from "./retention.js";
 export * from "./schema/index.js";
 export {
   type ConflictFilter,
