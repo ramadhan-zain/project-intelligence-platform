@@ -22,10 +22,13 @@
         "member_in_use",
         "dependency_exists",
         "dependency_cycle",
+        "no_integration",
+        "integration_paused",
         "invitation_unavailable",
         "source_owned",
         "rate_limited",
-        "internal"
+        "internal",
+        "unavailable"
       ]
     },
     "message": {

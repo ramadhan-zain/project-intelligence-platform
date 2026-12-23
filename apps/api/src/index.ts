@@ -1,7 +1,7 @@
 import { createDatabase, createSql, pingDatabase } from "@pip/db";
 import { Redis } from "ioredis";
 import { mailerFromEnv } from "./mail/index.js";
-import { authConfigFromEnv, buildServer, createEventsQueue } from "./server.js";
+import { authConfigFromEnv, buildServer, createEventsQueue, createSyncQueue } from "./server.js";
 
 const sql = createSql();
 const { db } = createDatabase(sql);
@@ -14,18 +14,21 @@ const redis = new Redis(redisUrl, {
 // event stays stored but unqueued (OQ-119), instead of holding the request open.
 const queueConnection = new Redis(redisUrl, { maxRetriesPerRequest: 1, enableOfflineQueue: false });
 const { queue: eventsQueue, enqueue } = createEventsQueue(queueConnection);
+const { queue: syncQueue, enqueue: enqueueSync } = createSyncQueue(queueConnection);
 
 const app = buildServer({
   logger: true,
   auth: { db, config: authConfigFromEnv(), mailer: mailerFromEnv() },
   realtime: { sql },
   intake: { db, enqueue },
+  enqueueSync,
   checks: {
     postgres: () => pingDatabase(sql),
     redis: async () => (await redis.ping().catch(() => "")) === "PONG",
   },
 });
 eventsQueue.on("error", (err) => app.log.warn({ err }, "events queue unavailable"));
+syncQueue.on("error", (err) => app.log.warn({ err }, "sync queue unavailable"));
 
 const port = Number(process.env.API_PORT ?? 3001);
 await app.listen({ host: "0.0.0.0", port });
@@ -34,6 +37,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
     await app.close();
     await eventsQueue.close().catch(() => {});
+    await syncQueue.close().catch(() => {});
     await sql.end({ timeout: 5 });
     redis.disconnect();
     queueConnection.disconnect();

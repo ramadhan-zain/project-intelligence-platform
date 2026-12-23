@@ -36,7 +36,11 @@ let app: FastifyInstance;
 
 beforeAll(async () => {
   await owner`delete from auth_rate_limits`;
-  app = buildServer({ checks: {}, auth: { db, config, mailer: new CaptureMailer({ log: () => {} }) } });
+  app = buildServer({
+    checks: {},
+    auth: { db, config, mailer: new CaptureMailer({ log: () => {} }) },
+    enqueueSync: async () => {},
+  });
 });
 
 afterAll(async () => {
@@ -229,6 +233,10 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       returning id`;
     await ok(call("POST", `${projectUrl}/conflicts/${conflict?.id}/resolve`, o.cookie));
 
+    // integration.sync_requested (T-054): a full resync of the repository, one job per integration.
+    const resync = await call("POST", `/api/repositories/${repository.id}/sync`, o.cookie, { kind: "full" });
+    expect(resync.statusCode).toBe(202);
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -310,6 +318,10 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       after: { version: 3, restored_from: 1 },
     });
     expect(one("document.deleted", doc.id)).toMatchObject({ before: { title: "Spec", version: 3 } });
+    expect(one("integration.sync_requested", integrationId)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      after: { kind: "full", repository_id: repository.id, job_id: resync.json().jobs[0].job_id },
+    });
     expect(one("sync_conflict.resolved", conflict?.id as string)).toMatchObject({
       actor: { type: "user", id: o.userId },
       before: { resolved_at: null },

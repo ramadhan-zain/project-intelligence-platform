@@ -1,13 +1,15 @@
 export { type FolderReaderOptions, folderReader, gitBlobSha } from "./folder-reader.js";
+export { runFullResync } from "./full.js";
 export {
   CONFIG_FILE,
-  createSyncJobHandler,
   INITIAL_ACTIVITY,
   type InitialSyncReport,
   runInitialSync,
+  runRepositorySync,
   type SyncDiagnostic,
-  type SyncJobData,
+  type SyncReport,
 } from "./initial.js";
+export { createSyncJobHandler, recordFailedSync, type SyncJobData } from "./job.js";
 export type {
   HeadCommit,
   ReaderCommit,

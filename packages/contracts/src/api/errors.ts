@@ -35,11 +35,17 @@ export const API_ERROR_STATUS = {
   /** Adding a task dependency that would close a cycle; the message names the path (OQ-092). */
   dependency_cycle: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
+  /** Starting a sync of a repository that has no integration yet (OQ-130). */
+  no_integration: 409,
+  /** Starting a sync of a repository whose every integration is paused (OQ-130). */
+  integration_paused: 409,
   invitation_unavailable: 410,
   source_owned: 422,
   /** Too many auth requests from one client; `Retry-After` says when to retry (OQ-058). */
   rate_limited: 429,
   internal: 500,
+  /** A dependency (the job queue) is down; retry later. */
+  unavailable: 503,
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERROR_STATUS;

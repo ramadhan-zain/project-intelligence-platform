@@ -78,6 +78,8 @@ export const documents = pgTable(
     /** Deleted on the platform (T-035): hidden from every read; the row and its versions are kept. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedBy: uuid("deleted_by").references(() => users.id),
+    /** Its file was no longer found by a full resync (OQ-131); cleared when the file is found again. */
+    sourceRemovedAt: timestamp("source_removed_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
@@ -192,6 +194,8 @@ export const technicalDecisions = pgTable(
     sourceUrl: text("source_url"),
     /** Git blob id of the source file the decision was last read from; a sync skips an unchanged file (OQ-129). */
     blobSha: text("blob_sha"),
+    /** Its file was no longer found by a full resync: the decision is superseded, never deleted (OQ-122, OQ-131). */
+    sourceRemovedAt: timestamp("source_removed_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

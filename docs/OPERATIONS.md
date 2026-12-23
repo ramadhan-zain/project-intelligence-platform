@@ -47,8 +47,9 @@ One section per failure: **symptom → check → fix**. Commands run in `/opt/pi
 
 ## 5. External system down — GitHub
 
-* **Symptom:** sync jobs failing with network / 5xx; integration health `degraded`; githubstatus.com shows an incident.
-* **Check:** integration diagnostics page; `dc logs worker | grep -i github`.
+* **Symptom:** sync jobs failing with network / 5xx; integration health `down` (`last_run_failed`) or `degraded`
+  (`stale`); githubstatus.com shows an incident.
+* **Check:** `GET /api/repositories/<id>/health` (runs, errors, diagnostics; T-054); `dc logs worker | grep -i github`.
 * **Fix:** nothing to do during the outage — jobs retry with backoff. Afterwards, the scheduled consistency
   pull (OQ-017) or a manual full resync (T-054) reconciles; redeliver failed webhooks from the App page.
 

@@ -8,6 +8,7 @@ import { registerConflictRoutes } from "./routes/conflicts.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
 import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
+import { type EnqueueSync, registerIntegrationHealthRoutes } from "./routes/integration-health.js";
 import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
@@ -20,9 +21,10 @@ export type { AuthDeps } from "./auth/routes.js";
 export { HttpError } from "./errors.js";
 export { CaptureMailer, type Mailer, type MailMessage, mailerFromEnv } from "./mail/index.js";
 export type { Principal } from "./principal.js";
-export { createEventsQueue } from "./queue.js";
+export { createEventsQueue, createSyncQueue } from "./queue.js";
 export type { DependencyCheck } from "./routes/health.js";
 export type { EnqueueEvents, EventJob, IntegrationEventDeps } from "./routes/integration-events.js";
+export type { EnqueueSync, SyncJob } from "./routes/integration-health.js";
 export { registerRoute } from "./routes.js";
 
 export interface ServerDeps {
@@ -35,6 +37,8 @@ export interface ServerDeps {
   realtime?: Omit<StreamDeps, "db">;
   /** Event intake `POST /api/integrations/events` (T-037); authenticates integration tokens, not sessions. */
   intake?: IntegrationEventDeps;
+  /** Adds full resync jobs to the `sync` queue (T-054); without it a resync request answers 503. */
+  enqueueSync?: EnqueueSync;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -49,6 +53,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerOrganizationRoutes(app, { db: deps.auth.db });
     registerProjectRoutes(app, { db: deps.auth.db });
     registerRepositoryRoutes(app, { db: deps.auth.db });
+    registerIntegrationHealthRoutes(app, { db: deps.auth.db, enqueueSync: deps.enqueueSync });
     registerTaskRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });

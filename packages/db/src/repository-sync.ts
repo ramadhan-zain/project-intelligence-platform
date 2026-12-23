@@ -3,11 +3,12 @@
 // commits and pull requests on their source keys, and the status a finished sync leaves. Tasks are not written
 // here: they go through the event processor (OQ-129).
 import { isDeepStrictEqual } from "node:util";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { createDocument, type DocumentPatch, updateDocument } from "./documents.js";
 import type { IntegrationStatus, RepositoryProvider } from "./repositories.js";
 import { documents, technicalDecisions } from "./schema/documents.js";
 import { commits, pullRequestStatusHistory, pullRequests } from "./schema/git.js";
+import { tasks } from "./schema/tasks.js";
 import { repositories, repositoryIntegrations } from "./schema/tenancy.js";
 import type { TenantTransaction } from "./tenant.js";
 
@@ -163,7 +164,8 @@ export interface SyncedDecision {
   authorName: string | null;
   sourcePath: string;
   sourceReference: string;
-  sourceCommit: string;
+  /** Left out when the file is the stored one: the decision keeps the commit it was read at. */
+  sourceCommit?: string;
   blobSha: string;
 }
 
@@ -179,7 +181,10 @@ const DECISION_FIELDS = [
   "blobSha",
 ] as const satisfies readonly (keyof SyncedDecision)[];
 
-/** Creates or updates the integration's decision with this external id; a decision that is the same is left alone. */
+/**
+ * Creates or updates the integration's decision with this external id; a decision that is the same is left alone.
+ * A field left out keeps its stored value.
+ */
 export async function upsertSyncedDecision(
   tx: TenantTransaction,
   target: SyncTarget,
@@ -208,7 +213,9 @@ export async function upsertSyncedDecision(
     });
     return "created";
   }
-  const changed = DECISION_FIELDS.filter((f) => !isDeepStrictEqual(decision[f], current[f]));
+  const changed = DECISION_FIELDS.filter(
+    (f) => decision[f] !== undefined && !isDeepStrictEqual(decision[f], current[f]),
+  );
   if (changed.length === 0) return "unchanged";
   await tx
     .update(technicalDecisions)
@@ -306,16 +313,67 @@ export async function insertSyncedPullRequests(
 
 /**
  * A finished sync (OQ-125): the integration and its repository become `active`, and the repository's
- * `last_synced_at` the time given. A paused integration stays paused.
+ * `last_synced_at` the time given. A paused integration stays paused. The integration records the adapter
+ * version that ran (FR-3.18, OQ-134).
  */
-export async function markSynchronized(tx: TenantTransaction, target: SyncTarget, at: Date): Promise<void> {
+export async function markSynchronized(
+  tx: TenantTransaction,
+  target: SyncTarget,
+  at: Date,
+  adapterVersion: string = target.adapterVersion,
+): Promise<void> {
   const status = target.status === "paused" ? "paused" : "active";
   await tx
     .update(repositoryIntegrations)
-    .set({ status })
+    .set({ status, adapterVersion })
     .where(eq(repositoryIntegrations.id, target.integrationId));
   await tx
     .update(repositories)
     .set({ integrationStatus: status, lastSyncedAt: at })
     .where(eq(repositories.id, target.repository.id));
+}
+
+/** External ids of the integration's tasks that are not `cancelled`: what a full resync may find gone (OQ-131). */
+export async function openSyncedTaskIds(tx: TenantTransaction, integrationId: string): Promise<string[]> {
+  const rows = await tx
+    .select({ externalId: tasks.externalId })
+    .from(tasks)
+    .where(
+      and(eq(tasks.integrationId, integrationId), ne(tasks.status, "cancelled"), isNotNull(tasks.externalId)),
+    )
+    .orderBy(tasks.externalId);
+  return rows.flatMap((r) => (r.externalId ? [r.externalId] : []));
+}
+
+const REMOVABLE = { documents, decisions: technicalDecisions } as const;
+
+/**
+ * Where a full resync found the integration's documents or decisions (OQ-131): `removed` paths get
+ * `source_removed_at = at` unless they have it already; `present` paths lose it. Nothing is deleted. Returns how
+ * many rows were marked and cleared.
+ */
+export async function markSourcePresence(
+  tx: TenantTransaction,
+  integrationId: string,
+  kind: keyof typeof REMOVABLE,
+  paths: { removed: readonly string[]; present: readonly string[] },
+  at: Date,
+): Promise<{ marked: number; cleared: number }> {
+  const table = REMOVABLE[kind];
+  const update = async (ids: readonly string[], value: Date | null) => {
+    if (ids.length === 0) return 0;
+    const rows = await tx
+      .update(table)
+      .set({ sourceRemovedAt: value })
+      .where(
+        and(
+          eq(table.integrationId, integrationId),
+          inArray(table.externalId, [...ids]),
+          value ? isNull(table.sourceRemovedAt) : isNotNull(table.sourceRemovedAt),
+        ),
+      )
+      .returning({ id: table.id });
+    return rows.length;
+  };
+  return { marked: await update(paths.removed, at), cleared: await update(paths.present, null) };
 }

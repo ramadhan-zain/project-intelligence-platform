@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -416,6 +416,7 @@ RLS: enabled
 | version | integer | no | `1` |  |
 | deleted_at | timestamp with time zone | yes |  |  |
 | deleted_by | uuid | yes |  | → users.id |
+| source_removed_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -1086,6 +1087,43 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## sync_runs
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| integration_id | uuid | no |  |  |
+| kind | text | no |  |  |
+| result | text | no |  |  |
+| commit_sha | text | yes |  |  |
+| adapter_version | text | no |  |  |
+| started_at | timestamp with time zone | no |  |  |
+| finished_at | timestamp with time zone | no |  |  |
+| counts | jsonb | no | `'{}'::jsonb` |  |
+| diagnostics | jsonb | no | `'[]'::jsonb` |  |
+| task_sources | jsonb | no | `'[]'::jsonb` |  |
+| error | text | yes |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `sync_runs_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
+- foreign key `sync_runs_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
+- check `sync_runs_kind_check`: `kind in ('initial', 'full')`
+- check `sync_runs_result_check`: `result in ('succeeded', 'failed')`
+- check `sync_runs_error_check`: `(result = 'failed') = (error is not null)`
+- check `sync_runs_finished_check`: `finished_at >= started_at`
+- index `sync_runs_integration_idx` (integration_id, finished_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## task_branches
 
 RLS: enabled
@@ -1333,6 +1371,7 @@ RLS: enabled
 | source_reference | text | yes |  |  |
 | source_url | text | yes |  |  |
 | blob_sha | text | yes |  |  |
+| source_removed_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
