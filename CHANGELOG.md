@@ -215,6 +215,23 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   each integration's health (`ok`, `degraded`, `down`) with its reasons, adapter version, latest runs and
   diagnostics, for project managers. Each run records the built-in adapter version and the integration keeps it
   (FR-3.17, FR-3.18, FR-3.19, OQ-130–OQ-134) [T-054].
+- **No LLM on sync:** dependency rule `no-llm-on-sync` keeps LLM SDKs and `llm/` modules out of the sync path
+  (worker processors, sync and adapters, `@pip/domain`, `@pip/db`); an integration test syncs both fixture
+  repositories with LLM variables unset and outbound network refused (NFR-3, AC-18) [T-103].
+- **Retention:** a daily worker job (03:30 UTC) drops raw event payloads after 180 days (metadata kept; a payload
+  an unreplayed dead letter needs is kept), prunes audit entries after 2 years (never under one, enforced by the
+  database) and sync runs after 180 days except each integration's latest 10; periods from `RETENTION_*`,
+  `RETENTION_DRY_RUN=true` only counts; counts logged per organization (NFR-14, OQ-023, OQ-135) [T-056].
+- **Project and repository screens:** owners and admins create a project from the project list, which now
+  searches, filters by status and "my projects", sorts by last activity, name or target date, and shows manager,
+  target date, role and repository count; project settings edit the project, its progress rule and its members
+  (add, change role, remove); the repositories tab registers GitHub repositories (owner/name or URL), and for
+  project managers shows each integration's health with reasons, latest run, last errors and diagnostics, with
+  an audited _Full resync_ (FR-1.3, FR-1.6, FR-3.19) [T-072].
+- **`pip-sync` CLI** (`packages/cli`): posts progress, task status and implementation summaries with an
+  integration token, checked against the event contract before sending, retrying a 503 with backoff; `pip-sync
+  hook` turns a Claude Code hook event into agent progress carrying only the hook and tool names. Setup and the
+  `.claude/settings.json` snippet: `docs/integrations/claude-code.md` (FR-8.6, OQ-022) [T-049].
 
 ### Changed
 
@@ -244,6 +261,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0014_git`: run `make db-migrate` before starting the apps [T-025].
 - New migration `0017_sync_runs` (sync runs, `source_removed_at`, repository scope lookup): applied by the
   `migrate` service, or `make db-migrate` locally, before starting the apps [T-054].
+- New migration `0018_retention` (functions only): run `make db-migrate` before starting the worker. Optional
+  `RETENTION_PAYLOAD_DAYS`, `RETENTION_AUDIT_DAYS`, `RETENTION_SYNC_RUN_DAYS`, `RETENTION_DRY_RUN` in `.env`;
+  consider one run with `RETENTION_DRY_RUN=true` first [T-056].
 - New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
 - The stacks now run migrations themselves: a one-shot `migrate` service (API image, `node dist/migrate.js`) runs
   before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the

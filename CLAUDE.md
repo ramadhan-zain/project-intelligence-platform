@@ -51,7 +51,7 @@ Tasks are managed in `docs/tasks/` (backlog/ → active/ → done/; the folder i
 - One version, tag `vX.Y.Z`. Bump = `version` in `package.json`, `apps/web/package.json`,
   `apps/api/package.json`, `apps/worker/package.json`, `apps/mcp/package.json`,
   `packages/contracts/package.json`, `packages/domain/package.json`, `packages/db/package.json`,
-  `tools/github_mock/package.json` → CHANGELOG entry in the same PR → tag after merge.
+  `packages/cli/package.json`, `tools/github_mock/package.json` → CHANGELOG entry in the same PR → tag after merge.
 - Entry: `## [X.Y.Z] — YYYY-MM-DD`, sections Added · Changed · Fixed · Removed · Deployment, task numbers in brackets, compare link at the bottom.
 
 ## Codebase Navigation

@@ -7,7 +7,7 @@ done by a person; this file says what and in which order.
 
 - [ ] Every task planned for this release is in `docs/tasks/done/`; `python3 tools/trace.py` is green.
 - [ ] CI is green on the default branch at the commit to release.
-- [ ] `version` bumped in every manifest: `package.json`, `apps/api/package.json`, `apps/worker/package.json`, `apps/mcp/package.json`, `apps/web/package.json`, `packages/contracts/package.json`, `packages/domain/package.json`, `packages/db/package.json`, `tools/github_mock/package.json` (`node tools/bump-version.mjs X.Y.Z`; `--check` lists any manifest left behind).
+- [ ] `version` bumped in every manifest: `package.json`, `apps/api/package.json`, `apps/worker/package.json`, `apps/mcp/package.json`, `apps/web/package.json`, `packages/contracts/package.json`, `packages/domain/package.json`, `packages/db/package.json`, `packages/cli/package.json`, `tools/github_mock/package.json` (`node tools/bump-version.mjs X.Y.Z`; `--check` lists any manifest left behind).
 - [ ] `CHANGELOG.md`: `## [Unreleased]` renamed to `## [X.Y.Z] — YYYY-MM-DD`; **Deployment** section says
       exactly what the operator must do; compare link added at the bottom. Same PR as the bump.
 - [ ] Migrations in this release reviewed: each is either reversible (has a tested down step) or listed

@@ -26,6 +26,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@pip/api": "workspace:*",
+    "@pip/cli": "workspace:*",
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
     "@pip/domain": "workspace:*",

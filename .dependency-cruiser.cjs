@@ -1,4 +1,4 @@
-/** Architecture constraints (NFR-11, BR-001). Extended by T-103 and T-107 (providers behind adapters). */
+/** Architecture rules (NFR-3, NFR-11, BR-001); T-103: no LLM on sync, T-107: providers behind adapters. */
 module.exports = {
   forbidden: [
     {
@@ -35,6 +35,20 @@ module.exports = {
         path:
           "(^|node_modules/)(@octokit|octokit|@gitbeaker|@linear/sdk|jira-client|jira\\.js|@atlassian|" +
           "@notionhq|@anthropic-ai/sdk|openai|@google/genai|@google/generative-ai|@mistralai|cohere-ai|ollama)(/|$)",
+      },
+    },
+    {
+      name: "no-llm-on-sync",
+      comment:
+        "Ordinary Git and task synchronization makes no LLM calls (NFR-3, AC-18, T-103): the sync path (the " +
+        "worker's processors, sync and adapters, and packages/domain and packages/db) never imports an LLM SDK " +
+        "or a first-party llm/ module. AI output is derived work done elsewhere (T-090).",
+      severity: "error",
+      from: { path: "^(apps/worker/src/(processors|sync|adapters)|packages/(domain|db)/src)/" },
+      to: {
+        path:
+          "(^|node_modules/)(@anthropic-ai|openai|@google/genai|@google/generative-ai|@mistralai|cohere-ai|" +
+          "ollama|@ai-sdk|ai|langchain|@langchain)(/|$)|(^|/)llm(/|\\.[cm]?[jt]s$|$)",
       },
     },
     {

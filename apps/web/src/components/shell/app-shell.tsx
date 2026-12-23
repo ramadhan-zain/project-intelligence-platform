@@ -23,7 +23,7 @@ const PROJECT_NAV = [
   { segment: "gantt", label: "Gantt", ready: false },
   { segment: "docs", label: "Documents", ready: true },
   { segment: "activity", label: "Activity", ready: true },
-  { segment: "settings", label: "Settings", ready: false },
+  { segment: "settings", label: "Settings", ready: true },
 ] as const;
 
 /**
