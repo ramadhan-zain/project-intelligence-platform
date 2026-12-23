@@ -107,7 +107,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-051](done/T-051-event-processor.md) event processor | R2 | L | done 2026-12-20 | FR-2.1, FR-2.14, FR-9.1, FR-9.8, FR-9.9, BR-006, AC-5, AC-6, AC-8 |
 | [T-052](done/T-052-initial-synchronization.md) initial synchronization | R2 | M | done 2026-12-23 | FR-3.15, FR-3.7 |
 | [T-053](backlog/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | ready | FR-3.16, FR-3.8 |
-| [T-054](backlog/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | ready | FR-3.17, FR-3.18, FR-3.19 |
+| [T-054](done/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | done 2026-12-23 | FR-3.17, FR-3.18, FR-3.19 |
 | [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | blocked (by T-053) | FR-3.20, AC-7 |
 | [T-056](backlog/T-056-retention-job.md) retention job | R2 | S | ready | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
@@ -124,7 +124,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-069](done/T-069-ui-design-screens-flows-wireframes.md) ui design screens flows wireframes | R1 | M | done 2026-12-17 | tooling |
 | [T-070](done/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | done 2026-12-19 | FR-9.13 |
 | [T-071](done/T-071-organization-admin-screens.md) organization admin screens | R1 | S | done 2026-12-19 | FR-1.1, FR-1.2 |
-| [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | blocked (by T-054) | FR-1.3, FR-1.6, FR-3.19 |
+| [T-072](backlog/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | ready | FR-1.3, FR-1.6, FR-3.19 |
 | [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | blocked (by T-043) | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
 | [T-074](done/T-074-document-viewer-editor.md) document viewer editor | R1 | M | done 2026-12-19 | FR-11.2, FR-11.5, BR-013 |
 | [T-075](done/T-075-activity-timeline-screen.md) activity timeline screen | R1 | S | done 2026-12-19 | FR-1.8 |

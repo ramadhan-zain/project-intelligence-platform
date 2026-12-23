@@ -1,6 +1,12 @@
 // Adapter version compatibility (T-057; FR-3.18, FR-3.21; adapter-contract.md §Compatibility, OQ-123). Intake
 // refuses an event from a platform-distributed adapter whose `source.adapter_version` this platform version does
 // not accept, with an issue at `source.adapter_version` that names the supported range.
+/**
+ * Version of the built-in adapters the worker runs (Markdown tasks, documentation, decisions; FR-3.18, OQ-134).
+ * Each sync run records it and sets the integration's `adapter_version` to it. Raise it when their output changes.
+ */
+export const BUILT_IN_ADAPTER_VERSION = "1.0.0";
+
 /** The adapter versions a platform-distributed adapter may send with (`>= min`, `< below`). */
 export interface AdapterVersionRange {
   min: string;

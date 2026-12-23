@@ -96,6 +96,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const table of [
+    "sync_runs",
     "pull_request_status_history",
     "pull_requests",
     "commits",

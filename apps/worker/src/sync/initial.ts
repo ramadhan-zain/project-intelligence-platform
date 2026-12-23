@@ -1,20 +1,33 @@
-// Initial synchronization (T-052, FR-3.15, FR-3.7): a newly connected repository is read at the head of its
-// default branch: `.project-sync.yaml`, tasks, documents, decisions, recent commits and open pull requests.
-// Tasks go through the event processor as `task.created` events, so the authority rules, versions and sync
-// results are those of the push path; documents and decisions are upserted on their source keys and skipped
-// when their blob sha is the stored one; commits and pull requests are inserted when new (OQ-125–OQ-129).
-// The whole sync is one tenant transaction: it lands complete or not at all. No step calls an LLM (NFR-3).
-import { type CanonicalDocument, type ProjectSyncConfig, parseProjectSyncConfig } from "@pip/contracts";
+// Pull synchronization of one repository (T-052 initial, T-054 full; FR-3.15, FR-3.7, FR-3.17): the repository is
+// read at the head of its default branch: `.project-sync.yaml`, tasks, documents, decisions, recent commits and
+// open pull requests. Tasks go through the event processor as `task.created` events, so the authority rules,
+// versions and sync results are those of the push path; documents and decisions are upserted on their source keys;
+// commits and pull requests are inserted when new (OQ-125–OQ-129).
+//
+// An initial sync skips files whose blob sha is the stored one. A full resync reads every file and marks what is
+// gone from the source without deleting it (OQ-130, OQ-131). Either way the run is stored with its counts and
+// diagnostics (OQ-132), and the whole sync is one tenant transaction: it lands complete or not at all. No step
+// calls an LLM (NFR-3).
 import {
-  getSyncTarget,
+  BUILT_IN_ADAPTER_VERSION,
+  type CanonicalDocument,
+  type ProjectSyncConfig,
+  parseProjectSyncConfig,
+  type SyncRunKind,
+} from "@pip/contracts";
+import {
   insertSyncedCommits,
   insertSyncedPullRequests,
   knownDecisionBlobs,
   knownDocumentBlobs,
   markEventsEnqueued,
+  markSourcePresence,
   markSynchronized,
   type NewProjectEvent,
+  openSyncedTaskIds,
   recordEvents,
+  recordSyncRun,
+  type SyncedDecision,
   type SyncedDocument,
   type SyncResultValue,
   type SyncTarget,
@@ -28,74 +41,115 @@ import { type DiscoveredDecision, discoverDecisions } from "../adapters/decision
 import { discoverDocuments, type TaskSourceCandidate } from "../adapters/docs-discovery/index.js";
 import { parseMarkdownTasks } from "../adapters/markdown-tasks/index.js";
 import { processEvent } from "../processors/events.js";
-import { isUuid, type JobHandler, JobRefusedError, type TenantJobData } from "../runtime/index.js";
-import type { ReaderFactory, RepositoryFile, RepositoryReader } from "./reader.js";
+import type { RepositoryFile, RepositoryReader } from "./reader.js";
 
 export const CONFIG_FILE = ".project-sync.yaml";
-/** Recent activity an initial sync imports (OQ-127). */
+/** Recent activity a sync imports (OQ-127). */
 export const INITIAL_ACTIVITY = { commitDays: 30, commitLimit: 100 } as const;
 
-/** What a `sync` job carries (ARCHITECTURE.md §2, OQ-129). */
-export interface SyncJobData extends TenantJobData {
-  kind: "initial";
-  integration_id: string;
-}
-
-/** One problem the sync met, by the part that reported it; kept by T-054 (OQ-128). */
+/** One problem the sync met, by the part that reported it; kept with the run (OQ-128, OQ-132). */
 export interface SyncDiagnostic {
   area: "configuration" | "tasks" | "documents" | "decisions";
   code: string;
   severity: "error" | "warning";
   path: string;
   line?: number;
+  /** The task an entry diagnostic is about. */
+  external_id?: string;
   message: string;
 }
 
 type Tally = Record<UpsertResult, number>;
 
-export interface InitialSyncReport {
+export interface SyncReport {
+  kind: SyncRunKind;
   integration_id: string;
   commit_sha: string;
-  /** Sync result of each task event stored; `duplicate` = an event of an unchanged file, already applied. */
+  /** Version of the built-in adapters that ran (OQ-134). */
+  adapter_version: string;
+  /** Sync result of each task event stored; `duplicate` = an event already stored, not applied again. */
   tasks: Record<SyncResultValue | "duplicate", number>;
   documents: Tally;
   decisions: Tally;
   commits: number;
   pull_requests: number;
+  /** Full resync only (OQ-131): tasks given a `task.deleted` event, documents and decisions marked removed. */
+  removed?: { tasks: number; documents: number; decisions: number };
+  /** Full resync only: documents and decisions whose removed mark was cleared because their file is back. */
+  restored?: { documents: number; decisions: number };
   /** Task files found by convention while no task source is configured (FR-3.14). */
   task_sources: TaskSourceCandidate[];
   diagnostics: SyncDiagnostic[];
 }
 
+/** The report of an initial sync. */
+export type InitialSyncReport = SyncReport;
+
 const tally = (): Tally => ({ created: 0, updated: 0, unchanged: 0 });
 
 /** Runs the initial sync of `target` through `reader` in `tx`; `now` is the sync's time. */
-export async function runInitialSync(
+export function runInitialSync(
   tx: TenantTransaction,
   target: SyncTarget,
   reader: RepositoryReader,
   now: Date = new Date(),
-): Promise<InitialSyncReport> {
+): Promise<SyncReport> {
+  return runRepositorySync(tx, target, reader, "initial", now);
+}
+
+/** What a step needs to know about the run. */
+interface Run {
+  kind: SyncRunKind;
+  target: SyncTarget;
+  head: { sha: string; committed_at: string };
+  files: readonly RepositoryFile[];
+  read: (path: string) => Promise<string>;
+  now: Date;
+  report: SyncReport;
+}
+
+/** Runs a sync of `kind` and stores it as a succeeded run (OQ-132). */
+export async function runRepositorySync(
+  tx: TenantTransaction,
+  target: SyncTarget,
+  reader: RepositoryReader,
+  kind: SyncRunKind,
+  now: Date = new Date(),
+): Promise<SyncReport> {
+  const startedAt = new Date();
   const branch = target.repository.defaultBranch;
   const head = await reader.headCommit(branch);
   const files = await reader.listFiles(head.sha);
-  const read = (path: string) => reader.readFile(head.sha, path);
-  const report: InitialSyncReport = {
+  const report: SyncReport = {
+    kind,
     integration_id: target.integrationId,
     commit_sha: head.sha,
+    adapter_version: BUILT_IN_ADAPTER_VERSION,
     tasks: { applied: 0, skipped: 0, conflict: 0, failed: 0, duplicate: 0 },
     documents: tally(),
     decisions: tally(),
     commits: 0,
     pull_requests: 0,
+    ...(kind === "full"
+      ? { removed: { tasks: 0, documents: 0, decisions: 0 }, restored: { documents: 0, decisions: 0 } }
+      : {}),
     task_sources: [],
     diagnostics: [],
   };
+  const run: Run = {
+    kind,
+    target,
+    head,
+    files,
+    read: (path) => reader.readFile(head.sha, path),
+    now,
+    report,
+  };
 
-  const config = await readConfig(files, read, report.diagnostics);
-  await syncTasks(tx, target, config, head, files, read, report);
-  await syncDocuments(tx, target, config, head, files, read, report);
-  await syncDecisions(tx, target, config, head, files, read, report);
+  const config = await readConfig(files, run.read, report.diagnostics);
+  await syncTasks(tx, run, config);
+  await syncDocuments(tx, run, config);
+  await syncDecisions(tx, run, config);
 
   if (config?.activity?.include_commits !== false) {
     const since = new Date(now.getTime() - INITIAL_ACTIVITY.commitDays * 86_400_000);
@@ -136,7 +190,29 @@ export async function runInitialSync(
     );
   }
 
-  await markSynchronized(tx, target, now);
+  await markSynchronized(tx, target, now, BUILT_IN_ADAPTER_VERSION);
+  await recordSyncRun(tx, {
+    organizationId: target.organizationId,
+    projectId: target.projectId,
+    repositoryId: target.repository.id,
+    integrationId: target.integrationId,
+    kind,
+    result: "succeeded",
+    commitSha: head.sha,
+    adapterVersion: BUILT_IN_ADAPTER_VERSION,
+    startedAt,
+    finishedAt: new Date(),
+    counts: {
+      tasks: report.tasks,
+      documents: report.documents,
+      decisions: report.decisions,
+      commits: report.commits,
+      pull_requests: report.pull_requests,
+      ...(report.removed ? { removed: report.removed, restored: report.restored } : {}),
+    },
+    diagnostics: report.diagnostics,
+    taskSources: report.task_sources,
+  });
   return report;
 }
 
@@ -164,15 +240,23 @@ async function readConfig(
   return undefined;
 }
 
-async function syncTasks(
-  tx: TenantTransaction,
-  target: SyncTarget,
-  config: ProjectSyncConfig | undefined,
-  head: { sha: string; committed_at: string },
-  files: readonly RepositoryFile[],
-  read: (path: string) => Promise<string>,
-  report: InitialSyncReport,
-): Promise<void> {
+/** Stores `events` once each and applies the new ones here, in this transaction, so they are never queued too. */
+async function applyEvents(tx: TenantTransaction, events: NewProjectEvent[], report: SyncReport) {
+  const { stored, duplicates } = await recordEvents(tx, events);
+  report.tasks.duplicate += duplicates.length;
+  await markEventsEnqueued(
+    tx,
+    stored.map((e) => e.id),
+  );
+  for (const event of stored) {
+    const outcome = await processEvent(tx, event);
+    report.tasks[outcome.result] += 1;
+  }
+  return stored.length;
+}
+
+async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncConfig | undefined) {
+  const { target, head, files, report } = run;
   const tasks = config?.tasks;
   if (!tasks?.source || tasks.source === "none") return;
   const problem = (code: string, severity: "error" | "warning", path: string, message: string) =>
@@ -194,7 +278,7 @@ async function syncTasks(
   }
   let content: string;
   try {
-    content = await read(path);
+    content = await run.read(path);
   } catch (error) {
     problem("unreadable", "error", path, error instanceof Error ? error.message : String(error));
     return;
@@ -206,69 +290,107 @@ async function syncTasks(
     updatedAt: head.committed_at,
   });
   for (const d of parsed.diagnostics) report.diagnostics.push({ area: "tasks", ...d });
-  if (parsed.tasks.length === 0) return;
 
-  // One event per task, keyed by the file's blob: an unchanged file yields duplicates, not new events.
-  const events: NewProjectEvent[] = parsed.tasks.map((task) => ({
+  // Initial: keyed by the file's blob, so an unchanged file yields duplicates. Full: keyed by the head commit, so
+  // every task is offered again once per commit; one that did not change writes no version.
+  const key = run.kind === "full" ? `full:${head.sha}` : `initial:${file.blob_sha}`;
+  const event = (
+    type: "task.created" | "task.deleted",
+    externalId: string,
+    payload: Record<string, unknown>,
+    id: string,
+  ): NewProjectEvent => ({
     organizationId: target.organizationId,
     projectId: target.projectId,
     repositoryId: target.repository.id,
     integrationId: target.integrationId,
-    eventType: "task.created",
+    eventType: type,
     schemaVersion: 1,
     sourceType: "repository_adapter",
     sourceName: target.adapterType,
-    adapterVersion: target.adapterVersion,
+    adapterVersion: BUILT_IN_ADAPTER_VERSION,
     entityType: "task",
-    entityExternalId: task.external_id,
-    externalEventId: `initial:${file.blob_sha}:${task.external_id}`,
+    entityExternalId: externalId,
+    externalEventId: id,
     occurredAt: new Date(head.committed_at),
     sequence: null,
-    payload: task,
-    rawText: JSON.stringify(task),
-  }));
-  const { stored, duplicates } = await recordEvents(tx, events);
-  report.tasks.duplicate = duplicates.length;
-  // Processed here, in this transaction, so they are never queued as well.
-  await markEventsEnqueued(
-    tx,
-    stored.map((e) => e.id),
-  );
-  for (const event of stored) {
-    const outcome = await processEvent(tx, event);
-    report.tasks[outcome.result] += 1;
+    payload,
+    rawText: JSON.stringify(payload),
+  });
+
+  if (parsed.tasks.length > 0) {
+    await applyEvents(
+      tx,
+      parsed.tasks.map((task) => event("task.created", task.external_id, task, `${key}:${task.external_id}`)),
+      report,
+    );
   }
+  if (run.kind !== "full" || !report.removed) return;
+
+  // A task is gone only when the file was read whole: a file-level error removes nothing, and an entry the
+  // parser refused is still there (OQ-131).
+  const fileLevelError = parsed.diagnostics.some(
+    (d) => d.severity === "error" && d.external_id === undefined,
+  );
+  if (fileLevelError) return;
+  const present = new Set([
+    ...parsed.tasks.map((t) => t.external_id),
+    ...parsed.diagnostics.flatMap((d) => (d.external_id === undefined ? [] : [d.external_id])),
+  ]);
+  const gone = (await openSyncedTaskIds(tx, target.integrationId)).filter((id) => !present.has(id));
+  if (gone.length === 0) return;
+  report.removed.tasks = await applyEvents(
+    tx,
+    gone.map((id) => event("task.deleted", id, {}, `${key}:${id}:deleted`)),
+    report,
+  );
 }
 
-async function syncDocuments(
-  tx: TenantTransaction,
-  target: SyncTarget,
-  config: ProjectSyncConfig | undefined,
-  head: { sha: string; committed_at: string },
-  files: readonly RepositoryFile[],
-  read: (path: string) => Promise<string>,
-  report: InitialSyncReport,
-): Promise<void> {
+/**
+ * What discovery is told is stored: on an initial sync the real blob shas, so unchanged files are skipped; on a
+ * full resync the same paths with no blob, so every file is read again and missing ones are still reported.
+ */
+function knownFor(kind: SyncRunKind, stored: Record<string, string>): Record<string, string> {
+  if (kind !== "full") return stored;
+  return Object.fromEntries(Object.keys(stored).map((path) => [path, ""]));
+}
+
+async function syncDocuments(tx: TenantTransaction, run: Run, config: ProjectSyncConfig | undefined) {
+  const { target, head, report } = run;
+  const stored = await knownDocumentBlobs(tx, target.integrationId);
   const found = await discoverDocuments({
     repositoryId: target.repository.id,
     branch: target.repository.defaultBranch,
     commitSha: head.sha,
     updatedAt: head.committed_at,
-    files,
+    files: run.files,
     documentation: config?.documentation,
     tasks: config?.tasks,
-    known: await knownDocumentBlobs(tx, target.integrationId),
-    read,
+    known: knownFor(run.kind, stored),
+    read: run.read,
   });
   for (const d of found.diagnostics) report.diagnostics.push({ area: "documents", ...d });
   report.task_sources = found.task_sources;
   report.documents.unchanged += found.unchanged.length;
   for (const document of found.documents) {
-    report.documents[await upsertSyncedDocument(tx, target, toSyncedDocument(document))] += 1;
+    // A file read again only because this is a full resync keeps the commit it was read at: no new version.
+    const same = stored[document.external_id] === document.metadata?.blob_sha;
+    const synced = toSyncedDocument(document, same);
+    report.documents[await upsertSyncedDocument(tx, target, synced)] += 1;
   }
+  if (run.kind !== "full" || !report.removed || !report.restored) return;
+  const marks = await markSourcePresence(
+    tx,
+    target.integrationId,
+    "documents",
+    { removed: found.removed, present: found.documents.map((d) => d.external_id) },
+    run.now,
+  );
+  report.removed.documents = marks.marked;
+  report.restored.documents = marks.cleared;
 }
 
-function toSyncedDocument(d: CanonicalDocument): SyncedDocument {
+function toSyncedDocument(d: CanonicalDocument, sameBlob: boolean): SyncedDocument {
   return {
     externalId: d.external_id,
     title: d.title,
@@ -277,37 +399,41 @@ function toSyncedDocument(d: CanonicalDocument): SyncedDocument {
     content: d.content,
     sourcePath: d.source.path,
     sourceBranch: d.source.branch,
-    sourceCommit: d.source.commit_sha,
     sourceReference: d.source.path,
-    sourceUpdatedAt: new Date(d.updated_at),
     metadata: d.metadata ?? {},
+    ...(sameBlob ? {} : { sourceCommit: d.source.commit_sha, sourceUpdatedAt: new Date(d.updated_at) }),
   };
 }
 
-async function syncDecisions(
-  tx: TenantTransaction,
-  target: SyncTarget,
-  config: ProjectSyncConfig | undefined,
-  head: { sha: string },
-  files: readonly RepositoryFile[],
-  read: (path: string) => Promise<string>,
-  report: InitialSyncReport,
-): Promise<void> {
+async function syncDecisions(tx: TenantTransaction, run: Run, config: ProjectSyncConfig | undefined) {
+  const { target, head, report } = run;
+  const stored = await knownDecisionBlobs(tx, target.integrationId);
   const found = await discoverDecisions({
     commitSha: head.sha,
-    files,
+    files: run.files,
     path: config?.decisions?.path,
-    known: await knownDecisionBlobs(tx, target.integrationId),
-    read,
+    known: knownFor(run.kind, stored),
+    read: run.read,
   });
   for (const d of found.diagnostics) report.diagnostics.push({ area: "decisions", ...d });
   report.decisions.unchanged += found.unchanged.length;
   for (const decision of found.decisions) {
-    report.decisions[await upsertSyncedDecision(tx, target, toSyncedDecision(decision))] += 1;
+    const same = stored[decision.external_id] === decision.blob_sha;
+    report.decisions[await upsertSyncedDecision(tx, target, toSyncedDecision(decision, same))] += 1;
   }
+  if (run.kind !== "full" || !report.removed || !report.restored) return;
+  const marks = await markSourcePresence(
+    tx,
+    target.integrationId,
+    "decisions",
+    { removed: found.superseded.map((s) => s.path), present: found.decisions.map((d) => d.external_id) },
+    run.now,
+  );
+  report.removed.decisions = marks.marked;
+  report.restored.decisions = marks.cleared;
 }
 
-function toSyncedDecision(d: DiscoveredDecision) {
+function toSyncedDecision(d: DiscoveredDecision, sameBlob: boolean): SyncedDecision {
   return {
     externalId: d.external_id,
     title: d.title,
@@ -317,47 +443,7 @@ function toSyncedDecision(d: DiscoveredDecision) {
     authorName: d.author_name ?? null,
     sourcePath: d.source.path ?? d.external_id,
     sourceReference: d.source.reference,
-    sourceCommit: d.commit_sha,
     blobSha: d.blob_sha,
-  };
-}
-
-/**
- * The `sync` queue handler (OQ-129): refuses a job without a known integration of its organization, leaves a
- * paused integration alone, and otherwise runs the initial sync through the reader of the repository's provider.
- */
-export function createSyncJobHandler(
-  readerFor: ReaderFactory,
-  log: (entry: Record<string, unknown>) => void = (entry) => console.log(JSON.stringify(entry)),
-): JobHandler<SyncJobData> {
-  return async ({ job, tx }) => {
-    if (job.data.kind !== "initial")
-      throw new JobRefusedError(`job refused: unknown sync kind ${job.data.kind}`);
-    if (!isUuid(job.data.integration_id)) {
-      throw new JobRefusedError("job refused: integration_id is missing or not a UUID");
-    }
-    const target = await getSyncTarget(tx, job.data.integration_id);
-    if (!target) throw new JobRefusedError(`job refused: integration ${job.data.integration_id} not found`);
-    if (target.status === "paused") return { skipped: "integration_paused" };
-
-    const reader = await readerFor({
-      provider: target.repository.provider,
-      externalId: target.repository.externalId,
-      url: target.repository.url,
-      integrationId: target.integrationId,
-    });
-    const report = await runInitialSync(tx, target, reader);
-    log({
-      msg: "initial sync finished",
-      integration_id: report.integration_id,
-      commit_sha: report.commit_sha,
-      tasks: report.tasks,
-      documents: report.documents,
-      decisions: report.decisions,
-      commits: report.commits,
-      pull_requests: report.pull_requests,
-      diagnostics: report.diagnostics.length,
-    });
-    return report;
+    ...(sameBlob ? {} : { sourceCommit: d.commit_sha }),
   };
 }

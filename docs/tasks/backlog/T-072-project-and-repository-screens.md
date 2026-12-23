@@ -1,6 +1,6 @@
 # T-072 — Project and repository screens
 
-**Phase:** 8 — UI · **Release:** R1 · **Status:** blocked (by T-054) · **Size:** M
+**Phase:** 8 — UI · **Release:** R1 · **Status:** ready · **Size:** M
 **Satisfies:** FR-1.3, FR-1.6, FR-3.19 · **Depends on:** T-070, T-033, T-054 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/settings/`
 
@@ -21,3 +21,6 @@ Managers create projects, manage members, register repositories and see each int
 - 2026-12-18: T-033 registers and lists repositories only. Changing the default branch and removing a repository (S-07)
   need `PATCH` / `DELETE /api/projects/:projectId/repositories/:repositoryId` here, including what removal does to
   synchronized records (OQ-077).
+- 2026-12-23: T-054 done: `GET /api/repositories/:repositoryId/health` (health, reasons, adapter version, latest runs,
+  diagnostics, task source candidates) and `POST /api/repositories/:repositoryId/sync` (full resync, 409
+  `no_integration` / `integration_paused`, 503 `unavailable`) are the S-07 sync panel's data (OQ-130–OQ-134).

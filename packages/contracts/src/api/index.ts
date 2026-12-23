@@ -5,6 +5,7 @@ export * from "./conflicts.js";
 export * from "./documents.js";
 export * from "./errors.js";
 export * from "./events.js";
+export * from "./integrations.js";
 export * from "./invitations.js";
 export * from "./list.js";
 export * from "./organizations.js";

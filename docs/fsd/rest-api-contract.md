@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.14 (2026-12-22) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.15 (2026-12-23) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -26,6 +26,8 @@ tiles, blocked list and trend (R-21); `progress` filled and `settings.progress_r
 1.13 event intake `POST /api/integrations/events` live: integration token, event contract error codes, not in
 `openapi.json` (T-037, OQ-116).
 1.14 sync conflict review: list a project's conflicts (keyset cursor, `resolved`) and resolve one (audited) (T-121, OQ-124).
+1.15 repository full resync request (audited) and integration health with adapter version, latest runs and
+diagnostics; error codes `no_integration`, `integration_paused`, `unavailable` (T-054, OQ-130–OQ-134).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -61,10 +63,13 @@ rate-limited per client address.
 | `member_in_use` | 409 | removing a member still referenced as task assignee, project manager or API token holder; suspend instead (OQ-068) |
 | `dependency_exists` | 409 | adding a task dependency that exists already (OQ-092) |
 | `dependency_cycle` | 409 | adding a task dependency that would close a cycle; the message names the path of task ids (OQ-092) |
+| `no_integration` | 409 | starting a sync of a repository that has no integration yet (OQ-130) |
+| `integration_paused` | 409 | starting a sync of a repository whose every integration is paused (OQ-130) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
 | `rate_limited` | 429 | too many auth requests from one client; `Retry-After` gives the seconds to wait |
 | `internal` | 500 | anything else; the message is always "Internal server error" (no leak) |
+| `unavailable` | 503 | a dependency (the job queue) is down; nothing was changed, retry later |
 
 **Lists.** `?cursor=&limit=` — `limit` default 50, max 100; the cursor is opaque. Response
 `{ items, next_cursor, total? }`: `next_cursor` is `null` on the last page; `total` only where a screen shows a
@@ -119,7 +124,9 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md): integration token, not a session; its errors use the event contract's codes (`validation`, `unauthenticated`, `forbidden`, `unavailable`) with `message`, not the table above (OQ-116); not in `openapi.json` | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |
-| GET/POST | `/api/repositories/:id/integration`, `/sync`, `/health` | integration config, trigger sync, diagnostics | R2 |
+| POST | `/api/repositories/:repositoryId/sync` | full resync (FR-3.17): body `{ kind: "full" }` (the default); `202` with one queued job per integration that is not paused (`{ integration_id, job_id }`), each audited `integration.sync_requested`; no integration → `409 no_integration`, all paused → `409 integration_paused`, queue down → `503 unavailable` (nothing audited); `project.manage` (403 for other project members, 404 outside the project) (OQ-130) | R2 |
+| GET | `/api/repositories/:repositoryId/health` | integration health (FR-3.18, FR-3.19): per integration `health` (`ok`, `degraded`, `down`), `reasons`, `paused`, `adapter_version`, `sync_mode`, `status`, `last_success_at`, the 10 latest runs (kind, result, commit, adapter version, times, counts, `diagnostic_counts`, error) and the latest run's `diagnostics` and `task_sources`; `project.manage` (OQ-132–OQ-134) | R2 |
+| GET/PATCH | `/api/repositories/:id/integration` | integration configuration | R2 |
 | GET | `/api/projects/:projectId/context/*` | context engine (overview, tasks, activity, decisions, requirements) | R3 |
 | GET/POST | `/api/tokens` | API tokens | R3 |
 | GET/POST/PATCH | `/api/projects/:projectId/requirements`, `/api/requirements/:id/versions` | requirements | R4 |

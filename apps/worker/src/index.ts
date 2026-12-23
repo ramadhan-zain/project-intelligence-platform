@@ -4,7 +4,7 @@ import { Redis } from "ioredis";
 import { releaseVersion } from "./lib/version.js";
 import { handleEventJob } from "./processors/events.js";
 import { JobRefusedError, startQueueWorker } from "./runtime/index.js";
-import { createSyncJobHandler } from "./sync/initial.js";
+import { createSyncJobHandler, recordFailedSync } from "./sync/job.js";
 
 const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
   maxRetriesPerRequest: null,
@@ -13,8 +13,8 @@ const { db, sql } = createDatabase();
 
 // Each `events` job applies one stored event in its organization's tenant scope (T-051).
 const events = startQueueWorker({ db, connection, queue: QUEUES.events, handler: handleEventJob });
-// Each `sync` job reads a repository through its provider's reader (T-052, OQ-126). The GitHub reader comes with
-// T-040; until then a sync job is refused and dead-lettered.
+// Each `sync` job reads a repository through its provider's reader (T-052, T-054, OQ-126). The GitHub reader comes
+// with T-040; until then a sync job is refused, dead-lettered and kept as a failed run (OQ-132).
 const sync = startQueueWorker({
   db,
   connection,
@@ -22,6 +22,7 @@ const sync = startQueueWorker({
   handler: createSyncJobHandler(({ provider }) => {
     throw new JobRefusedError(`job refused: no repository reader for provider ${provider}`);
   }),
+  onDeadLetter: recordFailedSync,
 });
 
 console.log(

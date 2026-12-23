@@ -97,6 +97,32 @@ export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");
 export type IntegrationMode = z.infer<typeof IntegrationMode>;
 
+/** What started a sync run (OQ-130, OQ-132): the first read of a repository, or a full resync. */
+export const SYNC_RUN_KINDS = ["initial", "full"] as const;
+export const SyncRunKind = z.enum(SYNC_RUN_KINDS);
+export type SyncRunKind = z.infer<typeof SyncRunKind>;
+
+/** How a sync run ended (OQ-132). */
+export const SYNC_RUN_RESULTS = ["succeeded", "failed"] as const;
+export const SyncRunResult = z.enum(SYNC_RUN_RESULTS);
+export type SyncRunResult = z.infer<typeof SyncRunResult>;
+
+/** Integration health (FR-3.19, OQ-133), derived from its status and latest run. */
+export const INTEGRATION_HEALTH = ["ok", "degraded", "down"] as const;
+export const IntegrationHealth = z.enum(INTEGRATION_HEALTH);
+export type IntegrationHealth = z.infer<typeof IntegrationHealth>;
+
+/** Why an integration is not `ok` (OQ-133). */
+export const INTEGRATION_HEALTH_REASONS = [
+  "integration_error",
+  "last_run_failed",
+  "diagnostic_errors",
+  "never_synced",
+  "stale",
+] as const;
+export const IntegrationHealthReason = z.enum(INTEGRATION_HEALTH_REASONS);
+export type IntegrationHealthReason = z.infer<typeof IntegrationHealthReason>;
+
 /** Who an audit entry names as its actor (OQ-044). */
 export const AUDIT_ACTOR_TYPES = ["user", "agent", "system"] as const;
 export const AuditActorType = z.enum(AUDIT_ACTOR_TYPES);
@@ -131,6 +157,7 @@ export const AUDIT_ACTIONS = [
   "document.restored",
   "document.deleted",
   "sync_conflict.resolved",
+  "integration.sync_requested",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

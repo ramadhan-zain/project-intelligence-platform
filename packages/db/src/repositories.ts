@@ -72,6 +72,15 @@ export async function listRepositories(
   return { items, total: counted?.total ?? 0 };
 }
 
+/** The repository of the current organization with this id, or null. */
+export async function getRepository(tx: TenantTransaction, repositoryId: string): Promise<Repository | null> {
+  const [row] = await tx
+    .select(repositoryColumns)
+    .from(repositories)
+    .where(and(eq(repositories.organizationId, currentOrg), eq(repositories.id, repositoryId)));
+  return row ?? null;
+}
+
 /**
  * Registers a repository to a project of the current organization and audits it. Throws
  * `RepositoryRegisteredError` when the organization has the same provider and external id already, compared

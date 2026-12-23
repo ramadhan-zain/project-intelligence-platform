@@ -206,6 +206,15 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   changes nothing, and the repository becomes `active` with `last_synced_at` set (FR-3.15, FR-3.7, OQ-125–OQ-129).
   Repositories are read through a reader port; the GitHub reader comes with T-040, so `sync` jobs are refused
   until then [T-052].
+- **Full resync and integration health:** `POST /api/repositories/:repositoryId/sync` queues a full resync of each
+  integration that is not paused, audited as `integration.sync_requested`; it reads every file again and marks what
+  is gone from the source without deleting it: a task is cancelled through a `task.deleted` event, a document or
+  decision gets `source_removed_at`, cleared when its file comes back. Every sync is stored as a run with its counts
+  and diagnostics (unmapped statuses, unparseable entries, unreadable files); a sync job that fails for good is
+  stored as a failed run and sets the integration to `error`. `GET /api/repositories/:repositoryId/health` shows
+  each integration's health (`ok`, `degraded`, `down`) with its reasons, adapter version, latest runs and
+  diagnostics, for project managers. Each run records the built-in adapter version and the integration keeps it
+  (FR-3.17, FR-3.18, FR-3.19, OQ-130–OQ-134) [T-054].
 
 ### Changed
 
@@ -233,6 +242,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0012_document_deletion`: run `make db-migrate` before starting the apps [T-035].
 - New migration `0013_planning`: run `make db-migrate` before starting the apps [T-117].
 - New migration `0014_git`: run `make db-migrate` before starting the apps [T-025].
+- New migration `0017_sync_runs` (sync runs, `source_removed_at`, repository scope lookup): applied by the
+  `migrate` service, or `make db-migrate` locally, before starting the apps [T-054].
 - New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
 - The stacks now run migrations themselves: a one-shot `migrate` service (API image, `node dist/migrate.js`) runs
   before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the

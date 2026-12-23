@@ -1,6 +1,11 @@
 // Project events, sync results, dead letters and the audit log (T-024, FR-2.6, FR-9.7, FR-9.9, FR-9.12, FR-10.5).
 // Dedup key, payload and allowed values: OQ-044. RLS: OQ-004.
-import { AUDIT_ACTOR_TYPES, EVENT_SOURCE_TYPES as ENVELOPE_SOURCE_TYPES } from "@pip/contracts";
+import {
+  AUDIT_ACTOR_TYPES,
+  EVENT_SOURCE_TYPES as ENVELOPE_SOURCE_TYPES,
+  SYNC_RUN_KINDS,
+  SYNC_RUN_RESULTS,
+} from "@pip/contracts";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -113,6 +118,58 @@ export const syncResults = pgTable(
     unique("sync_results_event_key").on(t.eventId),
     check("sync_results_result_check", oneOf("result", SYNC_RESULTS)),
     check("sync_results_reason_check", sql`result = 'applied' or reason is not null`),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * One pull synchronization of an integration (FR-3.19, OQ-132): what it read, what it counted and the problems it
+ * met. A succeeded run is written in the sync's transaction; a failed one after its job's last attempt.
+ */
+export const syncRuns = pgTable(
+  "sync_runs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    repositoryId: uuid("repository_id").notNull(),
+    integrationId: uuid("integration_id").notNull(),
+    kind: text("kind").notNull(),
+    result: text("result").notNull(),
+    /** Head commit the run read; null when it failed before reading one. */
+    commitSha: text("commit_sha"),
+    adapterVersion: text("adapter_version").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }).notNull(),
+    /** Per kind of item: created, updated, removed… (the worker's report). */
+    counts: jsonb("counts").notNull().default({}),
+    diagnostics: jsonb("diagnostics").notNull().default([]),
+    /** Task files found by convention while no task source is configured (FR-3.14). */
+    taskSources: jsonb("task_sources").notNull().default([]),
+    /** One line, no stack; set when the run failed. */
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "sync_runs_integration_fk",
+      columns: [t.integrationId, t.projectId, t.organizationId],
+      foreignColumns: [
+        repositoryIntegrations.id,
+        repositoryIntegrations.projectId,
+        repositoryIntegrations.organizationId,
+      ],
+    }),
+    foreignKey({
+      name: "sync_runs_repository_fk",
+      columns: [t.repositoryId, t.projectId, t.organizationId],
+      foreignColumns: [repositories.id, repositories.projectId, repositories.organizationId],
+    }),
+    index("sync_runs_integration_idx").on(t.integrationId, t.finishedAt),
+    check("sync_runs_kind_check", oneOf("kind", SYNC_RUN_KINDS)),
+    check("sync_runs_result_check", oneOf("result", SYNC_RUN_RESULTS)),
+    check("sync_runs_error_check", sql`(result = 'failed') = (error is not null)`),
+    check("sync_runs_finished_check", sql`finished_at >= started_at`),
     tenantIsolation(),
   ],
 );

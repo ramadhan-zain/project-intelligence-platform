@@ -186,6 +186,7 @@ export {
 } from "./projects.js";
 export { notifyProjectChange, PROJECT_CHANGES_CHANNEL } from "./realtime.js";
 export {
+  getRepository,
   type IntegrationStatus,
   listRepositories,
   type NewRepository,
@@ -200,7 +201,9 @@ export {
   insertSyncedPullRequests,
   knownDecisionBlobs,
   knownDocumentBlobs,
+  markSourcePresence,
   markSynchronized,
+  openSyncedTaskIds,
   type SyncedCommit,
   type SyncedDecision,
   type SyncedDocument,
@@ -225,6 +228,17 @@ export {
   type SyncConflict,
   type SyncResultValue,
 } from "./sync.js";
+export {
+  findRepositoryScope,
+  listRepositoryIntegrations,
+  listSyncRuns,
+  markIntegrationError,
+  type NewSyncRun,
+  type RepositoryIntegration,
+  recordSyncRequest,
+  recordSyncRun,
+  type SyncRun,
+} from "./sync-runs.js";
 export {
   addTaskComment,
   addTaskDependency,

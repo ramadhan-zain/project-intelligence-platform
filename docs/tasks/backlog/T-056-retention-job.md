@@ -18,3 +18,5 @@ A daily job applies the retention periods of OQ-023: drops raw payloads after th
 
 - 2026-11-20: created by bootstrap.
 - 2026-11-30: `audit_log` is append-only for `pip_app` (T-024): pruning needs an owner-run job or a narrow `SECURITY DEFINER` function. Dropping a raw payload is `project_events.payload = null`; the app role may do that.
+- 2026-12-23: T-054 adds `sync_runs` (one row per sync, diagnostics as jsonb), kept forever until this job gives it a
+  period; health reads only the 10 latest runs per integration.

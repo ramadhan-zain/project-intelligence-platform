@@ -29,6 +29,17 @@ export interface JobContext<T extends TenantJobData = TenantJobData> {
 
 export type JobHandler<T extends TenantJobData = TenantJobData> = (ctx: JobContext<T>) => Promise<unknown>;
 
+/**
+ * Runs once a job has failed for good, after its dead letter is stored, in its own tenant transaction (e.g. a
+ * failed sync run, OQ-132). Its own failure is logged and does not change the job's outcome.
+ */
+export type DeadLetterHook<T extends TenantJobData = TenantJobData> = (ctx: {
+  job: Job<T>;
+  tenant: TenantContext;
+  tx: TenantTransaction;
+  error: string;
+}) => Promise<void>;
+
 /** Options every job is added with unless it says otherwise. */
 export const DEFAULT_JOB_OPTIONS: JobsOptions = {
   attempts: JOB_RETRY.attempts,
@@ -52,8 +63,8 @@ function errorText(err: unknown): string {
   return String(err);
 }
 
-/** The one-line reason a `failed` sync result carries. */
-function failureReason(err: unknown): string {
+/** The one-line reason a `failed` sync result or sync run carries. */
+export function failureReason(err: unknown): string {
   const text = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   return text.slice(0, 1000);
 }
@@ -106,6 +117,7 @@ export function tenantProcessor<T extends TenantJobData>(
   queue: string,
   handler: JobHandler<T>,
   log: Log = jsonLog,
+  onDeadLetter?: DeadLetterHook<T>,
 ): Processor<T> {
   return async (job) => {
     let tenant: TenantContext;
@@ -118,7 +130,18 @@ export function tenantProcessor<T extends TenantJobData>(
     try {
       return await withTenant(db, tenant, (tx) => handler({ job, tenant, tx, authorize }));
     } catch (err) {
-      if (isLastAttempt(job, err)) await deadLetter(db, queue, job, tenant, err, log);
+      if (isLastAttempt(job, err)) {
+        await deadLetter(db, queue, job, tenant, err, log);
+        if (onDeadLetter) {
+          try {
+            await withTenant(db, tenant, (tx) =>
+              onDeadLetter({ job, tenant, tx, error: failureReason(err) }),
+            );
+          } catch (hookErr) {
+            log({ msg: "dead letter hook failed", queue, id: job.id, error: errorText(hookErr) });
+          }
+        }
+      }
       throw err;
     }
   };
@@ -129,6 +152,8 @@ export interface QueueWorkerOptions<T extends TenantJobData> {
   connection: Redis;
   queue: string;
   handler: JobHandler<T>;
+  /** Runs after a job is dead-lettered (see `DeadLetterHook`). */
+  onDeadLetter?: DeadLetterHook<T>;
   concurrency?: number;
   log?: Log;
 }
@@ -136,8 +161,12 @@ export interface QueueWorkerOptions<T extends TenantJobData> {
 /** A BullMQ worker on `queue` running `handler` through the tenant-scoped processor. */
 export function startQueueWorker<T extends TenantJobData>(opts: QueueWorkerOptions<T>): Worker<T> {
   const log = opts.log ?? jsonLog;
-  return new Worker<T>(opts.queue, tenantProcessor(opts.db, opts.queue, opts.handler, log), {
-    connection: opts.connection,
-    concurrency: opts.concurrency ?? 1,
-  });
+  return new Worker<T>(
+    opts.queue,
+    tenantProcessor(opts.db, opts.queue, opts.handler, log, opts.onDeadLetter),
+    {
+      connection: opts.connection,
+      concurrency: opts.concurrency ?? 1,
+    },
+  );
 }

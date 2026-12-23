@@ -3,6 +3,7 @@
 import {
   type Database,
   findProjectOrganization,
+  findRepositoryScope,
   findTaskScope,
   getProject,
   listMemberships,
@@ -134,6 +135,28 @@ export async function requireTask(
   } catch (err) {
     if (err instanceof HttpError && err.code === "not_found")
       throw new HttpError("not_found", "Task not found");
+    throw err;
+  }
+}
+
+/**
+ * As `requireProject`, for the project of a repository named by id alone. A repository the caller may not read
+ * is `404 not_found`, whether or not it exists.
+ */
+export async function requireRepository(
+  db: Database,
+  principal: Principal,
+  repositoryId: string,
+  action: Action,
+  refusal: string,
+): Promise<ProjectStanding> {
+  const scope = await findRepositoryScope(db, principal.userId, repositoryId);
+  if (!scope) throw new HttpError("not_found", "Repository not found");
+  try {
+    return await requireProject(db, principal, scope.projectId, action, refusal);
+  } catch (err) {
+    if (err instanceof HttpError && err.code === "not_found")
+      throw new HttpError("not_found", "Repository not found");
     throw err;
   }
 }
