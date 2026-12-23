@@ -10,7 +10,7 @@ Commands run on the production host as a non-root user in the `docker` group, fr
 * A DNS name pointing at the VM (A / AAAA record); ports 80 and 443 open inbound, 22 for administration.
 * Read access to the images `ghcr.io/ramadhan-zain/pip-{api,worker,mcp,web}` (public repository → public
   packages, or a GitHub token with `read:packages`).
-* For Git sync: the GitHub App id, private key and webhook secret (T-003 / T-040).
+* For Git sync: the GitHub App id, private key and webhook secret (T-040; T-003 uses documented example payloads, OQ-136).
 * The release to deploy, e.g. `v0.1.0`.
 
 ## 1. Base system

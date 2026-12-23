@@ -1,10 +1,11 @@
 # GitHub integration
 
-**Version:** 0.1 draft (2026-11-20) — to be frozen as 1.0 by T-040.
-**Changelog:** 0.1 consumed webhook events and mapping (FR-4.1–FR-4.5).
+**Version:** 0.2 draft (2026-12-23) — to be frozen as 1.0 by T-040.
+**Changelog:** 0.2 fixtures from documented example payloads (T-003, OQ-136) · 0.1 consumed webhook events and
+mapping (FR-4.1–FR-4.5).
 
 GitHub owns this contract; this file records what the platform consumes and how it maps. The mock in
-`tools/github_mock` replays recorded payloads of each event below for dev and CI.
+`tools/github_mock` replays a fixture payload of each event below for dev and CI (§Fixtures).
 
 ## App
 
@@ -30,3 +31,31 @@ is a new `schema_version`.
 | `pull_request_review.submitted` (approved / changes_requested) | `git.pull_request` (approved / changes_requested) | PR review state |
 | `pull_request.closed` merged=true / false | `git.pull_request` (merged / closed) | PR; merged state of linked work (FR-4.9) |
 | `release.published` | `git.release` | release; released state (OQ-018) |
+
+`installation_repositories.added` carries each repository's id and full name but no default branch: T-040 reads
+`default_branch` from the REST API (`GET /repos/{owner}/{repo}`) before emitting `git.repository_connected`.
+
+## Fixtures (T-003, OQ-136)
+
+`tools/github_mock/fixtures/` holds one payload per event and action of §Mapping (`edited` and `installation`
+excepted), built from the payload examples of [octokit/webhooks](https://github.com/octokit/webhooks) (MIT; real
+deliveries kept in step with GitHub's webhook schemas). GitHub's own docs pages list the fields without full
+examples. No test GitHub App was used.
+
+* Each file is the raw request body, so a signature over the file is the signature GitHub would send.
+* `manifest.json` lists every file with its `X-GitHub-Event`, action, a fixed `X-GitHub-Delivery`, the sample
+  repository, the example it came from (pinned to a commit) and what was adjusted.
+* Adjusted to tell one story on the sample repositories of `tests/fixtures/repos` (T-006): organization
+  `pip-sample`, users `sample-dev` and `sample-reviewer` (a second account: GitHub refuses a review of one's own
+  pull request), `example.com` addresses. On `repo-a`, branch `feature/TASK-3-audit-log-export` gets two commits,
+  pull request #7, a third commit, an approval, a merge and release `v1.0.0`. On `repo-b`, pull request #3 for
+  `WEB-13` gets changes requested and is closed without merging.
+* `tests/contract/github-fixtures.test.ts` checks that the manifest and the files agree, that the data is
+  placeholder only, and that each fixture carries the fields §Mapping reads.
+
+**Replacing a fixture with a real recording.** When a documented shape proves wrong, and before T-040 is verified
+against GitHub: create a test App with §App's permissions and events, put `GITHUB_APP_ID`,
+`GITHUB_APP_PRIVATE_KEY` and `GITHUB_WEBHOOK_SECRET` in `infra/.env`, trigger the event, and fetch the delivery
+with an App JWT (`GET /app/hook/deliveries`, then `GET /app/hook/deliveries/{id}`). Replace names, ids and
+addresses with the sample ones above, overwrite the file, set the manifest entry's `source` to `recorded
+<date>`, and run `make test`.
