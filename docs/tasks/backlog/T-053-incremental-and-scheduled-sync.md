@@ -1,6 +1,6 @@
 # T-053 — Incremental and scheduled sync
 
-**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** blocked (by T-052) · **Size:** M
+**Phase:** 6 — Workers / background · **Release:** R2 · **Status:** ready · **Size:** M
 **Satisfies:** FR-3.16, FR-3.8 · **Depends on:** T-052 · **Gated by:** —
 **Files:** `apps/worker/src/sync/incremental.ts`, `apps/worker/src/sync/schedule.ts`
 

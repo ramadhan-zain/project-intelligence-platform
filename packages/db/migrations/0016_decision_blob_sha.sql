@@ -1,0 +1,1 @@
+ALTER TABLE "technical_decisions" ADD COLUMN "blob_sha" text;
