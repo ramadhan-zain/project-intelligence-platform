@@ -14,6 +14,7 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
 | D-007 | Database migrations are forward-only; rollback = restore the pre-deploy backup | OQ-036 | binding |
 | D-008 | Source requirements signed off against `PIP-dev-spec.md` v1.2; later requirement changes go through D-numbers | OQ-001 | binding |
 | D-009 | Auth endpoints are REST contract routes calling Better Auth's server API; only the OAuth callback uses its handler | OQ-057 | binding |
+| D-010 | GitHub webhook fixtures come from documented example payloads (octokit/webhooks), not a test GitHub App; a real recording replaces one when needed and before T-040 is verified | OQ-136 | binding |
 
 ## D-001 — Deployables and stack
 
@@ -104,3 +105,18 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
   than a JSON body.
 * **Agreed by:** tech lead (T-030 session).
 * **Date:** 2026-12-18.
+
+## D-010 — GitHub webhook fixtures from documented examples
+
+* **Question:** OQ-136. T-003 asked for a test GitHub organization and App with recorded deliveries, which
+  needs manual setup on GitHub and a second account for reviews, and blocked the mock (T-045) and the GitHub
+  chain behind it (T-040 → T-043 → T-073).
+* **Answer:** `tools/github_mock/fixtures/` holds one payload per consumed event and action, built from the
+  payload examples of octokit/webhooks (pinned commit, MIT) because GitHub's docs pages list fields without full
+  examples, adjusted to the sample repositories of `tests/fixtures/repos`. `manifest.json` records each file's
+  event, action, delivery, source and adjustments. A recording from a real test App replaces a fixture when a
+  documented shape proves wrong, and before T-040 is verified against GitHub (`github-integration.md`
+  §Fixtures).
+* **Agreed by:** product owner and tech lead (T-003 session).
+* **Date:** 2026-12-23.
+

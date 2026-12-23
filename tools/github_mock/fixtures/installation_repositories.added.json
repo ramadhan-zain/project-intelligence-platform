@@ -1,0 +1,84 @@
+{
+  "action": "added",
+  "installation": {
+    "id": 900001,
+    "account": {
+      "login": "pip-sample",
+      "id": 810001,
+      "node_id": "SAMPLE_ORGANIZATION_810001",
+      "avatar_url": "https://avatars.githubusercontent.com/u/810001?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/pip-sample",
+      "html_url": "https://github.com/pip-sample",
+      "followers_url": "https://api.github.com/users/pip-sample/followers",
+      "following_url": "https://api.github.com/users/pip-sample/following{/other_user}",
+      "gists_url": "https://api.github.com/users/pip-sample/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/pip-sample/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/pip-sample/subscriptions",
+      "organizations_url": "https://api.github.com/users/pip-sample/orgs",
+      "repos_url": "https://api.github.com/users/pip-sample/repos",
+      "events_url": "https://api.github.com/users/pip-sample/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/pip-sample/received_events",
+      "type": "Organization",
+      "site_admin": false
+    },
+    "repository_selection": "selected",
+    "access_tokens_url": "https://api.github.com/app/installations/900001/access_tokens",
+    "repositories_url": "https://api.github.com/installation/repositories",
+    "html_url": "https://github.com/organizations/pip-sample/settings/installations/900001",
+    "app_id": 100001,
+    "target_id": 810001,
+    "target_type": "Organization",
+    "permissions": {
+      "contents": "read",
+      "metadata": "read",
+      "pull_requests": "read",
+      "issues": "read"
+    },
+    "events": ["create", "pull_request", "pull_request_review", "push", "release"],
+    "created_at": 1764590400,
+    "updated_at": 1764590400,
+    "single_file_name": null,
+    "suspended_at": null,
+    "suspended_by": null
+  },
+  "repository_selection": "selected",
+  "repositories_added": [
+    {
+      "id": 700001,
+      "node_id": "SAMPLE_REPOSITORY_700001",
+      "name": "repo-a",
+      "full_name": "pip-sample/repo-a",
+      "private": true
+    },
+    {
+      "id": 700002,
+      "node_id": "SAMPLE_REPOSITORY_700002",
+      "name": "repo-b",
+      "full_name": "pip-sample/repo-b",
+      "private": true
+    }
+  ],
+  "repositories_removed": [],
+  "requester": null,
+  "sender": {
+    "login": "sample-dev",
+    "id": 820001,
+    "node_id": "SAMPLE_USER_820001",
+    "avatar_url": "https://avatars.githubusercontent.com/u/820001?v=4",
+    "gravatar_id": "",
+    "url": "https://api.github.com/users/sample-dev",
+    "html_url": "https://github.com/sample-dev",
+    "followers_url": "https://api.github.com/users/sample-dev/followers",
+    "following_url": "https://api.github.com/users/sample-dev/following{/other_user}",
+    "gists_url": "https://api.github.com/users/sample-dev/gists{/gist_id}",
+    "starred_url": "https://api.github.com/users/sample-dev/starred{/owner}{/repo}",
+    "subscriptions_url": "https://api.github.com/users/sample-dev/subscriptions",
+    "organizations_url": "https://api.github.com/users/sample-dev/orgs",
+    "repos_url": "https://api.github.com/users/sample-dev/repos",
+    "events_url": "https://api.github.com/users/sample-dev/events{/privacy}",
+    "received_events_url": "https://api.github.com/users/sample-dev/received_events",
+    "type": "User",
+    "site_admin": false
+  }
+}

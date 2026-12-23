@@ -232,6 +232,10 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   integration token, checked against the event contract before sending, retrying a 503 with backoff; `pip-sync
   hook` turns a Claude Code hook event into agent progress carrying only the hook and tool names. Setup and the
   `.claude/settings.json` snippet: `docs/integrations/claude-code.md` (FR-8.6, OQ-022) [T-049].
+- **GitHub webhook fixtures** (`tools/github_mock/fixtures/`): one payload per consumed event and action, from
+  documented example payloads adjusted to the two sample repositories, with a manifest of event, action,
+  delivery and source; `make test` checks they carry the fields the mapping reads and placeholder data only.
+  `send.ts` takes the event from the manifest (D-010) [T-003].
 
 ### Changed
 

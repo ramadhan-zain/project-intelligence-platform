@@ -25,3 +25,6 @@ GitHub App webhooks are received, signature-verified on the raw body, deduplicat
 - 2026-12-23: from T-052: add the GitHub `RepositoryReader` (`apps/worker/src/sync/reader.ts`) over the installation
   token and pass it to `createSyncJobHandler` in `apps/worker/src/index.ts` (today it refuses every provider); on
   `installation_repositories.added`, enqueue `{ kind: "initial", integration_id }` on the `sync` queue (OQ-129).
+- 2026-12-23: from T-003 (D-010): `installation_repositories.added` carries no default branch, read it from
+  `GET /repos/{owner}/{repo}`; before verifying against GitHub, replace the fixtures with recordings from a real
+  test App (`github-integration.md` §Fixtures).

@@ -1,0 +1,93 @@
+{
+  "_comment": "T-003, OQ-136: one entry per fixture file. Built from octokit/webhooks payload examples (MIT) and adjusted to the sample repositories of tests/fixtures/repos.",
+  "fixtures": {
+    "ping": {
+      "event": "ping",
+      "action": null,
+      "delivery": "3c997027-2dba-536e-91ac-21ed0fd24a64",
+      "repository": null,
+      "source": "hand-written",
+      "adjusted": "minimal ping for the dev-stack smoke check (make mock-github-ping)."
+    },
+    "installation_repositories.added": {
+      "event": "installation_repositories",
+      "action": "added",
+      "delivery": "1bec99ff-bc56-5ceb-981a-d7b4e4c9810c",
+      "repository": null,
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/installation_repositories/added.payload.json",
+      "adjusted": "sample organization and App; read-only permissions and the events of github-integration.md; both sample repositories added. Carries no default branch: T-040 reads it from the REST API."
+    },
+    "create.branch": {
+      "event": "create",
+      "action": null,
+      "delivery": "2316f445-3e04-5353-a89d-c3fea206d8e3",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/create/with-installation.payload.json",
+      "adjusted": "ref_type tag → branch; branch name carries TASK-3."
+    },
+    "push": {
+      "event": "push",
+      "action": null,
+      "delivery": "faf79b0a-168c-5893-a7a3-866962cff368",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/push/with-new-branch.payload.json",
+      "adjusted": "two commits on the TASK-3 branch with changed files; task id in a message; installation added."
+    },
+    "pull_request.opened": {
+      "event": "pull_request",
+      "action": "opened",
+      "delivery": "dae6862d-db92-5cac-976f-1280ec6ccf37",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request/opened.payload.json",
+      "adjusted": "PR #7 on the TASK-3 branch; title and body name TASK-3."
+    },
+    "pull_request.synchronize": {
+      "event": "pull_request",
+      "action": "synchronize",
+      "delivery": "215420a0-9f31-5ec3-9b54-74a50d500958",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request/synchronize.payload.json",
+      "adjusted": "PR #7 gets a third commit (before/after)."
+    },
+    "pull_request_review.approved": {
+      "event": "pull_request_review",
+      "action": "submitted",
+      "delivery": "4aa6d735-2a27-53b8-b850-65fea39ac14f",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request_review/submitted.payload.json",
+      "adjusted": "review state commented → approved, by a second account, on PR #7's latest commit."
+    },
+    "pull_request_review.changes_requested": {
+      "event": "pull_request_review",
+      "action": "submitted",
+      "delivery": "485c97f6-8ea2-5599-9ccc-c80e294dea47",
+      "repository": "pip-sample/repo-b",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request_review/submitted.payload.json",
+      "adjusted": "review state commented → changes_requested, by a second account, on repo-b PR #3 (WEB-13)."
+    },
+    "pull_request.closed.merged": {
+      "event": "pull_request",
+      "action": "closed",
+      "delivery": "f5e773de-ffa6-5f43-9d89-ed752b52f22c",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request/closed.payload.json",
+      "adjusted": "merged → true with merged_at, merge_commit_sha and merged_by; PR #7."
+    },
+    "pull_request.closed.unmerged": {
+      "event": "pull_request",
+      "action": "closed",
+      "delivery": "9ae64e10-24df-55b8-baa9-7f6bd6c708a4",
+      "repository": "pip-sample/repo-b",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/pull_request/closed.payload.json",
+      "adjusted": "repo-b PR #3 (WEB-13) closed without merging; merge_commit_sha stays the test merge, as GitHub sends it."
+    },
+    "release.published": {
+      "event": "release",
+      "action": "published",
+      "delivery": "7b7f3e5c-f37b-5d27-8040-90ffdab6d8d8",
+      "repository": "pip-sample/repo-a",
+      "source": "https://github.com/octokit/webhooks/blob/aa80c24a3f55354465b8b1438d33dd5602956d0d/payload-examples/api.github.com/release/published.payload.json",
+      "adjusted": "tag v1.0.0 from main after PR #7 merged; installation added (App deliveries carry it)."
+    }
+  }
+}

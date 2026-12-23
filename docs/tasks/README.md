@@ -13,7 +13,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-001](done/T-001-sign-off-source-requirements.md) sign off source requirements | — | S | done 2026-11-24 — D-008 | tooling |
 | [T-002](done/T-002-create-github-remote.md) create github remote | — | S | done 2026-11-21 | tooling |
-| [T-003](backlog/T-003-test-github-app-and-sample-payloads.md) test github app and sample payloads | R2 | S | ready | tooling |
+| [T-003](done/T-003-github-sample-payloads.md) github sample payloads | R2 | S | done 2026-12-23 — D-010 | tooling |
 | [T-004](backlog/T-004-confirm-nfr-targets-and-retention.md) confirm nfr targets and retention | — | S | open | NFR-13, NFR-14 |
 | [T-005](backlog/T-005-decide-r4-r5-open-questions.md) decide r4 r5 open questions | R4 | S | open | tooling |
 | [T-006](done/T-006-two-sample-repositories-fixture.md) two sample repositories fixture | R2 | S | done 2026-12-18 | tooling |
@@ -91,7 +91,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-042](backlog/T-042-pull-request-sync.md) pull request sync | R2 | M | blocked (by T-040) | FR-4.5 |
 | [T-043](backlog/T-043-task-association.md) task association | R2 | M | blocked (by T-041, T-042) | FR-4.6, FR-4.7, BR-017 |
 | [T-044](backlog/T-044-release-detection-and-branch-states.md) release detection and branch states | R2 | S | blocked (by T-042) | FR-4.9, BR-007 |
-| [T-045](backlog/T-045-github-mock.md) github mock | R2 | S | blocked (by T-003) | tooling |
+| [T-045](backlog/T-045-github-mock.md) github mock | R2 | S | ready | tooling |
 | [T-046](done/T-046-markdown-task-adapter.md) markdown task adapter | R2 | M | done 2026-12-22 | FR-3.13, FR-3.10, AC-2, AC-3 |
 | [T-047](done/T-047-documentation-discovery.md) documentation discovery | R2 | M | done 2026-12-22 | FR-3.14, FR-3.11, AC-4 |
 | [T-048](done/T-048-decisions-discovery.md) decisions discovery | R2 | S | done 2026-12-22 | FR-3.5 |

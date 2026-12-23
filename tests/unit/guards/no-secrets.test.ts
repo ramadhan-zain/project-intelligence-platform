@@ -8,6 +8,7 @@ const SECRET_NAME = /(key|password|passwd|secret|token)/i;
 const ASSIGNMENT = /([A-Za-z0-9_]*)["']?\s*[:=]\s*["']([^"'\s]{8,})["']/g;
 // URLs carrying a user and password before the host
 const URL_PASSWORD = /[a-z][a-z0-9+.-]*:\/\/[^:/\s"']+:([^@/\s"']+)@/gi;
+const URL_NAME = /_url$/i;
 const PLACEHOLDERS = new Set(["change-me", "pip_test"]);
 const SKIP = /(^|\/)(pnpm-lock\.yaml|snapshots\/|docs\/source\/)|\.(png|jpg|ico)$/;
 
@@ -30,7 +31,13 @@ describe("no secrets in source", () => {
       }
       for (const m of text.matchAll(ASSIGNMENT)) {
         const [, name = "", value = ""] = m;
-        if (SECRET_NAME.test(name) && !PLACEHOLDERS.has(value) && !value.startsWith("${")) {
+        // `*_url` names hold URLs (GitHub's `keys_url`, `access_tokens_url`); credentials in a URL are URL_PASSWORD's.
+        if (
+          SECRET_NAME.test(name) &&
+          !URL_NAME.test(name) &&
+          !PLACEHOLDERS.has(value) &&
+          !value.startsWith("${")
+        ) {
           hits.push(`${file}: ${name}`);
         }
       }
