@@ -105,9 +105,9 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-050](done/T-050-worker-foundation-retries-dead-letter.md) worker foundation retries dead letter | R1 | M | done 2026-12-19 | FR-9.11, FR-9.12, NFR-10 |
 | [T-051](done/T-051-event-processor.md) event processor | R2 | L | done 2026-12-20 | FR-2.1, FR-2.14, FR-9.1, FR-9.8, FR-9.9, BR-006, AC-5, AC-6, AC-8 |
-| [T-052](backlog/T-052-initial-synchronization.md) initial synchronization | R2 | M | ready | FR-3.15, FR-3.7 |
-| [T-053](backlog/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | blocked (by T-052) | FR-3.16, FR-3.8 |
-| [T-054](backlog/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | blocked (by T-052) | FR-3.17, FR-3.18, FR-3.19 |
+| [T-052](done/T-052-initial-synchronization.md) initial synchronization | R2 | M | done 2026-12-23 | FR-3.15, FR-3.7 |
+| [T-053](backlog/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | ready | FR-3.16, FR-3.8 |
+| [T-054](backlog/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | ready | FR-3.17, FR-3.18, FR-3.19 |
 | [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | blocked (by T-053) | FR-3.20, AC-7 |
 | [T-056](backlog/T-056-retention-job.md) retention job | R2 | S | ready | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
@@ -143,7 +143,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-100](done/T-100-coverage-gate.md) coverage gate | R1 | S | done 2026-12-18 | NFR-15 |
 | [T-101](backlog/T-101-tenant-isolation-suite.md) tenant isolation suite | R1 | M | blocked (by T-063) | NFR-6, NFR-10, FR-10.2, AC-19, AC-26 |
-| [T-102](backlog/T-102-two-repo-end-to-end.md) two repo end to end | R2 | M | blocked (by T-052) | FR-1.7, AC-1, AC-2 |
+| [T-102](backlog/T-102-two-repo-end-to-end.md) two repo end to end | R2 | M | ready | FR-1.7, AC-1, AC-2 |
 | [T-103](backlog/T-103-no-llm-on-sync-guard.md) no llm on sync guard | R2 | S | ready | NFR-3, AC-18 |
 | [T-104](backlog/T-104-load-and-endurance.md) load and endurance | R2 | M | blocked (by T-004) | NFR-13 |
 | [T-105](backlog/T-105-fault-injection.md) fault injection | R2 | M | blocked (by T-055) | AC-7 |

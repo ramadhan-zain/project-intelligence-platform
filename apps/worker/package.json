@@ -18,7 +18,8 @@
     "@pip/db": "workspace:*",
     "@pip/domain": "workspace:*",
     "bullmq": "6.7.8",
-    "ioredis": "6.0.0"
+    "ioredis": "6.0.0",
+    "yaml": "2.9.1"
   },
   "exports": {
     "./runtime": {
@@ -40,6 +41,10 @@
     "./adapters/decisions": {
       "source": "./src/adapters/decisions/index.ts",
       "default": "./dist/adapters/decisions/index.js"
+    },
+    "./sync": {
+      "source": "./src/sync/index.ts",
+      "default": "./dist/sync/index.js"
     }
   }
 }

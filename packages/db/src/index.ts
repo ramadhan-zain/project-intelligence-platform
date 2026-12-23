@@ -194,6 +194,22 @@ export {
   RepositoryRegisteredError,
   registerRepository,
 } from "./repositories.js";
+export {
+  getSyncTarget,
+  insertSyncedCommits,
+  insertSyncedPullRequests,
+  knownDecisionBlobs,
+  knownDocumentBlobs,
+  markSynchronized,
+  type SyncedCommit,
+  type SyncedDecision,
+  type SyncedDocument,
+  type SyncedPullRequest,
+  type SyncTarget,
+  type UpsertResult,
+  upsertSyncedDecision,
+  upsertSyncedDocument,
+} from "./repository-sync.js";
 export * from "./schema/index.js";
 export {
   type ConflictFilter,

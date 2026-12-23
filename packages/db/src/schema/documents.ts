@@ -190,6 +190,8 @@ export const technicalDecisions = pgTable(
     sourceCommit: text("source_commit"),
     sourceReference: text("source_reference"),
     sourceUrl: text("source_url"),
+    /** Git blob id of the source file the decision was last read from; a sync skips an unchanged file (OQ-129). */
+    blobSha: text("blob_sha"),
     ...timestamps,
   },
   (t) => [

@@ -200,6 +200,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   (open ones, or all with `?resolved=true`, newest first, paged) and `POST …/conflicts/:conflictId/resolve` marks one
   resolved by the caller, audited as `sync_conflict.resolved`, without changing the stored value; both for project
   managers (BR-006, FR-9.9, OQ-124) [T-121].
+- **Initial synchronization:** a `sync` job reads a newly connected repository at the head of its default
+  branch: `.project-sync.yaml`, Markdown tasks (applied as `task.created` events through the event processor),
+  documents, decisions, commits of the last 30 days and open pull requests, in one transaction; a second run
+  changes nothing, and the repository becomes `active` with `last_synced_at` set (FR-3.15, FR-3.7, OQ-125–OQ-129).
+  Repositories are read through a reader port; the GitHub reader comes with T-040, so `sync` jobs are refused
+  until then [T-052].
 
 ### Changed
 
