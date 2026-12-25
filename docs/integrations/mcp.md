@@ -76,6 +76,7 @@ never an empty list, so the agent knows to ask rather than assume there is nothi
 
 | Symptom | Cause |
 |---|---|
+| `claude mcp list` shows `pip` "Pending approval" | a `--scope project` server: start `claude` in the repository once and approve it |
 | `401 unauthorized` | token missing, mistyped, revoked or expired; or `PIP_MCP_TOKEN` not set where Claude Code started |
 | `not_found` for a project you can see | the token belongs to another organization: a token reaches one |
 | `ambiguous` from `get_document` | two repositories hold that path: pass `repository_id` |
