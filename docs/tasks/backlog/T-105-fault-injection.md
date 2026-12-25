@@ -1,6 +1,6 @@
 # T-105 — Fault injection
 
-**Phase:** 9 — Testing · **Release:** R2 · **Status:** blocked (by T-055) · **Size:** M
+**Phase:** 9 — Testing · **Release:** R2 · **Status:** ready · **Size:** M
 **Satisfies:** AC-7 · **Depends on:** T-055 · **Gated by:** —
 **Files:** `tests/integration/faults/`
 

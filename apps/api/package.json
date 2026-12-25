@@ -36,6 +36,14 @@
     "./context": {
       "source": "./src/services/context/index.ts",
       "default": "./dist/services/context/index.js"
+    },
+    "./membership": {
+      "source": "./src/membership.ts",
+      "default": "./dist/membership.js"
+    },
+    "./errors": {
+      "source": "./src/errors.ts",
+      "default": "./dist/errors.js"
     }
   },
   "devDependencies": {

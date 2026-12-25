@@ -1,6 +1,6 @@
 # T-085 — Traceability chain view
 
-**Phase:** 8 — UI · **Release:** R4 · **Status:** blocked (by T-080, T-084, T-044) · **Size:** L
+**Phase:** 8 — UI · **Release:** R4 · **Status:** blocked (by T-080, T-084) · **Size:** L
 **Satisfies:** FR-5.10 · **Depends on:** T-080, T-084, T-044 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/requirements/[id]/trace/`
 

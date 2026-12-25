@@ -17,16 +17,21 @@ import {
   type DecisionEntry,
   type DocumentReach,
   type DocumentView,
+  findDocumentsByPath,
+  getDocumentView,
   getRepository,
   getTaskView,
   listDecisions,
   listDocuments,
   listMilestones,
   listProjectActivity,
+  listProjectRequirements,
+  listRelatedEntities,
   listRepositories,
   listTaskRequirements,
   listTasks,
   type Project,
+  type RelatedEntityType,
   type RelatedRequirement,
   type TaskView,
   type TenantTransaction,
@@ -56,6 +61,10 @@ export const CONTEXT_LIMITS = {
   /** Characters of one document's content when content is asked for, and of all of them together. */
   content: 8_000,
   contentBudget: 24_000,
+  /** Characters of the one document `documentById` / `documentByPath` returns (T-063). */
+  document: 24_000,
+  /** Items per section of `relatedEntities`. */
+  related: 20,
 } as const;
 
 /** The section the caller's grants do not reach; REST and MCP answer it as `403` / a tool error. */
@@ -67,8 +76,23 @@ export class ContextForbiddenError extends Error {
 
 /** A task or repository named by id that is not in the project (or not readable): `404`. */
 export class ContextNotFoundError extends Error {
-  constructor(readonly entity: "task" | "repository") {
-    super(`${entity === "task" ? "Task" : "Repository"} not found`);
+  constructor(readonly entity: "task" | "repository" | "document" | RelatedEntityType) {
+    super(`${NOT_FOUND_LABELS[entity]} not found`);
+  }
+}
+const NOT_FOUND_LABELS = {
+  task: "Task",
+  repository: "Repository",
+  document: "Document",
+  requirement: "Requirement",
+  pull_request: "Pull request",
+  commit: "Commit",
+} as const;
+
+/** A document path that more than one repository of the project holds: the caller names the repository. */
+export class ContextAmbiguousError extends Error {
+  constructor(readonly matches: number) {
+    super(`${matches} repositories hold a document at this path; name the repository`);
   }
 }
 
@@ -683,6 +707,218 @@ export async function repositoryContext(
     decisions: readsKnowledge
       ? await technicalDecisions(tx, scope, { repositoryId, limit: CONTEXT_LIMITS.section })
       : null,
+    omitted,
+  };
+}
+
+/** The project's requirements, or those related to one task, each with its approved version (T-063). */
+export async function projectRequirements(
+  tx: TenantTransaction,
+  scope: ContextScope,
+  query: { statuses?: readonly string[]; taskId?: string; limit?: number } = {},
+): Promise<Bounded<RequirementContext>> {
+  if (query.taskId) {
+    const { requirements } = await relatedRequirements(tx, scope, query.taskId, query);
+    return requirements;
+  }
+  if (!readsProjectKnowledge(scope)) throw new ContextForbiddenError("requirements");
+  const { items, total } = await listProjectRequirements(tx, scope.project.id, {
+    statuses: query.statuses,
+    limit: bound(query.limit, "requirements"),
+  });
+  return bounded(items.map(toRequirement), total);
+}
+
+/** One document with its content (at most `CONTEXT_LIMITS.document` characters), version and provenance. */
+export async function documentById(
+  tx: TenantTransaction,
+  scope: ContextScope,
+  documentId: string,
+): Promise<DocumentRef> {
+  const view = await getDocumentView(tx, documentId);
+  const d = view?.document;
+  // A document the caller does not reach is not found, as on the document routes (OQ-045).
+  if (!view || !d || d.projectId !== scope.project.id) throw new ContextNotFoundError("document");
+  if (!readsDocument(scope, d.visibility as DocumentVisibility, d.createdBy)) {
+    throw new ContextNotFoundError("document");
+  }
+  const content = d.content ?? "";
+  return {
+    ...toDocumentRef(view),
+    content: content.slice(0, CONTEXT_LIMITS.document),
+    content_truncated: content.length > CONTEXT_LIMITS.document,
+  };
+}
+
+/** The document at `path` (in `repositoryId`, when several repositories hold one there), as `documentById`. */
+export async function documentByPath(
+  tx: TenantTransaction,
+  scope: ContextScope,
+  path: string,
+  repositoryId?: string,
+): Promise<DocumentRef> {
+  const ids = await findDocumentsByPath(tx, scope.project.id, path, repositoryId);
+  const readable: DocumentRef[] = [];
+  for (const id of ids) {
+    try {
+      readable.push(await documentById(tx, scope, id));
+    } catch (err) {
+      if (!(err instanceof ContextNotFoundError)) throw err;
+    }
+  }
+  const [first] = readable;
+  if (!first) throw new ContextNotFoundError("document");
+  if (readable.length > 1) throw new ContextAmbiguousError(readable.length);
+  return first;
+}
+
+interface Related {
+  id: string;
+  /** How the item is tied to the entity: a link source (OQ-101), `qa_result`, `design_reference`, `document`. */
+  linked_by?: string;
+  provenance: Provenance;
+}
+
+export interface RelatedEntitiesContext {
+  entity: { type: RelatedEntityType; id: string; label: string };
+  tasks: (Related & { external_id: string | null; title: string; status: string })[] | null;
+  requirements: Bounded<RequirementContext> | null;
+  pull_requests:
+    | (Related & { number: number; title: string; status: string; repository: string; url: string })[]
+    | null;
+  commits:
+    | (Related & { sha: string; message_excerpt: string; repository: string; url: string | null })[]
+    | null;
+  qa_results:
+    | (Related & { title: string; test_status: string; result: string | null; tested_at: string | null })[]
+    | null;
+  decisions: (Related & { external_id: string | null; title: string })[] | null;
+  documents: (Related & { title: string })[];
+  /** Sections the caller's grants do not reach. */
+  omitted: string[];
+}
+
+const PLATFORM_PROVENANCE: Provenance = { authority: "authoritative", source: { type: "platform" } };
+
+/** Git activity comes from the provider; it is authoritative there (FR-4.8). */
+const gitProvenance = (repository: string, url: string | null, commit?: string): Provenance => ({
+  authority: "authoritative",
+  source: { type: "git_provider", repository, url, ...(commit ? { commit } : {}) },
+});
+
+/** What a root entity needs before anything about it is shown. */
+const ROOT_SECTION: Record<RelatedEntityType, string> = {
+  task: "tasks",
+  requirement: "requirements",
+  pull_request: "activity",
+  commit: "activity",
+};
+
+/**
+ * What one task, requirement, pull request or commit of the project is linked to (T-063, `get_related_entities`):
+ * each section only where the caller's grants reach (else `omitted`), each holding at most `CONTEXT_LIMITS.related`.
+ */
+export async function relatedEntities(
+  tx: TenantTransaction,
+  scope: ContextScope,
+  entityType: RelatedEntityType,
+  entityId: string,
+): Promise<RelatedEntitiesContext> {
+  const readsTasks = allows(scope, "task.read");
+  const readsActivity = allows(scope, "activity.read");
+  const readsKnowledge = readsProjectKnowledge(scope);
+  const reaches = { tasks: readsTasks, requirements: readsKnowledge, activity: readsActivity };
+  if (!reaches[ROOT_SECTION[entityType] as keyof typeof reaches]) {
+    throw new ContextForbiddenError(ROOT_SECTION[entityType]);
+  }
+  const found = await listRelatedEntities(tx, entityType, entityId, CONTEXT_LIMITS.related);
+  if (!found.root || found.root.projectId !== scope.project.id) throw new ContextNotFoundError(entityType);
+
+  const omitted: string[] = [];
+  const when = <T>(allowed: boolean, section: string, value: () => T): T | null => {
+    if (allowed) return value();
+    omitted.push(section);
+    return null;
+  };
+  const requirements =
+    entityType === "task" && readsKnowledge
+      ? (await relatedRequirements(tx, scope, entityId, { limit: CONTEXT_LIMITS.related })).requirements
+      : null;
+  if (entityType === "task" && !readsKnowledge) omitted.push("requirements");
+  return {
+    entity: { type: entityType, id: entityId, label: found.root.label },
+    tasks: when(readsTasks, "tasks", () =>
+      found.tasks.map((t) => ({
+        id: t.id,
+        external_id: t.externalId,
+        title: t.title,
+        status: t.status,
+        linked_by: t.linkSource,
+        provenance: {
+          authority: "authoritative" as const,
+          source: {
+            type: t.source.adapterType ?? "platform",
+            repository: t.source.repository,
+            path: t.source.path,
+            url: t.source.url,
+          },
+        },
+      })),
+    ),
+    requirements,
+    pull_requests: when(readsActivity, "pull_requests", () =>
+      found.pullRequests.map((p) => ({
+        id: p.id,
+        number: p.number,
+        title: p.title,
+        status: p.status,
+        repository: shortName(p.repository),
+        url: p.url,
+        linked_by: p.linkSource,
+        provenance: gitProvenance(p.repository, p.url),
+      })),
+    ),
+    commits: when(readsActivity, "commits", () =>
+      found.commits.map((c) => ({
+        id: c.id,
+        sha: c.sha,
+        message_excerpt: excerpt(c.message) ?? "",
+        repository: shortName(c.repository),
+        url: c.url,
+        linked_by: c.linkSource,
+        provenance: gitProvenance(c.repository, c.url, c.sha),
+      })),
+    ),
+    qa_results: when(readsKnowledge, "qa_results", () =>
+      found.qaResults.map((q) => ({
+        id: q.id,
+        title: q.title,
+        test_status: q.testStatus,
+        result: q.result,
+        tested_at: iso(q.testedAt),
+        provenance: PLATFORM_PROVENANCE,
+      })),
+    ),
+    decisions: when(readsKnowledge, "decisions", () =>
+      found.decisions.map((d) => ({
+        id: d.id,
+        external_id: d.externalId,
+        title: d.title,
+        linked_by: d.source,
+        provenance: {
+          authority: authorityOf(d.origin),
+          source: { type: d.origin, path: d.sourcePath, url: d.sourceUrl },
+        },
+      })),
+    ),
+    documents: found.documents
+      .filter((d) => readsDocument(scope, d.visibility as DocumentVisibility, d.createdBy))
+      .map((d) => ({
+        id: d.id,
+        title: d.title,
+        linked_by: "document_link",
+        provenance: { authority: authorityOf(d.origin), source: { type: d.origin, path: d.sourcePath } },
+      })),
     omitted,
   };
 }

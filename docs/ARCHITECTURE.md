@@ -112,8 +112,8 @@ written to `generated_summaries`, never to authoritative tables (BR-003).
 
 | Failure | Effect | Recovery |
 |---|---|---|
-| Worker down | events accumulate in Redis / as unprocessed rows; dashboards stay readable | restart; backlog drains |
-| Redis down | intake still stores raw events, enqueue fails → event marked `pending_enqueue` | recovery job re-enqueues on Redis return |
+| Worker down | events accumulate in Redis / as unprocessed rows; dashboards stay readable; a job killed mid-run leaves nothing (one transaction) | restart; backlog drains; the dead worker's job is taken back when its lock lapses (BullMQ stalled jobs) |
+| Redis down | intake still stores raw events, enqueue fails → event `pending_enqueue` (no `enqueued_at`) | recovery job (every 5 minutes, T-055, OQ-144) re-enqueues events with no sync result, and initial syncs of integrations left `pending` |
 | GitHub unreachable | pull sync jobs retry; webhooks resent by GitHub (redelivery) | scheduled consistency pull (OQ-017) |
 | PostgreSQL down | API `/health` fails, intake answers `503` so senders retry | restore / restart; see `OPERATIONS.md` |
 | MCP down | agents lose context; REST and web unaffected | restart |

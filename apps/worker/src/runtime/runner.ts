@@ -10,7 +10,15 @@ import {
   type TenantTransaction,
   withTenant,
 } from "@pip/db";
-import { type Job, type JobsOptions, type Processor, Queue, UnrecoverableError, Worker } from "bullmq";
+import {
+  type Job,
+  type JobsOptions,
+  type Processor,
+  Queue,
+  UnrecoverableError,
+  Worker,
+  type WorkerOptions,
+} from "bullmq";
 import type { Redis } from "ioredis";
 import { isUuid, readTenant, type TenantJobData } from "./job.js";
 import { authorize } from "./permissions.js";
@@ -156,6 +164,8 @@ export interface QueueWorkerOptions<T extends TenantJobData> {
   onDeadLetter?: DeadLetterHook<T>;
   concurrency?: number;
   log?: Log;
+  /** How a dead worker's job is taken back (BullMQ stalled jobs); defaults: 30 s lock, checked every 30 s. */
+  stall?: Pick<WorkerOptions, "lockDuration" | "stalledInterval" | "maxStalledCount">;
 }
 
 /** A BullMQ worker on `queue` running `handler` through the tenant-scoped processor. */
@@ -167,6 +177,7 @@ export function startQueueWorker<T extends TenantJobData>(opts: QueueWorkerOptio
     {
       connection: opts.connection,
       concurrency: opts.concurrency ?? 1,
+      ...opts.stall,
     },
   );
 }

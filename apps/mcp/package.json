@@ -14,8 +14,12 @@
     "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@pip/api": "workspace:*",
     "@pip/contracts": "workspace:*",
-    "@pip/db": "workspace:*"
+    "@pip/db": "workspace:*",
+    "@pip/domain": "workspace:*",
+    "zod": "4.6.7"
   },
   "exports": {
     "./server": {

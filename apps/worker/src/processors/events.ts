@@ -2,7 +2,15 @@
 // checks its payload, hands it to the processor of its type, and records the one sync result of the event,
 // all in the job's tenant transaction. A processor writes records, version rows and conflicts and queues the
 // realtime change in the same transaction. No step calls an LLM (NFR-3).
-import { type CanonicalTaskUpdate, EventType, upcastPayload } from "@pip/contracts";
+import {
+  type CanonicalTaskUpdate,
+  EventType,
+  type GitBranchCreatedPayloadV1,
+  type GitCommitCreatedPayloadV1,
+  type GitPullRequestPayloadV1,
+  type GitPushPayloadV1,
+  upcastPayload,
+} from "@pip/contracts";
 import {
   getIntegrationConfiguration,
   getProjectEvent,
@@ -13,6 +21,8 @@ import {
 } from "@pip/db";
 import { AuthorityConfigError, type AuthorityTable, DEFAULT_AUTHORITY, withOverrides } from "@pip/domain";
 import { isUuid, type JobHandler, JobRefusedError, type TenantJobData } from "../runtime/index.js";
+import { processPullRequest } from "./git-pull-request.js";
+import { processBranchCreated, processCommitCreated, processPush } from "./git-push.js";
 import type { Outcome } from "./outcome.js";
 import { processTaskEvent } from "./tasks.js";
 
@@ -37,6 +47,14 @@ const PROCESSORS: Partial<Record<EventType, Processor>> = {
   "task.created": taskProcessor,
   "task.updated": taskProcessor,
   "task.deleted": taskProcessor,
+  // Git activity is not resolved against the authority table: the provider is its only source (FR-4.8).
+  "git.branch_created": (tx, event, payload) =>
+    processBranchCreated(tx, event, payload as GitBranchCreatedPayloadV1),
+  "git.push": (tx, event, payload) => processPush(tx, event, payload as GitPushPayloadV1),
+  "git.commit_created": (tx, event, payload) =>
+    processCommitCreated(tx, event, payload as GitCommitCreatedPayloadV1),
+  "git.pull_request": (tx, event, payload) =>
+    processPullRequest(tx, event, payload as GitPullRequestPayloadV1),
 };
 
 /** The authority table for events of `integrationId`: the defaults with its overrides (OQ-090). */

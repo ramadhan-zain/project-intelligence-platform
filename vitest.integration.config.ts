@@ -10,5 +10,8 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     fileParallelism: false,
+    // The MCP client's dependencies publish a `source` export of raw TypeScript, which Node will not load from
+    // node_modules: Vite transforms them instead (T-063).
+    server: { deps: { inline: ["@modelcontextprotocol/sdk", "eventsource-parser", "eventsource"] } },
   },
 });

@@ -83,6 +83,8 @@ export const projectEvents = pgTable(
     // Deduplication (FR-9.6); the target of ON CONFLICT DO NOTHING.
     unique("project_events_source_event_key").on(t.integrationId, t.sourceName, t.externalEventId),
     index("project_events_project_occurred_idx").on(t.projectId, t.occurredAt),
+    // The recovery pass scans each organization's recent events for those never processed (T-055).
+    index("project_events_organization_created_idx").on(t.organizationId, t.createdAt),
     check("project_events_source_type_check", oneOf("source_type", EVENT_SOURCE_TYPES)),
     // Without an integration the unique key cannot deduplicate, so only these sources may omit it.
     check(

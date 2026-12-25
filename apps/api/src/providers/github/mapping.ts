@@ -63,7 +63,9 @@ function pullRequestAction(action: string | null, pr: Json): string | null {
   switch (action) {
     case "opened":
       return "opened";
+    // An edit of a closed pull request would read as a reopening: `updated` means open (OQ-142).
     case "edited":
+      return pr.state === "closed" ? null : "updated";
     case "synchronize":
     case "reopened":
       return "updated";
