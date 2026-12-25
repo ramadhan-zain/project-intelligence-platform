@@ -1,6 +1,6 @@
-// Reads of the context engine (T-060, FR-7.3, OQ-140) that no screen has yet: technical decisions by a structured
-// text match (no vectors, BR-018), and the requirements related to a task. Both run in the caller's tenant
-// context; the engine decides who may read them.
+// Reads of the context engine (T-060, T-063, FR-7.3, OQ-140) that no screen has yet: technical decisions by a
+// structured text match (no vectors, BR-018), requirements, documents by path, what an entity is linked to. All run
+// in the caller's tenant context; the engine decides who may read them.
 import { type SQL, sql } from "drizzle-orm";
 import type { TenantTransaction } from "./tenant.js";
 
@@ -167,7 +167,39 @@ export async function listTaskRequirements(
     where cardinality(related.relations) > 0
     order by r.code
     limit ${filter.limit ?? 20}`)) as unknown as Record<string, unknown>[];
-  return rows.map((r) => ({
+  return rows.map((r) => toRequirement(r, r.relations as RequirementRelation[]));
+}
+
+/** The project's requirements by code, each with its latest approved version (T-063, `get_project_requirements`). */
+export async function listProjectRequirements(
+  tx: TenantTransaction,
+  projectId: string,
+  filter: { statuses?: readonly string[]; limit?: number } = {},
+): Promise<{ items: RelatedRequirement[]; total: number }> {
+  const statuses = filter.statuses?.length
+    ? sql`and r.status in (${sql.join(
+        filter.statuses.map((s) => sql`${s}`),
+        sql`, `,
+      )})`
+    : sql``;
+  const rows = (await tx.execute(sql`
+    select r.id, r.code, r.title, r.status, r.approval_status, r.version, r.priority,
+      v.version as approved_version, v.title as approved_title, v.description as approved_description,
+      v.acceptance_criteria as approved_criteria, v.approved_at, count(*) over ()::int as total
+    from requirements r
+    left join lateral (
+      select * from requirement_versions rv
+      where rv.requirement_id = r.id and rv.approval_status = 'approved'
+      order by rv.version desc limit 1
+    ) v on true
+    where r.project_id = ${projectId} ${statuses}
+    order by r.code
+    limit ${filter.limit ?? 20}`)) as unknown as Record<string, unknown>[];
+  return { items: rows.map((r) => toRequirement(r, [])), total: (rows[0]?.total as number | undefined) ?? 0 };
+}
+
+function toRequirement(r: Record<string, unknown>, relations: RequirementRelation[]): RelatedRequirement {
+  return {
     id: r.id as string,
     code: r.code as string,
     title: r.title as string,
@@ -175,7 +207,7 @@ export async function listTaskRequirements(
     approvalStatus: r.approval_status as string,
     version: r.version as number,
     priority: r.priority as string | null,
-    relations: r.relations as RequirementRelation[],
+    relations,
     approved:
       r.approved_version == null
         ? null
@@ -186,5 +218,304 @@ export async function listTaskRequirements(
             acceptanceCriteria: r.approved_criteria as string,
             approvedAt: r.approved_at ? new Date(r.approved_at as string) : null,
           },
-  }));
+  };
+}
+
+/** Documents of the project (not deleted) at `path`, newest change first; several repositories may share a path. */
+export async function findDocumentsByPath(
+  tx: TenantTransaction,
+  projectId: string,
+  path: string,
+  repositoryId?: string,
+): Promise<string[]> {
+  const repository = repositoryId ? sql`and repository_id = ${repositoryId}` : sql``;
+  const rows = (await tx.execute(sql`
+    select id from documents
+    where project_id = ${projectId} and source_path = ${path} and deleted_at is null ${repository}
+    order by updated_at desc, id
+    limit 10`)) as unknown as { id: string }[];
+  return rows.map((r) => r.id);
+}
+
+/** Kinds of entity `listRelatedEntities` starts from (T-063, `get_related_entities`). */
+export const RELATED_ENTITY_TYPES = ["task", "requirement", "pull_request", "commit"] as const;
+export type RelatedEntityType = (typeof RELATED_ENTITY_TYPES)[number];
+
+export interface RelatedEntities {
+  /** The entity itself: its project and a label; null when the current organization has no such entity. */
+  root: { projectId: string; label: string } | null;
+  tasks: {
+    id: string;
+    externalId: string | null;
+    title: string;
+    status: string;
+    linkSource: string;
+    /** Where the task comes from; `adapterType` null for a platform task. */
+    source: {
+      adapterType: string | null;
+      repository: string | null;
+      path: string | null;
+      url: string | null;
+    };
+  }[];
+  pullRequests: {
+    id: string;
+    number: number;
+    title: string;
+    status: string;
+    repository: string;
+    url: string;
+    linkSource: string;
+  }[];
+  commits: {
+    id: string;
+    sha: string;
+    message: string;
+    repository: string;
+    url: string | null;
+    linkSource: string;
+  }[];
+  qaResults: {
+    id: string;
+    title: string;
+    testStatus: string;
+    result: string | null;
+    testedAt: Date | null;
+  }[];
+  decisions: {
+    id: string;
+    externalId: string | null;
+    title: string;
+    /** How the decision was tied to the change. */
+    source: string;
+    origin: string;
+    sourcePath: string | null;
+    sourceUrl: string | null;
+  }[];
+  /** Documents linked to the entity, with what the caller's reach is checked against. */
+  documents: {
+    id: string;
+    title: string;
+    visibility: string;
+    createdBy: string | null;
+    origin: string;
+    sourcePath: string | null;
+  }[];
+}
+
+const rowsOf = async (tx: TenantTransaction, query: SQL) =>
+  (await tx.execute(query)) as unknown as Record<string, unknown>[];
+
+/**
+ * What one task, requirement, pull request or commit is linked to: tasks (through the git link tables, QA results,
+ * design references and shared documents), pull requests and commits (git links), QA results, technical decisions
+ * (decision changes), and linked documents. Suppressed links are left out (OQ-101). Each list holds at most `limit`.
+ */
+export async function listRelatedEntities(
+  tx: TenantTransaction,
+  entityType: RelatedEntityType,
+  entityId: string,
+  limit = 20,
+): Promise<RelatedEntities> {
+  const empty: RelatedEntities = {
+    root: null,
+    tasks: [],
+    pullRequests: [],
+    commits: [],
+    qaResults: [],
+    decisions: [],
+    documents: [],
+  };
+  const rootQuery = {
+    task: sql`select project_id, coalesce(external_id || ' ', '') || title as label from tasks where id = ${entityId}`,
+    requirement: sql`select project_id, code || ' ' || title as label from requirements where id = ${entityId}`,
+    pull_request: sql`select project_id, '#' || number || ' ' || title as label
+      from pull_requests where id = ${entityId}`,
+    commit: sql`select project_id, left(sha, 12) || ' ' || split_part(message, E'\n', 1) as label
+      from commits where id = ${entityId}`,
+  }[entityType];
+  const [root] = await rowsOf(tx, rootQuery);
+  if (!root) return empty;
+  const result: RelatedEntities = {
+    ...empty,
+    root: { projectId: root.project_id as string, label: root.label as string },
+  };
+
+  const taskColumns = sql`t.id, t.external_id, t.title, t.status, t.source_path, t.source_url,
+    (select i.adapter_type from repository_integrations i where i.id = t.integration_id) as adapter_type,
+    (select r.external_id from repository_integrations i join repositories r on r.id = i.repository_id
+      where i.id = t.integration_id) as source_repository`;
+  const toTasks = (rows: Record<string, unknown>[]) =>
+    rows.map((r) => ({
+      id: r.id as string,
+      externalId: r.external_id as string | null,
+      title: r.title as string,
+      status: r.status as string,
+      linkSource: r.link_source as string,
+      source: {
+        adapterType: r.adapter_type as string | null,
+        repository: r.source_repository as string | null,
+        path: r.source_path as string | null,
+        url: r.source_url as string | null,
+      },
+    }));
+  const toPullRequests = (rows: Record<string, unknown>[]) =>
+    rows.map((r) => ({
+      id: r.id as string,
+      number: r.number as number,
+      title: r.title as string,
+      status: r.status as string,
+      repository: r.repository as string,
+      url: r.url as string,
+      linkSource: r.link_source as string,
+    }));
+  const toCommits = (rows: Record<string, unknown>[]) =>
+    rows.map((r) => ({
+      id: r.id as string,
+      sha: r.sha as string,
+      message: r.message as string,
+      repository: r.repository as string,
+      url: r.url as string | null,
+      linkSource: r.link_source as string,
+    }));
+  const decisionsOf = (where: SQL) =>
+    rowsOf(
+      tx,
+      sql`select distinct on (d.id) d.id, d.external_id, d.title, dc.source, d.origin, d.source_path, d.source_url
+        from decision_changes dc join technical_decisions d on d.id = dc.decision_id
+        where ${where} order by d.id limit ${limit}`,
+    );
+  const toDecisions = (rows: Record<string, unknown>[]) =>
+    rows.map((r) => ({
+      id: r.id as string,
+      externalId: r.external_id as string | null,
+      title: r.title as string,
+      source: r.source as string,
+      origin: r.origin as string,
+      sourcePath: r.source_path as string | null,
+      sourceUrl: r.source_url as string | null,
+    }));
+  const qaOf = async (where: SQL) =>
+    (
+      await rowsOf(
+        tx,
+        sql`select id, title, test_status, result, tested_at from qa_results q
+          where ${where} order by coalesce(tested_at, created_at) desc limit ${limit}`,
+      )
+    ).map((r) => ({
+      id: r.id as string,
+      title: r.title as string,
+      testStatus: r.test_status as string,
+      result: r.result as string | null,
+      testedAt: r.tested_at ? new Date(r.tested_at as string) : null,
+    }));
+
+  if (entityType === "task") {
+    result.pullRequests = toPullRequests(
+      await rowsOf(
+        tx,
+        sql`select p.id, p.number, p.title, p.status, r.external_id as repository, p.url, l.source as link_source
+          from task_pull_requests l join pull_requests p on p.id = l.pull_request_id
+          join repositories r on r.id = p.repository_id
+          where l.task_id = ${entityId} and not l.suppressed order by p.updated_at desc limit ${limit}`,
+      ),
+    );
+    result.commits = toCommits(
+      await rowsOf(
+        tx,
+        sql`select c.id, c.sha, c.message, r.external_id as repository, c.url, l.source as link_source
+          from task_commits l join commits c on c.id = l.commit_id join repositories r on r.id = c.repository_id
+          where l.task_id = ${entityId} and not l.suppressed order by c.committed_at desc limit ${limit}`,
+      ),
+    );
+    result.qaResults = await qaOf(sql`q.task_id = ${entityId}`);
+    result.decisions = toDecisions(
+      await decisionsOf(sql`dc.commit_id in (
+          select commit_id from task_commits where task_id = ${entityId} and not suppressed)
+        or dc.pull_request_id in (
+          select pull_request_id from task_pull_requests where task_id = ${entityId} and not suppressed)`),
+    );
+  } else if (entityType === "requirement") {
+    result.tasks = toTasks(
+      await rowsOf(
+        tx,
+        sql`select distinct on (t.id) ${taskColumns}, x.link_source from (
+            select task_id, 'qa_result' as link_source from qa_results
+              where requirement_id = ${entityId} and task_id is not null
+            union all
+            select task_id, 'design_reference' from design_references
+              where requirement_id = ${entityId} and task_id is not null
+            union all
+            select a.entity_id, 'document' from document_links a join document_links b on b.document_id = a.document_id
+              join documents doc on doc.id = a.document_id and doc.deleted_at is null
+              where a.entity_type = 'task' and b.entity_type = 'requirement' and b.entity_id = ${entityId}
+          ) x join tasks t on t.id = x.task_id
+          order by t.id, x.link_source limit ${limit}`,
+      ),
+    );
+    result.qaResults = await qaOf(sql`q.requirement_id = ${entityId}`);
+  } else {
+    const link = entityType === "pull_request" ? sql`task_pull_requests` : sql`task_commits`;
+    const column = entityType === "pull_request" ? sql`pull_request_id` : sql`commit_id`;
+    result.tasks = toTasks(
+      await rowsOf(
+        tx,
+        sql`select ${taskColumns}, l.source as link_source from ${link} l join tasks t on t.id = l.task_id
+          where l.${column} = ${entityId} and not l.suppressed order by t.updated_at desc limit ${limit}`,
+      ),
+    );
+    result.decisions = toDecisions(await decisionsOf(sql`dc.${column} = ${entityId}`));
+  }
+
+  if (entityType === "task" || entityType === "requirement") {
+    const documents = await rowsOf(
+      tx,
+      sql`select d.id, d.title, d.visibility, d.created_by, d.origin, d.source_path
+        from document_links l join documents d on d.id = l.document_id
+        where l.entity_type = ${entityType} and l.entity_id = ${entityId} and d.deleted_at is null
+        order by d.updated_at desc limit ${limit}`,
+    );
+    result.documents = documents.map((r) => ({
+      id: r.id as string,
+      title: r.title as string,
+      visibility: r.visibility as string,
+      createdBy: r.created_by as string | null,
+      origin: r.origin as string,
+      sourcePath: r.source_path as string | null,
+    }));
+  }
+  return result;
+}
+
+const ENTITY_TABLES = {
+  task: sql`tasks`,
+  requirement: sql`requirements`,
+  pull_request: sql`pull_requests`,
+  commit: sql`commits`,
+  document: sql`documents`,
+  repository: sql`repositories`,
+} as const;
+export type ProjectEntityType = keyof typeof ENTITY_TABLES;
+
+/**
+ * The project of a task, requirement, pull request, commit, document or repository of the current organization
+ * (RLS hides any other), so a caller holding only an id can be checked against that project (T-063). Null when
+ * there is none; a deleted document or removed repository counts as none.
+ */
+export async function findEntityProject(
+  tx: TenantTransaction,
+  entityType: ProjectEntityType,
+  entityId: string,
+): Promise<string | null> {
+  const live =
+    entityType === "document"
+      ? sql`and deleted_at is null`
+      : entityType === "repository"
+        ? sql`and removed_at is null`
+        : sql``;
+  const [row] = await rowsOf(
+    tx,
+    sql`select project_id from ${ENTITY_TABLES[entityType]} where id = ${entityId} ${live}`,
+  );
+  return (row?.project_id as string | undefined) ?? null;
 }

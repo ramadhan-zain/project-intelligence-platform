@@ -1,0 +1,2 @@
+-- Sync recovery (T-055, FR-3.20, OQ-144): the recovery pass finds each organization's recent unprocessed events.
+CREATE INDEX "project_events_organization_created_idx" ON "project_events" USING btree ("organization_id","created_at");

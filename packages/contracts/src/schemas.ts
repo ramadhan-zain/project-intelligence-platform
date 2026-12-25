@@ -7,6 +7,7 @@ import { CanonicalTaskStatus, DocumentCategory } from "./enums.js";
 import { EVENT_TYPES, EventEnvelope } from "./events/envelope.js";
 import { EVENT_PAYLOAD_SCHEMAS } from "./events/registry.js";
 import { HealthResponse } from "./health.js";
+import { McpReadToolInputs } from "./mcp/tools.js";
 
 /**
  * Every schema whose JSON Schema is snapshotted in packages/contracts/snapshots/.
@@ -22,6 +23,7 @@ export const SNAPSHOT_SCHEMAS: Record<string, z.ZodType> = {
   "project-sync": ProjectSyncConfig,
   "canonical-task": CanonicalTask,
   "canonical-document": CanonicalDocument,
+  "mcp-tools": McpReadToolInputs,
   ...eventPayloadSnapshots(),
 };
 

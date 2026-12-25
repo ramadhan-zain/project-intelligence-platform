@@ -25,8 +25,16 @@ export { createDatabase, createSql, pingDatabase } from "./client.js";
 export {
   type DecisionEntry,
   type DecisionFilter,
+  findDocumentsByPath,
+  findEntityProject,
   listDecisions,
+  listProjectRequirements,
+  listRelatedEntities,
   listTaskRequirements,
+  type ProjectEntityType,
+  RELATED_ENTITY_TYPES,
+  type RelatedEntities,
+  type RelatedEntityType,
   type RelatedRequirement,
   type RequirementRelation,
 } from "./context.js";
@@ -104,6 +112,28 @@ export {
   type RecordedEvents,
   recordEvents,
 } from "./events.js";
+export {
+  applyPullRequestChange,
+  type Branch,
+  type Commit,
+  type GitCommit,
+  type GitScope,
+  getBranch,
+  listPullRequestHistory,
+  markBranchDeleted,
+  NULL_SHA,
+  PULL_REQUEST_ACTION_RANK,
+  type PullRequest,
+  type PullRequestApplied,
+  type PullRequestChange,
+  type PullRequestHistoryAction,
+  type PullRequestStatus,
+  pullRequestStatusAfter,
+  pushAppliedFrom,
+  recordBranchCreated,
+  recordCommit,
+  setBranchHead,
+} from "./git.js";
 export {
   connectGithubIntegration,
   disconnectGithubIntegration,
@@ -205,6 +235,12 @@ export {
   updateProjectMember,
 } from "./projects.js";
 export { notifyProjectChange, PROJECT_CHANGES_CHANNEL } from "./realtime.js";
+export {
+  listStalledInitialSyncs,
+  listUnprocessedEvents,
+  type UnprocessedEvent,
+  type UnprocessedEventFilter,
+} from "./recovery.js";
 export {
   getRepository,
   type IntegrationStatus,

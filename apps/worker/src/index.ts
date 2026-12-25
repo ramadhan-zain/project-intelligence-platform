@@ -7,6 +7,7 @@ import { handleEventJob } from "./processors/events.js";
 import { githubReaderFromEnv } from "./providers/github/index.js";
 import { JobRefusedError, startQueueWorker } from "./runtime/index.js";
 import { createSyncJobHandler, recordFailedSync } from "./sync/job.js";
+import { eventQueueProducer, RECOVERY_JOB, RECOVERY_SCHEDULE, runRecovery } from "./sync/recovery.js";
 import {
   CONSISTENCY_JOB,
   CONSISTENCY_SCHEDULE,
@@ -42,12 +43,19 @@ const sync = startQueueWorker({
 
 // Daily retention (T-056, OQ-023, OQ-135); a bad period in the environment stops the worker at start. The hybrid
 // consistency pull (T-053, OQ-017) queues an incremental sync of every pull and hybrid integration every 6 hours.
+// Sync recovery (T-055, OQ-144) hands unprocessed events and lost initial syncs back to the queues every 5 minutes.
 const syncProducer = syncQueueProducer(connection);
+const eventProducer = eventQueueProducer(connection);
 const retention = await startRetention(db, connection, retentionConfig(), [
   {
     name: CONSISTENCY_JOB,
     schedule: CONSISTENCY_SCHEDULE,
     run: () => runConsistencyPulls(db, syncProducer.enqueue),
+  },
+  {
+    name: RECOVERY_JOB,
+    schedule: RECOVERY_SCHEDULE,
+    run: () => runRecovery(db, { events: eventProducer.enqueue, sync: syncProducer.enqueue }),
   },
 ]);
 
@@ -61,7 +69,13 @@ console.log(
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
-    await Promise.all([events.close(), sync.close(), retention.close(), syncProducer.queue.close()]);
+    await Promise.all([
+      events.close(),
+      sync.close(),
+      retention.close(),
+      syncProducer.queue.close(),
+      eventProducer.queue.close(),
+    ]);
     connection.disconnect();
     await sql.end({ timeout: 5 });
     process.exit(0);

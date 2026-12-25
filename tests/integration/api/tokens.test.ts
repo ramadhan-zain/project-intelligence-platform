@@ -28,7 +28,7 @@ let mcpUrl: string;
 beforeAll(async () => {
   await owner`delete from auth_rate_limits`;
   app = buildServer({ checks: {}, auth: { db, config, mailer: new CaptureMailer({ log: () => {} }) } });
-  mcp = buildMcpServer({ resolveToken: (presented) => resolveApiToken(db, presented) });
+  mcp = buildMcpServer({ db, resolveToken: (presented) => resolveApiToken(db, presented) });
   await new Promise<void>((resolve) => mcp.listen(0, "127.0.0.1", resolve));
   mcpUrl = `http://127.0.0.1:${(mcp.address() as AddressInfo).port}/mcp`;
 });
@@ -71,8 +71,26 @@ const withSession = (method: Method, url: string, cookie: string, payload?: obje
   app.inject({ method, url, cookies: { pip_session: cookie }, ...(payload ? { payload } : {}) });
 const withToken = (method: Method, url: string, token: string, payload?: object) =>
   app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(payload ? { payload } : {}) });
+/** An MCP `initialize` request (T-063); 200 once the token is accepted. */
 const mcpCall = (token?: string) =>
-  fetch(mcpUrl, { method: "POST", headers: token ? { authorization: `Bearer ${token}` } : {} });
+  fetch(mcpUrl, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "tokens-test", version: "0" },
+      },
+    }),
+  });
 
 async function createToken(by: Account, body: object = {}) {
   const res = await withSession("POST", "/api/tokens", by.cookie, {
@@ -120,7 +138,7 @@ describe("API tokens (T-062)", () => {
     const projects = `/api/projects?organization_id=${a.orgId}`;
 
     expect((await withToken("GET", projects, token)).statusCode).toBe(200);
-    expect((await mcpCall(token)).status).toBe(501);
+    expect((await mcpCall(token)).status).toBe(200);
 
     expect((await withSession("DELETE", `/api/tokens/${id}`, a.cookie)).statusCode).toBe(204);
 

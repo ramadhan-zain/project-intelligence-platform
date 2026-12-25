@@ -21,6 +21,9 @@ import {
 import { HttpError } from "./errors.js";
 import type { Principal } from "./principal.js";
 
+/** What the standing checks read of a caller: who they are, and the token they came with (MCP, T-063). */
+export type Caller = Pick<Principal, "userId" | "token">;
+
 export interface OrganizationStanding {
   role: OrganizationRole;
   organizationName: string;
@@ -39,7 +42,7 @@ export interface ProjectStanding {
  * The caller's organization memberships as an actor without project roles. An API token sees only its own
  * organization (OQ-137): every other one is as if the user were not a member.
  */
-async function loadActor(db: Database, principal: Principal) {
+async function loadActor(db: Database, principal: Caller) {
   const all = await listMemberships(db, principal.userId);
   const memberships = principal.token
     ? all.filter((m) => m.organization.id === principal.token?.organizationId)
@@ -60,7 +63,7 @@ async function loadActor(db: Database, principal: Principal) {
 /** The caller's active membership in `orgId`. Not an active member → `404 not_found` (no leak). */
 export async function requireMember(
   db: Database,
-  principal: Principal,
+  principal: Caller,
   orgId: string,
 ): Promise<OrganizationStanding> {
   const { memberships, actor } = await loadActor(db, principal);
@@ -72,7 +75,7 @@ export async function requireMember(
 /** As `requireMember`, and the caller may manage the organization (owner, admin); else `403 forbidden`. */
 export async function requireAdmin(
   db: Database,
-  principal: Principal,
+  principal: Caller,
   orgId: string,
   refusal = "Only owners and admins manage the organization",
 ): Promise<OrganizationStanding> {
@@ -104,7 +107,7 @@ export function projectGrants(actor: Actor, project: Project): { actor: Actor; r
  */
 export async function requireProject(
   db: Database,
-  principal: Principal,
+  principal: Caller,
   projectId: string,
   action: Action = "project.read",
   refusal = "Only owners, admins and the project's managers manage the project",
@@ -129,7 +132,7 @@ export async function requireProject(
  */
 export async function requireTask(
   db: Database,
-  principal: Principal,
+  principal: Caller,
   taskId: string,
   action: Action = "task.read",
   refusal = "Your project role does not allow changing tasks",
@@ -151,7 +154,7 @@ export async function requireTask(
  */
 export async function requireRepository(
   db: Database,
-  principal: Principal,
+  principal: Caller,
   repositoryId: string,
   action: Action,
   refusal: string,

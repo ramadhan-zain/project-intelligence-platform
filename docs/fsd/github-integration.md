@@ -1,7 +1,8 @@
 # GitHub integration
 
-**Version:** 1.0 (2026-12-25) — frozen by T-040; a change is a new minor (additive) or major version.
-**Changelog:** 1.0 intake live: signature, delivery ids and dedup, response, installation events, push-triggered
+**Version:** 1.1 (2026-12-25) — frozen by T-040; a change is a new minor (additive) or major version.
+**Changelog:** 1.1 `pull_request.edited` of a closed pull request is not consumed; git events applied (T-041, T-042,
+OQ-141, OQ-142) · 1.0 intake live: signature, delivery ids and dedup, response, installation events, push-triggered
 incremental sync, the reader and `GITHUB_API_URL` (T-040, T-053, OQ-138, OQ-139) · 0.2 fixtures from documented
 example payloads (T-003, OQ-136) and the mock (T-045) · 0.1 consumed webhook events and mapping (FR-4.1–FR-4.5).
 
@@ -60,7 +61,7 @@ is a new `schema_version`.
 | `installation_repositories.added` | `git.repository_connected` | repository integration status → `connected`, enqueue initial sync |
 | `create` (ref_type branch) | `git.branch_created` | branch; task links from branch name |
 | `push` | `git.push` + `git.commit_created` per commit | commits, changed files, task links from messages; doc/task source changes → incremental sync |
-| `pull_request.opened` / `edited` / `synchronize` | `git.pull_request` (opened / updated) | PR; task links from title / body / branch |
+| `pull_request.opened` / `edited` (open only) / `synchronize` / `reopened` | `git.pull_request` (opened / updated) | PR; task links from title / body / branch |
 | `pull_request_review.submitted` (approved / changes_requested) | `git.pull_request` (approved / changes_requested) | PR review state |
 | `pull_request.closed` merged=true / false | `git.pull_request` (merged / closed) | PR; merged state of linked work (FR-4.9) |
 | `release.published` | `git.release` | release; released state (OQ-018) |
@@ -68,8 +69,9 @@ is a new `schema_version`.
 `installation_repositories.added` carries each repository's id and full name but no default branch: the initial
 sync of the new integration reads `GET /repos/{owner}/{repo}` and records `git.repository_connected` (entity: the
 default branch; external id `connected:<integration>:<installation>`) before it reads the repository. The
-registered default branch stays the one the manager chose (T-122). Until T-041 – T-044 add their processors, the
-`git.*` events are stored with sync result `skipped` (OQ-115).
+registered default branch stays the one the manager chose (T-122). The worker applies `git.branch_created`,
+`git.push`, `git.commit_created` (T-041, OQ-141) and `git.pull_request` (T-042, OQ-142); `git.repository_connected`
+and `git.release` are stored with sync result `skipped` until T-044 (OQ-115).
 
 **Reader.** The worker reads through the App's installation token (`apps/worker/src/providers/github/`): an App
 JWT (RS256, 10 minutes) buys the token, kept until a minute before it expires. Endpoints: `GET /repos/{o}/{r}`,

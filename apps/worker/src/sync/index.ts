@@ -24,6 +24,16 @@ export type {
   RepositoryReader,
 } from "./reader.js";
 export {
+  type EnqueueEventJobs,
+  eventQueueProducer,
+  RECOVERY_DEFAULTS,
+  RECOVERY_JOB,
+  RECOVERY_SCHEDULE,
+  type RecoveryOptions,
+  type RecoveryReport,
+  runRecovery,
+} from "./recovery.js";
+export {
   CONSISTENCY_JOB,
   CONSISTENCY_SCHEDULE,
   type ConsistencyReport,

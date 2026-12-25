@@ -260,6 +260,19 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Context engine:** project overview, repository context, tasks by status, recent activity, related
   requirements of a task and technical decisions as bounded, provenance-marked answers from records only, with
   the caller's grants, for the coming REST and MCP endpoints (FR-7.1–FR-7.4, NFR-5, OQ-140) [T-060].
+- **Commit and branch sync:** GitHub branch-created, push and commit events store branches with their head and
+  commits with their changed files, once per repository and sha however often they arrive; a late push never moves
+  a branch back, and a push to all zeros marks the branch deleted (FR-4.3, FR-4.4, FR-4.8, OQ-141) [T-041].
+- **Pull request sync:** pull request events keep each pull request's state and its full status history (opened,
+  updated, approved, changes requested, merged, closed); GitHub's time and the action order decide the state, not
+  arrival order; a merge is announced as `pull_request.merged` on the realtime stream (FR-4.5, OQ-142) [T-042].
+- **MCP read tools:** the MCP server serves the eight read tools of MCP tools contract 1.0 over Streamable HTTP
+  with an API token: project overview, repository context, tasks, recent activity, requirements, technical
+  decisions, documents and related entities, each item with its provenance; what the token's user may not read is
+  a tool error. User guide `docs/integrations/mcp.md` (FR-8.1, AC-14, AC-15, AC-19, OQ-143) [T-063].
+- **Sync recovery:** every 5 minutes the worker hands stored events that never got a sync result back to the
+  queue (those stored while Redis was down, and those whose job was lost) and re-queues initial syncs that never
+  ran; a worker killed mid-job is taken over without applying anything twice (FR-3.20, AC-7, OQ-144) [T-055].
 
 ### Changed
 
@@ -272,6 +285,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 ### Fixed
 
 - `/health` answers 503 with the dependency `down` when its check throws or hangs (1.5 s), instead of 500 [T-112].
+- An edit of a closed GitHub pull request no longer reads as a reopening: `pull_request.edited` of a closed pull
+  request is not consumed (github-integration.md 1.1) [T-042].
 
 ### Deployment
 
@@ -293,6 +308,10 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `RETENTION_PAYLOAD_DAYS`, `RETENTION_AUDIT_DAYS`, `RETENTION_SYNC_RUN_DAYS`, `RETENTION_DRY_RUN` in `.env`;
   consider one run with `RETENTION_DRY_RUN=true` first [T-056].
 - New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
+- New migration `0022_sync_recovery` (one index on `project_events`): applied by the `migrate` service, or
+  `make db-migrate` locally, before starting the worker [T-055].
+- The MCP image now carries the API's context engine and `@modelcontextprotocol/sdk`; `/mcp` answers MCP
+  requests instead of `501` [T-063].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].

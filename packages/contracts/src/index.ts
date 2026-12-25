@@ -5,4 +5,5 @@ export * from "./constants.js";
 export * from "./enums.js";
 export * from "./events/index.js";
 export * from "./health.js";
+export * from "./mcp/index.js";
 export * from "./schemas.js";

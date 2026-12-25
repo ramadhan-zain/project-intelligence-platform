@@ -1,6 +1,6 @@
 # T-044 — Release detection and branch states
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-042) · **Size:** S
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** ready · **Size:** S
 **Satisfies:** FR-4.9, BR-007 · **Depends on:** T-013, T-042 · **Gated by:** —
 **Files:** `apps/worker/src/processors/git-release.ts`
 

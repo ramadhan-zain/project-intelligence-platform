@@ -64,6 +64,7 @@ export const GitRepositoryConnectedPayloadV1 = z.looseObject({
 });
 
 export const GitBranchCreatedPayloadV1 = z.looseObject({ name: BranchName });
+export type GitBranchCreatedPayloadV1 = z.infer<typeof GitBranchCreatedPayloadV1>;
 
 export const GitPushPayloadV1 = z.looseObject({
   /** Full ref, e.g. `refs/heads/main`. */
@@ -74,6 +75,7 @@ export const GitPushPayloadV1 = z.looseObject({
   /** Each commit also arrives as its own `git.commit_created`. */
   commits: z.array(CommitSha).max(2048),
 });
+export type GitPushPayloadV1 = z.infer<typeof GitPushPayloadV1>;
 
 /** FR-4.4: sha, message, author, time, changed files, branch. */
 export const GitCommitCreatedPayloadV1 = z.looseObject({
@@ -85,6 +87,7 @@ export const GitCommitCreatedPayloadV1 = z.looseObject({
   changed_files: z.array(FilePath).max(5000),
   url: z.url().optional(),
 });
+export type GitCommitCreatedPayloadV1 = z.infer<typeof GitCommitCreatedPayloadV1>;
 
 /** Pull request state transitions of FR-4.3. */
 export const PULL_REQUEST_ACTIONS = [
@@ -112,6 +115,7 @@ export const GitPullRequestPayloadV1 = z.looseObject({
   merged_at: Timestamp.nullable().optional(),
   merge_commit_sha: CommitSha.nullable().optional(),
 });
+export type GitPullRequestPayloadV1 = z.infer<typeof GitPullRequestPayloadV1>;
 
 /** OQ-018, OQ-039. */
 export const GitReleasePayloadV1 = z.looseObject({

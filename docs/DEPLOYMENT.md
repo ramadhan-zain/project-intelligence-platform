@@ -78,8 +78,9 @@ applies pending migrations as the owner before `api` and `worker` start; `up --w
 repositories to connect (after registering them in the project). Redeliver one webhook from the App's "Advanced"
 page: it answers `202`; a push appears on the project timeline.
 
-**Claude Code / MCP clients** (T-063): users create an API token in the dashboard and add
-`https://$SITE_ADDRESS/mcp` as an MCP server with that token.
+**Claude Code / MCP clients** (T-063): users create an API token (`POST /api/tokens`, no screen yet) and add
+`https://$SITE_ADDRESS/mcp` as an MCP server with that token (`docs/integrations/mcp.md`). Check:
+`curl -si -X POST https://$SITE_ADDRESS/mcp` answers `401` with `WWW-Authenticate: Bearer`.
 
 ## 6. Hand-over
 

@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@pip/api": "workspace:*",
     "@pip/cli": "workspace:*",
     "@pip/contracts": "workspace:*",
