@@ -1,6 +1,6 @@
 // Auth routes (T-030, T-119, FR-1.2): sign-up, sign-in (password, GitHub), sign-out, session (R-01), password
 // reset, and the invitation routes (R-02). Error shape, cookie and rate limit: OQ-057, OQ-058. API tokens for
-// agents are T-062.
+// agents: api-tokens.ts (T-062).
 import {
   forgotPasswordRoute,
   getSessionRoute,
@@ -18,6 +18,7 @@ import { HttpError } from "../errors.js";
 import { CaptureMailer, type Mailer } from "../mail/index.js";
 import type { Authenticate, Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
+import { withApiTokens } from "./api-tokens.js";
 import { type BetterAuth, createBetterAuth } from "./better-auth.js";
 import type { AuthConfig } from "./config.js";
 import { invitationNotFound, registerInvitationRoutes, toInvitationHttpError } from "./invitations.js";
@@ -64,6 +65,7 @@ export function createAuthenticator(auth: BetterAuth): Authenticate {
       type: "user",
       userId: user.id,
       sessionId: session.id,
+      token: null,
       user: { id: user.id, name: user.name, email: user.email, image: user.image ?? null },
     };
   };
@@ -75,7 +77,7 @@ export function registerAuthRoutes(
 ): void {
   const auth = createBetterAuth(db, config, mailer);
   const rateLimit = createRateLimit(db, config.rateLimit);
-  app.authenticate = createAuthenticator(auth);
+  app.authenticate = withApiTokens(db, createAuthenticator(auth));
 
   /** Password sign-in through Better Auth; sets the session cookie on `reply`. */
   async function signIn(req: FastifyRequest, reply: FastifyReply, email: string, password: string) {

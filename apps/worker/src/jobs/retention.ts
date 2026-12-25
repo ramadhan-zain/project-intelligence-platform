@@ -123,24 +123,39 @@ export async function runRetention(
   return report;
 }
 
+/** Another scheduled job of the `maintenance` queue, e.g. the consistency pull (T-053). */
+export interface MaintenanceJob {
+  name: string;
+  schedule: { pattern: string; tz: string };
+  run: () => Promise<unknown>;
+}
+
 /**
- * Schedules the daily retention job on the `maintenance` queue and starts its worker. The job carries no
- * organization: it lists them and enters each tenant context itself.
+ * Schedules the daily retention job (and any `others`) on the `maintenance` queue and starts the one worker that
+ * runs them by name. The jobs carry no organization: each lists them and enters each tenant context itself.
  */
 export async function startRetention(
   db: Database,
   connection: Redis,
   config: RetentionConfig = retentionConfig(),
+  others: MaintenanceJob[] = [],
 ): Promise<{ close: () => Promise<void> }> {
   const queue = new Queue(QUEUES.maintenance, { connection });
-  await queue.upsertJobScheduler(RETENTION_JOB, RETENTION_SCHEDULE, {
-    name: RETENTION_JOB,
-    opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: { count: 30 } },
-  });
+  const jobs: MaintenanceJob[] = [
+    { name: RETENTION_JOB, schedule: RETENTION_SCHEDULE, run: () => runRetention(db, config) },
+    ...others,
+  ];
+  for (const job of jobs) {
+    await queue.upsertJobScheduler(job.name, job.schedule, {
+      name: job.name,
+      opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 }, removeOnComplete: { count: 30 } },
+    });
+  }
   const worker = new Worker(
     QUEUES.maintenance,
     async (job) => {
-      if (job.name === RETENTION_JOB) return runRetention(db, config);
+      const known = jobs.find((j) => j.name === job.name);
+      if (known) return known.run();
       throw new Error(`unknown maintenance job ${job.name}`);
     },
     { connection },

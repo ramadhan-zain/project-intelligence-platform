@@ -4,8 +4,15 @@ import { Redis } from "ioredis";
 import { retentionConfig, startRetention } from "./jobs/retention.js";
 import { releaseVersion } from "./lib/version.js";
 import { handleEventJob } from "./processors/events.js";
+import { githubReaderFromEnv } from "./providers/github/index.js";
 import { JobRefusedError, startQueueWorker } from "./runtime/index.js";
 import { createSyncJobHandler, recordFailedSync } from "./sync/job.js";
+import {
+  CONSISTENCY_JOB,
+  CONSISTENCY_SCHEDULE,
+  runConsistencyPulls,
+  syncQueueProducer,
+} from "./sync/schedule.js";
 
 const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", {
   maxRetriesPerRequest: null,
@@ -14,20 +21,35 @@ const { db, sql } = createDatabase();
 
 // Each `events` job applies one stored event in its organization's tenant scope (T-051).
 const events = startQueueWorker({ db, connection, queue: QUEUES.events, handler: handleEventJob });
-// Each `sync` job reads a repository through its provider's reader (T-052, T-054, OQ-126). The GitHub reader comes
-// with T-040; until then a sync job is refused, dead-lettered and kept as a failed run (OQ-132).
+// Each `sync` job reads a repository through its provider's reader (T-052, T-054, OQ-126): GitHub through the App's
+// installation token (T-040). Without App credentials only an explicit `GITHUB_API_URL` (the mock) is read; else a
+// sync job is refused, dead-lettered and kept as a failed run (OQ-132).
+const readerFor = githubReaderFromEnv(process.env);
 const sync = startQueueWorker({
   db,
   connection,
   queue: QUEUES.sync,
-  handler: createSyncJobHandler(({ provider }) => {
-    throw new JobRefusedError(`job refused: no repository reader for provider ${provider}`);
-  }),
+  handler: createSyncJobHandler(
+    readerFor ??
+      (({ provider }) => {
+        throw new JobRefusedError(
+          `job refused: no repository reader for provider ${provider} (set GITHUB_APP_ID)`,
+        );
+      }),
+  ),
   onDeadLetter: recordFailedSync,
 });
 
-// Daily retention (T-056, OQ-023, OQ-135); a bad period in the environment stops the worker at start.
-const retention = await startRetention(db, connection, retentionConfig());
+// Daily retention (T-056, OQ-023, OQ-135); a bad period in the environment stops the worker at start. The hybrid
+// consistency pull (T-053, OQ-017) queues an incremental sync of every pull and hybrid integration every 6 hours.
+const syncProducer = syncQueueProducer(connection);
+const retention = await startRetention(db, connection, retentionConfig(), [
+  {
+    name: CONSISTENCY_JOB,
+    schedule: CONSISTENCY_SCHEDULE,
+    run: () => runConsistencyPulls(db, syncProducer.enqueue),
+  },
+]);
 
 console.log(
   JSON.stringify({
@@ -39,7 +61,7 @@ console.log(
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.on(signal, async () => {
-    await Promise.all([events.close(), sync.close(), retention.close()]);
+    await Promise.all([events.close(), sync.close(), retention.close(), syncProducer.queue.close()]);
     connection.disconnect();
     await sql.end({ timeout: 5 });
     process.exit(0);

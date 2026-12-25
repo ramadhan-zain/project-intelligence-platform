@@ -1,6 +1,6 @@
 # T-061 — Context caching and invalidation
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-060) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** ready · **Size:** M
 **Satisfies:** FR-7.8, NFR-4 · **Depends on:** T-060 · **Gated by:** —
 **Files:** `apps/api/src/services/context/cache.ts`
 

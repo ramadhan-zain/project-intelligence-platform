@@ -1,6 +1,6 @@
 # T-106 — Uat harness
 
-**Phase:** 9 — Testing · **Release:** R3 · **Status:** blocked (by T-102) · **Size:** M
+**Phase:** 9 — Testing · **Release:** R3 · **Status:** ready · **Size:** M
 **Satisfies:** tooling · **Depends on:** T-102 · **Gated by:** —
 **Files:** `docs/uat/UAT.md`, `tools/seed/`
 

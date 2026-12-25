@@ -1,8 +1,18 @@
-// The `sync` queue (ARCHITECTURE.md §2; OQ-129, OQ-130, OQ-132): a job `{ kind, integration_id }` runs an initial
-// sync or a full resync of one integration through its provider's reader. A job that fails for good is kept as a
+// The `sync` queue (ARCHITECTURE.md §2; OQ-129, OQ-130, OQ-132, OQ-139): a job `{ kind, integration_id }` runs an
+// initial sync, a full resync or an incremental sync of one integration through its provider's reader. A job that fails for good is kept as a
 // `failed` run and sets the integration to `error`.
 import { BUILT_IN_ADAPTER_VERSION, SyncRunKind } from "@pip/contracts";
-import { getSyncTarget, markIntegrationError, recordSyncRun } from "@pip/db";
+import {
+  GITHUB_ADAPTER_TYPE,
+  getSyncTarget,
+  markEventsEnqueued,
+  markIntegrationError,
+  recordEvents,
+  recordSyncRun,
+  type SyncTarget,
+  type TenantTransaction,
+} from "@pip/db";
+import { processEvent } from "../processors/events.js";
 import {
   type DeadLetterHook,
   isUuid,
@@ -11,8 +21,9 @@ import {
   type TenantJobData,
 } from "../runtime/index.js";
 import { runFullResync } from "./full.js";
+import { runIncrementalSync } from "./incremental.js";
 import { runInitialSync } from "./initial.js";
-import type { ReaderFactory } from "./reader.js";
+import type { ReaderFactory, RepositoryReader } from "./reader.js";
 
 /** What a `sync` job carries. */
 export interface SyncJobData extends TenantJobData {
@@ -43,8 +54,15 @@ export function createSyncJobHandler(
       externalId: target.repository.externalId,
       url: target.repository.url,
       integrationId: target.integrationId,
+      configuration: target.configuration,
     });
-    const run = kind.data === "full" ? runFullResync : runInitialSync;
+    if (kind.data === "initial") await recordConnected(tx, target, reader);
+    const run =
+      kind.data === "full"
+        ? runFullResync
+        : kind.data === "incremental"
+          ? runIncrementalSync
+          : runInitialSync;
     const report = await run(tx, target, reader);
     log({
       msg: `${kind.data} sync finished`,
@@ -60,6 +78,49 @@ export function createSyncJobHandler(
     });
     return report;
   };
+}
+
+/**
+ * `git.repository_connected` (FR-4.3, github-integration.md §Mapping): when the GitHub App connected the repository,
+ * its initial sync reads the repository's id and default branch (the webhook carries none) and records the event,
+ * once per integration and installation, applied here like the sync's own events.
+ */
+async function recordConnected(tx: TenantTransaction, target: SyncTarget, reader: RepositoryReader) {
+  if (target.adapterType !== GITHUB_ADAPTER_TYPE || !reader.describe) return;
+  const repository = await reader.describe();
+  const installation = (target.configuration as { github?: { installation_id?: number } }).github
+    ?.installation_id;
+  const payload = {
+    provider: target.repository.provider,
+    external_id: repository.id,
+    full_name: repository.full_name,
+    default_branch: repository.default_branch,
+  };
+  const { stored } = await recordEvents(tx, [
+    {
+      organizationId: target.organizationId,
+      projectId: target.projectId,
+      repositoryId: target.repository.id,
+      integrationId: target.integrationId,
+      eventType: "git.repository_connected",
+      schemaVersion: 1,
+      sourceType: "git_provider",
+      sourceName: "github",
+      adapterVersion: null,
+      entityType: "branch",
+      entityExternalId: repository.default_branch,
+      externalEventId: `connected:${target.integrationId}:${installation ?? "none"}`,
+      occurredAt: new Date(),
+      sequence: null,
+      payload,
+      rawText: JSON.stringify(payload),
+    },
+  ]);
+  await markEventsEnqueued(
+    tx,
+    stored.map((e) => e.id),
+  );
+  for (const event of stored) await processEvent(tx, event);
 }
 
 /**

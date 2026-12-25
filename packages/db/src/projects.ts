@@ -142,7 +142,7 @@ const projectColumns = {
   targetDate: projects.targetDate,
   myRole: sql<ProjectRole | null>`(select pm.role from project_members pm
     where pm.project_id = ${projects.id} and pm.user_id = app.current_user_id())`,
-  repositoryCount: sql<number>`(select count(*) from repositories r where r.project_id = ${projects.id})::int`,
+  repositoryCount: sql<number>`(select count(*) from repositories r where r.project_id = ${projects.id} and r.removed_at is null)::int`,
   taskCounts: {
     open: sql<number>`(select count(*) from tasks t
       where t.project_id = ${projects.id} and t.status not in ('done', 'cancelled'))::int`,

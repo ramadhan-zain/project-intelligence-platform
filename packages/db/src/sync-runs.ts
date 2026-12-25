@@ -2,7 +2,7 @@
 // integration is kept with its counts and diagnostics; a run that failed sets the integration to `error`. The
 // repository scope lookup lets `/api/repositories/:repositoryId/*` find its organization before a tenant is set.
 import type { SyncRunKind, SyncRunResult } from "@pip/contracts";
-import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
 import type { IntegrationStatus } from "./repositories.js";
 import { syncRuns } from "./schema/events.js";
@@ -45,6 +45,44 @@ export async function recordSyncRun(tx: TenantTransaction, run: NewSyncRun): Pro
     .returning();
   if (!row) throw new Error("sync run not stored");
   return row;
+}
+
+/** The head commit of the integration's latest succeeded run, or null before any (T-053: the incremental base). */
+export async function lastSyncedCommit(tx: TenantTransaction, integrationId: string): Promise<string | null> {
+  const [row] = await tx
+    .select({ commitSha: syncRuns.commitSha })
+    .from(syncRuns)
+    .where(
+      and(
+        eq(syncRuns.integrationId, integrationId),
+        eq(syncRuns.result, "succeeded"),
+        isNotNull(syncRuns.commitSha),
+      ),
+    )
+    .orderBy(desc(syncRuns.finishedAt), desc(syncRuns.createdAt))
+    .limit(1);
+  return row?.commitSha ?? null;
+}
+
+/**
+ * The current organization's integrations the consistency pull reads (OQ-017, OQ-139): sync mode `pull` or
+ * `hybrid`, synchronized at least once (`active`) or failing (`error`), of a repository that is not removed.
+ */
+export async function listScheduledIntegrations(
+  tx: TenantTransaction,
+): Promise<{ integrationId: string; projectId: string }[]> {
+  return tx
+    .select({ integrationId: repositoryIntegrations.id, projectId: repositoryIntegrations.projectId })
+    .from(repositoryIntegrations)
+    .innerJoin(repositories, eq(repositories.id, repositoryIntegrations.repositoryId))
+    .where(
+      and(
+        inArray(repositoryIntegrations.syncMode, ["pull", "hybrid"]),
+        inArray(repositoryIntegrations.status, ["active", "error"]),
+        isNull(repositories.removedAt),
+      ),
+    )
+    .orderBy(repositoryIntegrations.id);
 }
 
 /** The integration's latest runs, newest first. */

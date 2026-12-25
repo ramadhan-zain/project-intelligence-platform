@@ -1,7 +1,8 @@
-// Project and repository screens (T-072, FR-1.3, FR-1.6, FR-3.19; S-05, S-06, S-07) against the dev stack: create
-// a project from the project list, edit it, register two repositories, see an integration's health and last
-// errors, and start a full resync that the audit log records. Integrations are connected by the GitHub App
-// (T-040), so this test writes one with a failed run as the owner role (`make test-e2e` loads infra/.env).
+// Project and repository screens (T-072, T-122, FR-1.3, FR-1.6, FR-3.19; S-05, S-06, S-07) against the dev stack:
+// create a project from the project list, edit it, register two repositories, edit one's default branch and remove
+// it, see an integration's health and last errors, and start a full resync that the audit log records.
+// Integrations are connected by the GitHub App (T-040), so this test writes one with a failed run as the owner role
+// (`make test-e2e` loads infra/.env).
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
@@ -45,6 +46,21 @@ test("create a project, register two repositories, see health and resync", async
   await expect(page.getByRole("link", { name: `acme-${id}/web` })).toBeVisible();
   await expect(page.getByRole("link", { name: `acme-${id}/api` })).toBeVisible();
   await expect(page.getByText("Sync starts when the GitHub integration is connected.")).toHaveCount(2);
+
+  // T-122: edit a default branch, then remove a repository; the confirm says what happens to synced records.
+  const apiRow = page.getByRole("row", { name: new RegExp(`acme-${id}/api`) });
+  await apiRow.getByRole("button", { name: "Edit default branch" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit default branch" });
+  await edit.getByLabel("Default branch").fill("develop");
+  await edit.getByRole("button", { name: "Save" }).click();
+  await expect(edit).toBeHidden();
+  await expect(apiRow.getByText("develop", { exact: true })).toBeVisible();
+  await apiRow.getByRole("button", { name: "Remove" }).click();
+  const remove = page.getByRole("dialog", { name: `Remove acme-${id}/api?` });
+  await expect(remove.getByText(/stay in the project as read-only history/)).toBeVisible();
+  await remove.getByRole("button", { name: "Remove repository" }).click();
+  await expect(remove).toBeHidden();
+  await expect(page.getByRole("link", { name: `acme-${id}/api` })).toHaveCount(0);
 
   // No integration yet: the resync says so.
   const web = page.getByRole("row", { name: new RegExp(`acme-${id}/web`) });

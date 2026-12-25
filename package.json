@@ -30,6 +30,7 @@
     "@pip/contracts": "workspace:*",
     "@pip/db": "workspace:*",
     "@pip/domain": "workspace:*",
+    "@pip/mcp": "workspace:*",
     "@pip/worker": "workspace:*",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.6",

@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.15 (2026-12-23) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.17 (2026-12-25) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -28,6 +28,10 @@ tiles, blocked list and trend (R-21); `progress` filled and `settings.progress_r
 1.14 sync conflict review: list a project's conflicts (keyset cursor, `resolved`) and resolve one (audited) (T-121, OQ-124).
 1.15 repository full resync request (audited) and integration health with adapter version, latest runs and
 diagnostics; error codes `no_integration`, `integration_paused`, `unavailable` (T-054, OQ-130–OQ-134).
+1.16 personal API tokens: list, create (plaintext once), revoke; a token authenticates every `member` route in its
+organization and scopes, account routes need a session (T-062, OQ-137).
+1.17 repository edit (`PATCH`, default branch, `If-Match`) and soft removal (`DELETE`), both audited; `version` on
+the repository (T-122, OQ-077).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -38,7 +42,9 @@ is checked by `tests/contract/openapi.test.ts`; after an intended change run `ma
 **Base path** `/api` (except `/health`). JSON in and out, `snake_case` fields.
 
 **Auth.** Session cookie `pip_session` (web, OQ-002, OQ-058; `__Secure-pip_session` in production) or
-`Authorization: Bearer <API token>` (agents, OQ-020). Routes are `none` (public) or `member`; a `member` route
+`Authorization: Bearer <API token>` (agents, OQ-020): looked up on every request; the token's organization is the
+only one it sees (any other answers `404`), a `read` token gets `403 forbidden` on anything but `GET`, and account
+routes (`/api/auth/*`, `/api/invitations/*`, `/api/tokens*`, `POST /api/organizations`) answer `403` (OQ-137). Routes are `none` (public) or `member`; a `member` route
 without a valid session answers `401 unauthorized`. Auth routes are contract routes like every other (OQ-057),
 rate-limited per client address.
 
@@ -110,6 +116,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
 | GET/POST | `/api/projects/:projectId/repositories` | repositories (S-07): anyone who reads the project lists, by `external_id`; owner, admin and manager register (`provider`, `external_id` `owner/name`, optional `url`, `default_branch` default `main`); `integration_status`, `last_synced_at` read-only; one repository once per organization (`409 already_registered`); audited (OQ-075–OQ-077) | R1 |
+| PATCH/DELETE | `/api/projects/:projectId/repositories/:repositoryId` | owner, admin and manager change the default branch (`If-Match`, `409 version_conflict` with `current`) or remove the repository: it stops synchronizing (integrations paused, integration tokens revoked) and leaves the list; its synchronized records stay as history; registering it again to the project brings it back; both audited (T-122, OQ-077) | R1 |
 | GET/POST/PATCH | `/api/projects/:projectId/tasks`, `/api/tasks/:taskId` | tasks (S-08, S-09, R-10, R-12, R-13): list (`q`, `status`, `priority`, `type`, `label`, `assignee` = id / `me` / `none`, `source` = repository id / `platform`, `milestone_id`, `blocked`, sort `updated_at`, `due_date`, `priority`, `title`, `status`, `total`) for anyone who reads the project; create platform-native tasks only (`task.write`, OQ-095); read with `dependencies { blocking, blocked_by }`, `field_ownership`, `lock_reason` and `editable_fields`; change with `If-Match` (`task.write`): a changed value of a field the task's source owns → `422 source_owned` (FR-8.3, OQ-094); `start_date` after `due_date` refused on platform-native tasks (OQ-035); assignee must be an active member who reads the project (OQ-093) | R1 |
 | GET | `/api/projects/:projectId/tasks/counts?group_by=status\|assignee\|repository\|milestone` | `{ items: [{ key, label, count }] }` with the list's filters; `none` / `platform` for no value (R-11) | R1 |
 | GET | `/api/tasks/:taskId/history` | versions newest first, each with `changes: [{ field, before, after }]` and actor (FR-5.5, R-14, OQ-091) | R1 |
@@ -128,7 +135,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/repositories/:repositoryId/health` | integration health (FR-3.18, FR-3.19): per integration `health` (`ok`, `degraded`, `down`), `reasons`, `paused`, `adapter_version`, `sync_mode`, `status`, `last_success_at`, the 10 latest runs (kind, result, commit, adapter version, times, counts, `diagnostic_counts`, error) and the latest run's `diagnostics` and `task_sources`; `project.manage` (OQ-132–OQ-134) | R2 |
 | GET/PATCH | `/api/repositories/:id/integration` | integration configuration | R2 |
 | GET | `/api/projects/:projectId/context/*` | context engine (overview, tasks, activity, decisions, requirements) | R3 |
-| GET/POST | `/api/tokens` | API tokens | R3 |
+| GET/POST/DELETE | `/api/tokens`, `/api/tokens/:tokenId` | personal API tokens (FR-8.5): the caller's own in one organization (`organization_id`), newest first, revoked ones included; create (`name`, `scopes` `read` / `write`, default `read`, optional future `expires_at`) answers the plaintext once; revoke is refused from the next request on (REST, MCP, SSE); create and revoke audited; session only, any active member (OQ-137) | R3 |
 | GET/POST/PATCH | `/api/projects/:projectId/requirements`, `/api/requirements/:id/versions` | requirements | R4 |
 | POST | `/api/projects/:projectId/change-requests` | change requests | R4 |
 | GET/POST | `/api/projects/:projectId/approvals`, `/qa-results`, `/design-references`, `/shares` | collaboration | R4 |

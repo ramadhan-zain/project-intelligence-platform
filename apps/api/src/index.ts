@@ -16,12 +16,16 @@ const queueConnection = new Redis(redisUrl, { maxRetriesPerRequest: 1, enableOff
 const { queue: eventsQueue, enqueue } = createEventsQueue(queueConnection);
 const { queue: syncQueue, enqueue: enqueueSync } = createSyncQueue(queueConnection);
 
+// GitHub App webhooks (T-040) need the App's webhook secret; without it the route is not served.
+const githubSecret = process.env.GITHUB_WEBHOOK_SECRET;
+
 const app = buildServer({
   logger: true,
   auth: { db, config: authConfigFromEnv(), mailer: mailerFromEnv() },
   realtime: { sql },
   intake: { db, enqueue },
   enqueueSync,
+  ...(githubSecret ? { githubWebhooks: { db, secret: githubSecret, enqueue, enqueueSync } } : {}),
   checks: {
     postgres: () => pingDatabase(sql),
     redis: async () => (await redis.ping().catch(() => "")) === "PONG",

@@ -11,6 +11,7 @@ export {
   countAuthRequest,
   createOrganizationForUser,
   EmailTakenError,
+  findUserProfile,
   isSessionActive,
   listMemberships,
   type Membership,
@@ -22,15 +23,26 @@ export {
 } from "./auth.js";
 export { createDatabase, createSql, pingDatabase } from "./client.js";
 export {
+  type DecisionEntry,
+  type DecisionFilter,
+  listDecisions,
+  listTaskRequirements,
+  type RelatedRequirement,
+  type RequirementRelation,
+} from "./context.js";
+export {
   type ApiToken,
   type ApiTokenGrant,
   type ApiTokenScope,
   createApiToken,
   createIntegrationToken,
+  getApiToken,
   type IntegrationSecretRef,
   type IntegrationToken,
   type IntegrationTokenGrant,
   type IssuedToken,
+  isApiTokenLive,
+  listApiTokens,
   type NewApiToken,
   readIntegrationSecret,
   resolveApiToken,
@@ -92,6 +104,14 @@ export {
   type RecordedEvents,
   recordEvents,
 } from "./events.js";
+export {
+  connectGithubIntegration,
+  disconnectGithubIntegration,
+  findGithubRepositories,
+  GITHUB_ADAPTER_TYPE,
+  type GithubInstallation,
+  type GithubRepositoryMatch,
+} from "./github.js";
 export {
   AlreadyMemberError,
   acceptInvitation,
@@ -191,9 +211,12 @@ export {
   listRepositories,
   type NewRepository,
   type Repository,
+  type RepositoryPatch,
   type RepositoryProvider,
   RepositoryRegisteredError,
   registerRepository,
+  removeRepository,
+  updateRepository,
 } from "./repositories.js";
 export {
   getSyncTarget,
@@ -237,7 +260,9 @@ export {
 } from "./sync.js";
 export {
   findRepositoryScope,
+  lastSyncedCommit,
   listRepositoryIntegrations,
+  listScheduledIntegrations,
   listSyncRuns,
   markIntegrationError,
   type NewSyncRun,

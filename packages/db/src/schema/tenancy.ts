@@ -174,6 +174,10 @@ export const repositories = pgTable(
     defaultBranch: text("default_branch").notNull(),
     integrationStatus: text("integration_status").notNull().default("pending"),
     lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    /** Optimistic concurrency for `PATCH` with `If-Match` (T-122). */
+    version: integer("version").notNull().default(1),
+    /** Set when a manager removes the repository; its synchronized records stay as history (OQ-077). */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [

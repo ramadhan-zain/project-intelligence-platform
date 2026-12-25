@@ -1,6 +1,6 @@
 # T-066 — Context rest endpoints parity
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-060) · **Size:** S
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** ready · **Size:** S
 **Satisfies:** FR-8.4, NFR-11 · **Depends on:** T-060 · **Gated by:** —
 **Files:** `apps/api/src/routes/context.ts`
 

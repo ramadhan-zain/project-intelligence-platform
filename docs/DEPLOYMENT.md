@@ -49,7 +49,7 @@ Edit `.env`:
 | `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` | `openssl rand -hex 24` each (owner role; app role `pip_app`) |
 | `PUBLIC_URL` | `https://` + `SITE_ADDRESS` |
 | `SESSION_SECRET`, `SECRETS_ENCRYPTION_KEY` | `openssl rand -hex 32` each; keep a copy of `SECRETS_ENCRYPTION_KEY` in the password manager — without it encrypted integration secrets are lost |
-| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | from the GitHub App settings |
+| `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | from the GitHub App settings (`docs/integrations/github.md`); the private key on one line with `\n` for newlines. Without the webhook secret `/api/webhooks/github` is not served; without the App id and key the worker cannot read repositories. Leave `GITHUB_API_URL` empty |
 | `SMTP_URL`, `MAIL_FROM` | SMTP server URL (e.g. `smtps://user:change-me@smtp.example.org:465`) and sender address for invitation and password-reset e-mails. Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response instead |
 | `PIP_VERSION` | the release, e.g. `v0.1.0` (never `latest`) |
 | `PIP_IMAGE_REGISTRY` | `ghcr.io/ramadhan-zain` |
@@ -75,8 +75,8 @@ applies pending migrations as the owner before `api` and `worker` start; `up --w
 
 **GitHub App** (T-040): App settings → Webhook URL `https://$SITE_ADDRESS/api/webhooks/github`, secret =
 `GITHUB_WEBHOOK_SECRET`; permissions and events as `docs/fsd/github-integration.md`. Install the App on the
-repositories to connect. Redeliver one webhook from the App's "Advanced" page and check it appears on the
-project timeline.
+repositories to connect (after registering them in the project). Redeliver one webhook from the App's "Advanced"
+page: it answers `202`; a push appears on the project timeline.
 
 **Claude Code / MCP clients** (T-063): users create an API token in the dashboard and add
 `https://$SITE_ADDRESS/mcp` as an MCP server with that token.

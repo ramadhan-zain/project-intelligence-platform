@@ -49,6 +49,10 @@
     "./sync": {
       "source": "./src/sync/index.ts",
       "default": "./dist/sync/index.js"
+    },
+    "./providers/github": {
+      "source": "./src/providers/github/index.ts",
+      "default": "./dist/providers/github/index.js"
     }
   }
 }
