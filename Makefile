@@ -6,7 +6,7 @@ PROD := docker compose -f infra/prod/stack.yml
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev-env dev-up dev-deps down clean logs build lint format typecheck test test-up \
-	      test-down test-integration test-e2e schemas trace images db-migrate db-rotate-secrets replay-dead-letters db-schema mock-github-ping dev
+	      test-down test-integration test-e2e schemas trace images db-migrate db-rotate-secrets replay-dead-letters db-schema mock-github-serve mock-github-replay dev
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -91,5 +91,11 @@ images: ## Build all service images tagged with the root version
 db-schema: ## Regenerate docs/db-schema.md from the latest migration snapshot
 	pnpm db:schema
 
-mock-github-ping: ## Send the GitHub `ping` fixture to the dev stack (needs GITHUB_WEBHOOK_SECRET)
-	$(ENV) node --import tsx tools/github_mock/src/send.ts ping ping
+mock-github-serve: ## Serve the GitHub REST mock over tests/fixtures/repos (GITHUB_MOCK_PORT, default 8090)
+	node --import tsx tools/github_mock/src/serve.ts
+
+mock-github-replay: ## Send every GitHub webhook fixture, signed, in manifest order (needs GITHUB_WEBHOOK_SECRET)
+	$(ENV) node --import tsx tools/github_mock/src/send.ts --all
+
+mock-github-%: ## Send one fixture, e.g. mock-github-push, mock-github-pull_request.opened (fixtures/manifest.json)
+	$(ENV) node --import tsx tools/github_mock/src/send.ts $*

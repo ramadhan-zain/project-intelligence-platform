@@ -18,3 +18,5 @@ Pushes trigger incremental sync of changed sources only, and a scheduled consist
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2026-12-23: from T-045: the GitHub mock's compare knows only the head (`identical`, else 404); give it a second
+  commit (e.g. two folders per repository) when the incremental sync reads compare.

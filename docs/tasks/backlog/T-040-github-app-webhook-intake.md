@@ -1,6 +1,6 @@
 # T-040 — Github app webhook intake
 
-**Phase:** 5 — Integrations · **Release:** R2 · **Status:** blocked (by T-045) · **Size:** M
+**Phase:** 5 — Integrations · **Release:** R2 · **Status:** ready · **Size:** M
 **Satisfies:** FR-4.1, FR-4.2, FR-4.3, NFR-9 · **Depends on:** T-024, T-045 · **Gated by:** —
 **Files:** `apps/api/src/routes/webhooks-github.ts`, `docs/fsd/github-integration.md`
 
@@ -28,3 +28,7 @@ GitHub App webhooks are received, signature-verified on the raw body, deduplicat
 - 2026-12-23: from T-003 (D-010): `installation_repositories.added` carries no default branch, read it from
   `GET /repos/{owner}/{repo}`; before verifying against GitHub, replace the fixtures with recordings from a real
   test App (`github-integration.md` §Fixtures).
+- 2026-12-23: from T-045: test the GitHub reader against `createGithubMock` (`tools/github_mock/src/server.ts`,
+  base URL as the API root) and add a run of `tests/integration/worker/initial-sync.test.ts` through it (OQ-126);
+  the mock serves `GET /repos/{o}/{r}` with `default_branch` for `git.repository_connected`. Replay deliveries
+  with `sendFixture` / `replayAll` (`src/webhook.ts`); the mock checks no auth, so the token path needs its own test.

@@ -86,12 +86,12 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
-| [T-040](backlog/T-040-github-app-webhook-intake.md) github app webhook intake | R2 | M | blocked (by T-045) | FR-4.1, FR-4.2, FR-4.3, NFR-9 |
+| [T-040](backlog/T-040-github-app-webhook-intake.md) github app webhook intake | R2 | M | ready | FR-4.1, FR-4.2, FR-4.3, NFR-9 |
 | [T-041](backlog/T-041-commit-and-branch-sync.md) commit and branch sync | R2 | M | blocked (by T-040) | FR-4.3, FR-4.4, FR-4.8 |
 | [T-042](backlog/T-042-pull-request-sync.md) pull request sync | R2 | M | blocked (by T-040) | FR-4.5 |
 | [T-043](backlog/T-043-task-association.md) task association | R2 | M | blocked (by T-041, T-042) | FR-4.6, FR-4.7, BR-017 |
 | [T-044](backlog/T-044-release-detection-and-branch-states.md) release detection and branch states | R2 | S | blocked (by T-042) | FR-4.9, BR-007 |
-| [T-045](backlog/T-045-github-mock.md) github mock | R2 | S | ready | tooling |
+| [T-045](done/T-045-github-mock.md) github mock | R2 | S | done 2026-12-23 | tooling |
 | [T-046](done/T-046-markdown-task-adapter.md) markdown task adapter | R2 | M | done 2026-12-22 | FR-3.13, FR-3.10, AC-2, AC-3 |
 | [T-047](done/T-047-documentation-discovery.md) documentation discovery | R2 | M | done 2026-12-22 | FR-3.14, FR-3.11, AC-4 |
 | [T-048](done/T-048-decisions-discovery.md) decisions discovery | R2 | S | done 2026-12-22 | FR-3.5 |
