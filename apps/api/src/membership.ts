@@ -35,9 +35,15 @@ export interface ProjectStanding {
   resource: Resource;
 }
 
-/** The caller's organization memberships as an actor without project roles. */
+/**
+ * The caller's organization memberships as an actor without project roles. An API token sees only its own
+ * organization (OQ-137): every other one is as if the user were not a member.
+ */
 async function loadActor(db: Database, principal: Principal) {
-  const memberships = await listMemberships(db, principal.userId);
+  const all = await listMemberships(db, principal.userId);
+  const memberships = principal.token
+    ? all.filter((m) => m.organization.id === principal.token?.organizationId)
+    : all;
   const actor: Actor = {
     userId: principal.userId,
     organizations: memberships.map((m) => ({
@@ -105,7 +111,7 @@ export async function requireProject(
 ): Promise<ProjectStanding> {
   const notFound = () => new HttpError("not_found", "Project not found");
   const orgId = await findProjectOrganization(db, principal.userId, projectId);
-  if (!orgId) throw notFound();
+  if (!orgId || (principal.token && principal.token.organizationId !== orgId)) throw notFound();
   const project = await withTenant(db, { orgId, userId: principal.userId }, (tx) =>
     getProject(tx, projectId),
   );

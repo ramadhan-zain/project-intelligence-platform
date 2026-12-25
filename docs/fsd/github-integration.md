@@ -1,8 +1,9 @@
 # GitHub integration
 
-**Version:** 0.2 draft (2026-12-23) — to be frozen as 1.0 by T-040.
-**Changelog:** 0.2 fixtures from documented example payloads (T-003, OQ-136) and the mock (T-045) · 0.1 consumed webhook events and
-mapping (FR-4.1–FR-4.5).
+**Version:** 1.0 (2026-12-25) — frozen by T-040; a change is a new minor (additive) or major version.
+**Changelog:** 1.0 intake live: signature, delivery ids and dedup, response, installation events, push-triggered
+incremental sync, the reader and `GITHUB_API_URL` (T-040, T-053, OQ-138, OQ-139) · 0.2 fixtures from documented
+example payloads (T-003, OQ-136) and the mock (T-045) · 0.1 consumed webhook events and mapping (FR-4.1–FR-4.5).
 
 GitHub owns this contract; this file records what the platform consumes and how it maps. The mock in
 `tools/github_mock` replays a fixture payload of each event below for dev and CI (§Fixtures).
@@ -16,6 +17,38 @@ GitHub owns this contract; this file records what the platform consumes and how 
   key in `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (encrypted at rest in the DB if per-org apps are added).
 * Signature `X-Hub-Signature-256` verified on the raw body before parsing (NFR-9). Dedup key
   `X-GitHub-Delivery`.
+* `GITHUB_API_URL` (default `https://api.github.com`) is the REST root the worker reads; in dev and CI it is the
+  mock's base URL. Without `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` the worker reads only an explicit
+  `GITHUB_API_URL` (the mock checks no token); with neither, sync jobs are refused (OQ-132).
+
+## Intake (T-040, OQ-138)
+
+`POST /api/webhooks/github` is served when `GITHUB_WEBHOOK_SECRET` is set. Its answers are not the REST error table:
+
+| Status | When |
+|---|---|
+| `401` `unauthorized` | `X-Hub-Signature-256` missing or not the HMAC of the raw body; nothing is parsed or stored |
+| `400` `bad_request` | signed, but `X-GitHub-Event` / `X-GitHub-Delivery` missing, content type not `application/json`, or body not JSON |
+| `202` | anything else, also when nothing in it is consumed, so GitHub does not retry: `{ delivery, event, result: "stored" \| "ignored", reason?, stored, duplicates, connected?, disconnected? }` |
+
+* A delivery names its repository by `full_name`. Every organization that registered that repository (not removed)
+  and has its GitHub integration connected (not paused) stores the mapped events, in its own tenant context; a
+  repository nobody registered, or not yet connected, is `ignored`.
+* Each event's `external_event_id` is the delivery id, or `<delivery>:push` and `<delivery>:commit:<sha>` for the
+  events of one push, so a redelivery is a duplicate (dedup key: integration, source `github`, external id). Source
+  type `git_provider`, source name `github`. Events are stored, then queued (OQ-119); a payload its v1 schema
+  refuses is logged and dropped.
+* Not consumed: tag `create`, tag pushes (releases come from `release.published`), `pull_request` actions other
+  than those of §Mapping (e.g. `labeled`), reviews that only comment, any other event.
+* Installation events need no registration of their own: `installation_repositories.added` and
+  `installation.created` connect each named repository every organization registered: a `github` integration
+  (hybrid, status `pending`) with `{ github: { installation_id, repository_id, account } }` as configuration,
+  audited `integration.created` (system actor), and an initial sync job. A repository registered after the App was
+  installed is connected by the next installation event that names it (re-add it in the App settings).
+  `installation_repositories.removed` and `installation.deleted` pause the integration (records keep their
+  source), audited `integration.deleted`; added again, the same integration comes back (`reconnected: true`).
+* A push to the repository's default branch also queues an incremental sync of hybrid and push integrations that
+  are synchronized (`active`, `error`), job id `incremental-<integration>-<after>` (T-053, OQ-139).
 
 ## Mapping (FR-4.3)
 
@@ -32,8 +65,17 @@ is a new `schema_version`.
 | `pull_request.closed` merged=true / false | `git.pull_request` (merged / closed) | PR; merged state of linked work (FR-4.9) |
 | `release.published` | `git.release` | release; released state (OQ-018) |
 
-`installation_repositories.added` carries each repository's id and full name but no default branch: T-040 reads
-`default_branch` from the REST API (`GET /repos/{owner}/{repo}`) before emitting `git.repository_connected`.
+`installation_repositories.added` carries each repository's id and full name but no default branch: the initial
+sync of the new integration reads `GET /repos/{owner}/{repo}` and records `git.repository_connected` (entity: the
+default branch; external id `connected:<integration>:<installation>`) before it reads the repository. The
+registered default branch stays the one the manager chose (T-122). Until T-041 – T-044 add their processors, the
+`git.*` events are stored with sync result `skipped` (OQ-115).
+
+**Reader.** The worker reads through the App's installation token (`apps/worker/src/providers/github/`): an App
+JWT (RS256, 10 minutes) buys the token, kept until a minute before it expires. Endpoints: `GET /repos/{o}/{r}`,
+`/branches/{b}`, `/git/trees/{sha}?recursive=1` (a truncated tree fails the sync), `/contents/{path}?ref=`,
+`/commits?sha=&since=`, `/pulls?state=open`, `/compare/{base}...{head}` (unknown base, `diverged` or 300 files:
+the incremental sync reads the whole tree instead).
 
 ## Fixtures (T-003, OQ-136)
 
@@ -74,7 +116,10 @@ addresses with the sample ones above, overwrite the file, set the manifest entry
   `GET /repos/{o}/{r}`, `/branches/{branch}`, `/commits/{ref}`, `/commits?sha=`, `/git/trees/{sha}?recursive=1`,
   `/contents/{path}?ref=`, `/compare/{base}...{head}`, `/pulls?state=open`. Head commit and blob ids are the
   worker folder reader's (Git blob ids), so both readers see the same tree. The folder has no history: the commit
-  list and open pull requests are empty, compare knows only the head (`identical`) and answers 404 for any other
-  commit, as GitHub does for an unknown one. No authentication is checked. A change T-053 needs from compare
-  (two commits) is a mock extension there.
-* `tests/integration/github/mock.test.ts` proves both, in CI's `integration` job.
+  list and open pull requests are empty. `history` (T-053) gives a repository earlier commits as further folders:
+  trees, contents and compare (`identical`, `ahead`, `behind`, with the changed files) know them, and any other
+  commit answers 404, as GitHub does for an unknown one. No authentication is checked (the reader's token path
+  has its own unit test, `tests/unit/worker/github-reader.test.ts`).
+* `tests/integration/github/mock.test.ts` proves both, in CI's `integration` job;
+  `tests/integration/github/webhooks.test.ts` replays every fixture through the intake and runs an initial sync
+  through the reader over the mock.

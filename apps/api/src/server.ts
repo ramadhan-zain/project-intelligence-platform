@@ -14,8 +14,11 @@ import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerTaskRoutes } from "./routes/tasks.js";
+import { registerTokenRoutes } from "./routes/tokens.js";
+import { type GithubWebhookDeps, registerGithubWebhookRoutes } from "./routes/webhooks-github.js";
 import { registerStreamRoutes, type StreamDeps } from "./sse/stream.js";
 
+export { authenticateApiToken } from "./auth/api-tokens.js";
 export { type AuthConfig, authConfigFromEnv, SESSION_COOKIE } from "./auth/config.js";
 export type { AuthDeps } from "./auth/routes.js";
 export { HttpError } from "./errors.js";
@@ -25,6 +28,7 @@ export { createEventsQueue, createSyncQueue } from "./queue.js";
 export type { DependencyCheck } from "./routes/health.js";
 export type { EnqueueEvents, EventJob, IntegrationEventDeps } from "./routes/integration-events.js";
 export type { EnqueueSync, SyncJob } from "./routes/integration-health.js";
+export type { GithubWebhookDeps, GithubWebhookResult } from "./routes/webhooks-github.js";
 export { registerRoute } from "./routes.js";
 
 export interface ServerDeps {
@@ -39,6 +43,8 @@ export interface ServerDeps {
   intake?: IntegrationEventDeps;
   /** Adds full resync jobs to the `sync` queue (T-054); without it a resync request answers 503. */
   enqueueSync?: EnqueueSync;
+  /** GitHub App webhooks `POST /api/webhooks/github` (T-040); registered only with the webhook secret. */
+  githubWebhooks?: GithubWebhookDeps;
 }
 
 export function buildServer(deps: ServerDeps): FastifyInstance {
@@ -60,10 +66,12 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerActivityRoutes(app, { db: deps.auth.db });
     registerConflictRoutes(app, { db: deps.auth.db });
     registerAuditRoutes(app, { db: deps.auth.db });
+    registerTokenRoutes(app, { db: deps.auth.db });
     if (deps.realtime) registerStreamRoutes(app, { db: deps.auth.db, ...deps.realtime });
   }
 
   if (deps.intake) registerIntegrationEventRoutes(app, deps.intake);
+  if (deps.githubWebhooks) registerGithubWebhookRoutes(app, deps.githubWebhooks);
 
   registerHealthRoute(app, { checks: deps.checks, version: releaseVersion() });
 

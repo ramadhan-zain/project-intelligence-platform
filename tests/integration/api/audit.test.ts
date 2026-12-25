@@ -5,10 +5,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
 import { AUDIT_ACTIONS } from "@pip/contracts";
 import {
+  connectGithubIntegration,
   createApiToken,
   createDatabase,
   createIntegrationToken,
   createSql,
+  disconnectGithubIntegration,
   Keyring,
   revokeApiToken,
   revokeIntegrationToken,
@@ -237,6 +239,36 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     const resync = await call("POST", `/api/repositories/${repository.id}/sync`, o.cookie, { kind: "full" });
     expect(resync.statusCode).toBe(202);
 
+    // repository.updated, repository.removed (T-122) on a second repository; integration.created / .deleted (T-040)
+    // on it through the data layer, as the GitHub webhook calls it (no acting user).
+    const second = await ok(
+      call("POST", `${projectUrl}/repositories`, o.cookie, {
+        provider: "github",
+        external_id: `acme-${randomUUID().slice(0, 8)}/web`,
+      }),
+    );
+    const secondUrl = `${projectUrl}/repositories/${second.id}`;
+    await ok(
+      call(
+        "PATCH",
+        secondUrl,
+        o.cookie,
+        { default_branch: "develop" },
+        { "if-match": String(second.version) },
+      ),
+    );
+    const asSystem = <T>(fn: (tx: TenantTransaction) => Promise<T>) =>
+      withTenant(db, { orgId, userId: null }, fn);
+    const github = await asSystem((tx) =>
+      connectGithubIntegration(
+        tx,
+        { projectId: project.id, repositoryId: second.id },
+        { installationId: 900001, githubRepositoryId: 700009, account: "acme" },
+      ),
+    );
+    expect(await asSystem((tx) => disconnectGithubIntegration(tx, github.integrationId))).toBe(true);
+    await ok(call("DELETE", secondUrl, o.cookie));
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -321,6 +353,23 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },
       after: { kind: "full", repository_id: repository.id, job_id: resync.json().jobs[0].job_id },
+    });
+    expect(one("repository.updated", second.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { default_branch: "main" },
+      after: { default_branch: "develop" },
+    });
+    expect(one("repository.removed", second.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { external_id: second.external_id },
+    });
+    expect(one("integration.created", github.integrationId)).toMatchObject({
+      actor: { type: "system", id: null },
+      after: { repository_id: second.id, adapter_type: "github", installation_id: 900001 },
+    });
+    expect(one("integration.deleted", github.integrationId)).toMatchObject({
+      actor: { type: "system", id: null },
+      after: { status: "paused" },
     });
     expect(one("sync_conflict.resolved", conflict?.id as string)).toMatchObject({
       actor: { type: "user", id: o.userId },

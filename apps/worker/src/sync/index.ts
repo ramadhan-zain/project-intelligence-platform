@@ -1,8 +1,10 @@
 export { type FolderReaderOptions, folderReader, gitBlobSha } from "./folder-reader.js";
 export { runFullResync } from "./full.js";
+export { runIncrementalSync } from "./incremental.js";
 export {
   CONFIG_FILE,
   INITIAL_ACTIVITY,
+  type IncrementalInput,
   type InitialSyncReport,
   runInitialSync,
   runRepositorySync,
@@ -11,11 +13,21 @@ export {
 } from "./initial.js";
 export { createSyncJobHandler, recordFailedSync, type SyncJobData } from "./job.js";
 export type {
+  ChangedFile,
   HeadCommit,
   ReaderCommit,
   ReaderFactory,
   ReaderPullRequest,
   ReaderTarget,
+  RepositoryDescription,
   RepositoryFile,
   RepositoryReader,
 } from "./reader.js";
+export {
+  CONSISTENCY_JOB,
+  CONSISTENCY_SCHEDULE,
+  type ConsistencyReport,
+  type EnqueueSyncJobs,
+  runConsistencyPulls,
+  syncQueueProducer,
+} from "./schedule.js";

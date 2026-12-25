@@ -33,7 +33,9 @@ import { registerRoute } from "../routes.js";
 export interface SyncJob {
   organization_id: string;
   project_id: string;
-  kind: "full";
+  /** `full` from a resync request (T-054); `initial` when the GitHub App connects the repository (T-040);
+   * `incremental` after a push to the default branch (T-053). */
+  kind: "initial" | "full" | "incremental";
   integration_id: string;
 }
 

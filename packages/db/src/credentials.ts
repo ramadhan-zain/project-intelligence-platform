@@ -1,7 +1,7 @@
 // Integration secrets, integration tokens and API tokens (T-027, NFR-7, NFR-8, AC-29). Formats: OQ-021, OQ-046.
 // Plaintext only ever leaves as a `Secret`, which logs as `[redacted]`. Setting or replacing a secret and creating or
 // revoking a token are audited (OQ-030); the audit entry never holds a value, ciphertext or hash.
-import { and, eq, getTableColumns, isNull, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
 import {
   decryptSecret,
@@ -226,6 +226,45 @@ export async function revokeApiToken(tx: TenantTransaction, id: string): Promise
     after: { ...token, revoked_at: row.revokedAt?.toISOString() ?? null },
   });
   return true;
+}
+
+/** The user's API tokens in the current organization, newest first, revoked ones included (T-062). */
+export async function listApiTokens(
+  tx: TenantTransaction,
+  userId: string,
+  page: { offset: number; limit: number },
+): Promise<{ items: ApiToken[]; total: number }> {
+  const where = eq(apiTokens.userId, userId);
+  const items = await tx
+    .select(apiTokenColumns)
+    .from(apiTokens)
+    .where(where)
+    .orderBy(desc(apiTokens.createdAt), desc(apiTokens.id))
+    .offset(page.offset)
+    .limit(page.limit);
+  const [row] = await tx.select({ total: count() }).from(apiTokens).where(where);
+  return { items, total: row?.total ?? 0 };
+}
+
+/** One API token of the current organization, or null. */
+export async function getApiToken(tx: TenantTransaction, id: string): Promise<ApiToken | null> {
+  const [row] = await tx.select(apiTokenColumns).from(apiTokens).where(eq(apiTokens.id, id));
+  return row ?? null;
+}
+
+/** Whether the token is still live: not revoked, not expired (NFR-17; an open SSE stream asks per message). */
+export async function isApiTokenLive(tx: TenantTransaction, id: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: apiTokens.id })
+    .from(apiTokens)
+    .where(
+      and(
+        eq(apiTokens.id, id),
+        isNull(apiTokens.revokedAt),
+        or(isNull(apiTokens.expiresAt), gt(apiTokens.expiresAt, sql`now()`)),
+      ),
+    );
+  return row !== undefined;
 }
 
 export interface IntegrationTokenGrant {

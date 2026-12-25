@@ -97,8 +97,9 @@ export const INTEGRATION_MODES = ["push", "pull", "hybrid"] as const;
 export const IntegrationMode = z.enum(INTEGRATION_MODES).default("hybrid");
 export type IntegrationMode = z.infer<typeof IntegrationMode>;
 
-/** What started a sync run (OQ-130, OQ-132): the first read of a repository, or a full resync. */
-export const SYNC_RUN_KINDS = ["initial", "full"] as const;
+/** What started a sync run (OQ-130, OQ-132, OQ-139): the first read of a repository, a full resync, or an
+ * incremental sync after a push or on the consistency schedule. */
+export const SYNC_RUN_KINDS = ["initial", "full", "incremental"] as const;
 export const SyncRunKind = z.enum(SYNC_RUN_KINDS);
 export type SyncRunKind = z.infer<typeof SyncRunKind>;
 
@@ -148,6 +149,8 @@ export const AUDIT_ACTIONS = [
   "project_member.role_changed",
   "project_member.removed",
   "repository.registered",
+  "repository.updated",
+  "repository.removed",
   "integration_secret.set",
   "integration_secret.rotated",
   "integration_token.created",
@@ -158,6 +161,8 @@ export const AUDIT_ACTIONS = [
   "document.deleted",
   "sync_conflict.resolved",
   "integration.sync_requested",
+  "integration.created",
+  "integration.deleted",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

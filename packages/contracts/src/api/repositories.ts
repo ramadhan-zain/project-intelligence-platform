@@ -1,11 +1,13 @@
-// Repositories of a project (T-033, FR-1.6, FR-1.7, OQ-075–OQ-077). Anyone who reads the project lists them;
-// owner, admin and the project's managers register them. Integration status and last sync are read-only.
+// Repositories of a project (T-033, T-122, FR-1.6, FR-1.7, OQ-075–OQ-077). Anyone who reads the project lists them;
+// owner, admin and the project's managers register, edit and remove them. Integration status and last sync are
+// read-only. Removing keeps the synchronized records as history (OQ-077).
 import { z } from "zod";
 import { IntegrationStatus, RepositoryProvider } from "../enums.js";
 import { ListQuery, listOf } from "./list.js";
 import { defineRoute } from "./route.js";
 
 const ProjectParams = z.object({ projectId: z.uuid() });
+const RepositoryParams = z.object({ projectId: z.uuid(), repositoryId: z.uuid() });
 
 /** GitHub `owner/name` (OQ-076): owner 1–39 letters, digits, inner hyphens; name 1–100 of `[A-Za-z0-9._-]`. */
 const GITHUB_FULL_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/(?!\.{1,2}$)[A-Za-z0-9._-]{1,100}$/;
@@ -40,6 +42,8 @@ export const Repository = z.object({
   /** Set by synchronization (R2); `pending` until an integration runs. */
   integration_status: IntegrationStatus,
   last_synced_at: z.iso.datetime({ offset: true }).nullable(),
+  /** For `PATCH` with `If-Match`. */
+  version: z.number().int().positive(),
   created_at: z.iso.datetime({ offset: true }),
 });
 export type Repository = z.infer<typeof Repository>;
@@ -90,4 +94,39 @@ export const registerRepositoryRoute = defineRoute({
   errors: ["validation_failed", "unauthorized", "forbidden", "not_found", "already_registered"],
 });
 
-export const REPOSITORY_ROUTES = [listRepositoriesRoute, registerRepositoryRoute] as const;
+/** What a manager may change on a registered repository: the default branch (T-122). */
+export const UpdateRepositoryBody = z.object({ default_branch: BranchName.optional() }).strict();
+export type UpdateRepositoryBody = z.infer<typeof UpdateRepositoryBody>;
+
+export const updateRepositoryRoute = defineRoute({
+  method: "PATCH",
+  path: "/api/projects/:projectId/repositories/:repositoryId",
+  operationId: "updateRepository",
+  summary: "Change a repository's default branch with If-Match; the next sync reads it; audited (manager)",
+  tag: "repositories",
+  auth: "member",
+  params: RepositoryParams,
+  body: UpdateRepositoryBody,
+  responses: { 200: Repository },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found", "version_conflict"],
+});
+
+export const removeRepositoryRoute = defineRoute({
+  method: "DELETE",
+  path: "/api/projects/:projectId/repositories/:repositoryId",
+  operationId: "removeRepository",
+  summary:
+    "Remove a repository: it stops synchronizing and leaves the list; its synchronized records stay as history; audited (manager, OQ-077)",
+  tag: "repositories",
+  auth: "member",
+  params: RepositoryParams,
+  responses: { 204: z.null() },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
+});
+
+export const REPOSITORY_ROUTES = [
+  listRepositoriesRoute,
+  registerRepositoryRoute,
+  updateRepositoryRoute,
+  removeRepositoryRoute,
+] as const;

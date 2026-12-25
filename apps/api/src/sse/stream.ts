@@ -2,7 +2,7 @@
 // needs `project.read`; every message is checked again against the session and the caller's current grants,
 // with the read action of its entity (OQ-083, OQ-085).
 import { type ChangeEntityType, type ProjectChangeNotice, streamProjectChangesRoute } from "@pip/contracts";
-import { type Database, getDocumentAccess, isSessionActive, withTenant } from "@pip/db";
+import { type Database, getDocumentAccess, isApiTokenLive, isSessionActive, withTenant } from "@pip/db";
 import { type Action, can, type DocumentVisibility } from "@pip/domain";
 import type { FastifyInstance } from "fastify";
 import { HttpError } from "../errors.js";
@@ -35,8 +35,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** `send` the message, `skip` it (the caller may not read this entity), or `end` the stream (OQ-083). */
 type Verdict = "send" | "skip" | "end";
 
+/** The session still exists, or the API token is still live (NFR-17). */
+async function isPrincipalLive(db: Database, principal: Principal): Promise<boolean> {
+  const { token, sessionId } = principal;
+  if (token) {
+    return withTenant(db, { orgId: token.organizationId, userId: principal.userId }, (tx) =>
+      isApiTokenLive(tx, token.id),
+    );
+  }
+  return sessionId !== null && isSessionActive(db, sessionId);
+}
+
 async function verdictFor(db: Database, principal: Principal, notice: ProjectChangeNotice): Promise<Verdict> {
-  if (!(await isSessionActive(db, principal.sessionId))) return "end";
+  if (!(await isPrincipalLive(db, principal))) return "end";
   let standing: Awaited<ReturnType<typeof requireProject>>;
   try {
     standing = await requireProject(db, principal, notice.project_id);

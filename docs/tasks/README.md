@@ -67,15 +67,15 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-119](done/T-119-invitations-mailer-password-reset.md) invitations mailer password reset | R1 | M | done 2026-12-18 | FR-1.2 |
 | [T-120](done/T-120-create-organization-api.md) create organization api | R1 | S | done 2026-12-18 | FR-1.1 |
 | [T-121](done/T-121-sync-conflict-review.md) sync conflict review | R2 | M | done 2026-12-22 | BR-006, FR-9.9 |
-| [T-122](backlog/T-122-repository-edit-and-removal.md) repository edit and removal | R1 | M | ready | FR-1.6, FR-1.7 |
+| [T-122](done/T-122-repository-edit-and-removal.md) repository edit and removal | R1 | M | done 2026-12-25 | FR-1.6, FR-1.7 |
 | [T-117](done/T-117-milestones-schedule-and-progress-api.md) milestones schedule and progress api | R1 | M | done 2026-12-19 | FR-5.13, FR-6.2, FR-6.7, AC-13 |
-| [T-060](backlog/T-060-context-engine-service.md) context engine service | R3 | L | ready | FR-7.1, FR-7.2, FR-7.3, FR-7.4, NFR-5 |
-| [T-061](backlog/T-061-context-caching-and-invalidation.md) context caching and invalidation | R3 | M | blocked (by T-060) | FR-7.8, NFR-4 |
-| [T-062](backlog/T-062-api-tokens.md) api tokens | R3 | S | ready | FR-8.5, NFR-17 |
-| [T-063](backlog/T-063-mcp-server-read-tools.md) mcp server read tools | R3 | M | blocked (by T-060, T-062) | FR-8.1, AC-14, AC-15, AC-19, NFR-10 |
+| [T-060](done/T-060-context-engine-service.md) context engine service | R3 | L | done 2026-12-25 | FR-7.1, FR-7.2, FR-7.3, FR-7.4, NFR-5 |
+| [T-061](backlog/T-061-context-caching-and-invalidation.md) context caching and invalidation | R3 | M | ready | FR-7.8, NFR-4 |
+| [T-062](done/T-062-api-tokens.md) api tokens | R3 | S | done 2026-12-25 | FR-8.5, NFR-17 |
+| [T-063](backlog/T-063-mcp-server-read-tools.md) mcp server read tools | R3 | M | ready | FR-8.1, AC-14, AC-15, AC-19, NFR-10 |
 | [T-064](backlog/T-064-mcp-write-tools-agent-generated.md) mcp write tools agent generated | R3 | M | blocked (by T-063) | FR-8.2, FR-8.3, FR-8.5, BR-012, AC-16, AC-17 |
 | [T-065](backlog/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | blocked (by T-064) | FR-8.7 |
-| [T-066](backlog/T-066-context-rest-endpoints-parity.md) context rest endpoints parity | R3 | S | blocked (by T-060) | FR-8.4, NFR-11 |
+| [T-066](backlog/T-066-context-rest-endpoints-parity.md) context rest endpoints parity | R3 | S | ready | FR-8.4, NFR-11 |
 | [T-080](backlog/T-080-requirements-management.md) requirements management | R4 | L | ready | FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 |
 | [T-081](backlog/T-081-change-requests-and-approvals.md) change requests and approvals | R4 | L | blocked (by T-080) | FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 |
 | [T-082](backlog/T-082-cross-org-sharing-and-client-portal.md) cross org sharing and client portal | R4 | L | ready | FR-10.3, FR-10.4, FR-6.5, BR-014, BR-015, AC-23, AC-27, AC-28 |
@@ -86,9 +86,9 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 
 | Task | Release | Size | Status | Satisfies |
 |---|---|---|---|---|
-| [T-040](backlog/T-040-github-app-webhook-intake.md) github app webhook intake | R2 | M | ready | FR-4.1, FR-4.2, FR-4.3, NFR-9 |
-| [T-041](backlog/T-041-commit-and-branch-sync.md) commit and branch sync | R2 | M | blocked (by T-040) | FR-4.3, FR-4.4, FR-4.8 |
-| [T-042](backlog/T-042-pull-request-sync.md) pull request sync | R2 | M | blocked (by T-040) | FR-4.5 |
+| [T-040](done/T-040-github-app-webhook-intake.md) github app webhook intake | R2 | M | done 2026-12-25 | FR-4.1, FR-4.2, FR-4.3, NFR-9 |
+| [T-041](backlog/T-041-commit-and-branch-sync.md) commit and branch sync | R2 | M | ready | FR-4.3, FR-4.4, FR-4.8 |
+| [T-042](backlog/T-042-pull-request-sync.md) pull request sync | R2 | M | ready | FR-4.5 |
 | [T-043](backlog/T-043-task-association.md) task association | R2 | M | blocked (by T-041, T-042) | FR-4.6, FR-4.7, BR-017 |
 | [T-044](backlog/T-044-release-detection-and-branch-states.md) release detection and branch states | R2 | S | blocked (by T-042) | FR-4.9, BR-007 |
 | [T-045](done/T-045-github-mock.md) github mock | R2 | S | done 2026-12-23 | tooling |
@@ -96,7 +96,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-047](done/T-047-documentation-discovery.md) documentation discovery | R2 | M | done 2026-12-22 | FR-3.14, FR-3.11, AC-4 |
 | [T-048](done/T-048-decisions-discovery.md) decisions discovery | R2 | S | done 2026-12-22 | FR-3.5 |
 | [T-049](done/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | done 2026-12-23 | FR-8.6, FR-3.2, FR-3.6 |
-| [T-095](backlog/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | blocked (by T-040) | FR-4.10 |
+| [T-095](backlog/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | ready | FR-4.10 |
 | [T-096](backlog/T-096-external-task-adapters.md) external task adapters | R5 | L | ready | FR-13.1 |
 | [T-097](backlog/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | ready | FR-11.7, FR-11.1 |
 
@@ -107,9 +107,9 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-050](done/T-050-worker-foundation-retries-dead-letter.md) worker foundation retries dead letter | R1 | M | done 2026-12-19 | FR-9.11, FR-9.12, NFR-10 |
 | [T-051](done/T-051-event-processor.md) event processor | R2 | L | done 2026-12-20 | FR-2.1, FR-2.14, FR-9.1, FR-9.8, FR-9.9, BR-006, AC-5, AC-6, AC-8 |
 | [T-052](done/T-052-initial-synchronization.md) initial synchronization | R2 | M | done 2026-12-23 | FR-3.15, FR-3.7 |
-| [T-053](backlog/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | ready | FR-3.16, FR-3.8 |
+| [T-053](done/T-053-incremental-and-scheduled-sync.md) incremental and scheduled sync | R2 | M | done 2026-12-25 | FR-3.16, FR-3.8 |
 | [T-054](done/T-054-full-resync-diagnostics-health.md) full resync diagnostics health | R2 | M | done 2026-12-23 | FR-3.17, FR-3.18, FR-3.19 |
-| [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | blocked (by T-053) | FR-3.20, AC-7 |
+| [T-055](backlog/T-055-sync-recovery.md) sync recovery | R2 | M | ready | FR-3.20, AC-7 |
 | [T-056](done/T-056-retention-job.md) retention job | R2 | S | done 2026-12-23 | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
 | [T-086](backlog/T-086-notifications.md) notifications | R4 | L | ready | FR-12.1, FR-12.2 |
@@ -129,7 +129,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | blocked (by T-043) | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
 | [T-074](done/T-074-document-viewer-editor.md) document viewer editor | R1 | M | done 2026-12-19 | FR-11.2, FR-11.5, BR-013 |
 | [T-075](done/T-075-activity-timeline-screen.md) activity timeline screen | R1 | S | done 2026-12-19 | FR-1.8 |
-| [T-076](backlog/T-076-developer-view.md) developer view | R3 | M | blocked (by T-073, T-060) | FR-6.1 |
+| [T-076](backlog/T-076-developer-view.md) developer view | R3 | M | blocked (by T-073) | FR-6.1 |
 | [T-077](backlog/T-077-pm-view-progress.md) pm view progress | R1 | M | blocked (by T-073) | FR-6.2, FR-6.7, AC-13 |
 | [T-078](backlog/T-078-gantt-view.md) gantt view | R1 | M | blocked (by T-073) | FR-5.13 |
 | [T-083](backlog/T-083-designer-interface.md) designer interface | R4 | L | blocked (by T-080) | FR-6.3, AC-21 |
@@ -144,11 +144,11 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 |---|---|---|---|---|
 | [T-100](done/T-100-coverage-gate.md) coverage gate | R1 | S | done 2026-12-18 | NFR-15 |
 | [T-101](backlog/T-101-tenant-isolation-suite.md) tenant isolation suite | R1 | M | blocked (by T-063) | NFR-6, NFR-10, FR-10.2, AC-19, AC-26 |
-| [T-102](backlog/T-102-two-repo-end-to-end.md) two repo end to end | R2 | M | ready | FR-1.7, AC-1, AC-2 |
+| [T-102](done/T-102-two-repo-end-to-end.md) two repo end to end | R2 | M | done 2026-12-25 | FR-1.7, AC-1, AC-2 |
 | [T-103](done/T-103-no-llm-on-sync-guard.md) no llm on sync guard | R2 | S | done 2026-12-23 | NFR-3, AC-18 |
 | [T-104](backlog/T-104-load-and-endurance.md) load and endurance | R2 | M | blocked (by T-004) | NFR-13 |
 | [T-105](backlog/T-105-fault-injection.md) fault injection | R2 | M | blocked (by T-055) | AC-7 |
-| [T-106](backlog/T-106-uat-harness.md) uat harness | R3 | M | blocked (by T-102) | tooling |
+| [T-106](backlog/T-106-uat-harness.md) uat harness | R3 | M | ready | tooling |
 | [T-107](done/T-107-architecture-constraint-checks.md) architecture constraint checks | R1 | S | done 2026-12-18 | NFR-11, BR-001 |
 | [T-118](done/T-118-typecheck-tests-and-pin-node.md) typecheck tests and pin node | R1 | S | done 2026-12-18 | tooling |
 

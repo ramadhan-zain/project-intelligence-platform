@@ -1,5 +1,6 @@
-// Repository registration (T-033, FR-1.6, FR-1.7, OQ-030, OQ-075–OQ-077) against real PostgreSQL: several
-// repositories on one project, duplicates refused across the organization, permissions, audit, tenant isolation.
+// Repository registration, edit and removal (T-033, T-122, FR-1.6, FR-1.7, OQ-030, OQ-075–OQ-077) against real
+// PostgreSQL: several repositories on one project, duplicates refused across the organization, default branch
+// changed with If-Match, soft removal that keeps synchronized records, permissions, audit, tenant isolation.
 import { randomBytes, randomUUID } from "node:crypto";
 import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
 import { createDatabase, createSql } from "@pip/db";
@@ -144,6 +145,7 @@ describe("POST /api/projects/:projectId/repositories (FR-1.6, FR-1.7)", () => {
       default_branch: "main",
       integration_status: "pending",
       last_synced_at: null,
+      version: 1,
       created_at: expect.any(String),
     });
     const second = await register(mgr, project.id, { external_id: web, default_branch: "develop" });
@@ -292,5 +294,203 @@ describe("GET /api/projects/:projectId/repositories", () => {
     ).json();
     expect(page2.items.map((r: { name: string }) => r.name)).toEqual(["charlie"]);
     expect(page2.next_cursor).toBeNull();
+  });
+});
+
+const repoUrl = (projectId: string, repositoryId: string) => reposUrl(projectId, `/${repositoryId}`);
+
+describe("PATCH /api/projects/:projectId/repositories/:repositoryId (T-122)", () => {
+  it("changes the default branch with If-Match and audits it", async () => {
+    const { mgr, orgId, project } = await world();
+    const repo = (await register(mgr, project.id, { external_id: repoId("api") })).json();
+
+    const missing = await call("PATCH", repoUrl(project.id, repo.id), mgr.cookie, {
+      default_branch: "develop",
+    });
+    expect(missing.statusCode).toBe(400);
+
+    const res = await call(
+      "PATCH",
+      repoUrl(project.id, repo.id),
+      mgr.cookie,
+      { default_branch: "develop" },
+      {
+        "if-match": "1",
+      },
+    );
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: repo.id, default_branch: "develop", version: 2 });
+
+    const stale = await call(
+      "PATCH",
+      repoUrl(project.id, repo.id),
+      mgr.cookie,
+      { default_branch: "trunk" },
+      {
+        "if-match": "1",
+      },
+    );
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toMatchObject({ error: "version_conflict", current: { default_branch: "develop" } });
+
+    // The same value again changes nothing and audits nothing.
+    const same = await call(
+      "PATCH",
+      repoUrl(project.id, repo.id),
+      mgr.cookie,
+      { default_branch: "develop" },
+      {
+        "if-match": "2",
+      },
+    );
+    expect(same.json().version).toBe(2);
+
+    const audit =
+      await owner`select action, actor_id, organization_id, project_id, before, after from audit_log
+      where target_id = ${repo.id} and action = 'repository.updated'`;
+    expect(audit).toEqual([
+      {
+        action: "repository.updated",
+        actor_id: mgr.userId,
+        organization_id: orgId,
+        project_id: project.id,
+        before: { default_branch: "main" },
+        after: { default_branch: "develop" },
+      },
+    ]);
+  });
+
+  it("validates the branch and refuses other fields", async () => {
+    const { o, project } = await world();
+    const repo = (await register(o, project.id, { external_id: repoId("api") })).json();
+    for (const body of [{ default_branch: "bad..branch" }, { external_id: "x/y" }]) {
+      const res = await call("PATCH", repoUrl(project.id, repo.id), o.cookie, body, { "if-match": "1" });
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+    }
+  });
+});
+
+describe("DELETE /api/projects/:projectId/repositories/:repositoryId (T-122, OQ-077)", () => {
+  /** A repository with an integration, an integration token, a synchronized task and a commit. */
+  async function syncedRepository(by: Account, orgId: string, projectId: string) {
+    const repo = (await register(by, projectId, { external_id: repoId("api") })).json();
+    const [integration] = await owner`insert into repository_integrations
+        (organization_id, project_id, repository_id, adapter_type, adapter_version, status)
+      values (${orgId}, ${projectId}, ${repo.id}, 'markdown', '1.0.0', 'active') returning id`;
+    await owner`insert into integration_tokens (organization_id, project_id, integration_id, token_hash, hint)
+      values (${orgId}, ${projectId}, ${integration?.id}, ${randomBytes(32).toString("hex")}, 'pip_it_…abcd')`;
+    await owner`insert into tasks (organization_id, project_id, integration_id, external_id, title, status,
+        source_type, source_path, source_reference)
+      values (${orgId}, ${projectId}, ${integration?.id}, 'T-001', 'Synced task', 'todo',
+        'markdown', 'BACKLOG.md', 'BACKLOG.md#T-001')`;
+    await owner`insert into commits (organization_id, project_id, repository_id, sha, message, author_name, committed_at)
+      values (${orgId}, ${projectId}, ${repo.id}, ${randomBytes(20).toString("hex")}, 'init', 'Ada', now())`;
+    return { repo, integrationId: integration?.id as string };
+  }
+
+  it("stops synchronization, hides the repository and keeps its synchronized records", async () => {
+    const { mgr, o, orgId, project } = await world();
+    const { repo, integrationId } = await syncedRepository(mgr, orgId, project.id);
+
+    const res = await call("DELETE", repoUrl(project.id, repo.id), mgr.cookie);
+    expect(res.statusCode).toBe(204);
+
+    expect((await call("GET", reposUrl(project.id), o.cookie)).json().items).toEqual([]);
+    expect((await call("GET", `/api/projects/${project.id}`, o.cookie)).json().repository_count).toBe(0);
+    expect((await call("GET", `/api/repositories/${repo.id}/health`, o.cookie)).statusCode).toBe(404);
+    expect((await call("DELETE", repoUrl(project.id, repo.id), mgr.cookie)).statusCode).toBe(404);
+    const edit = await call(
+      "PATCH",
+      repoUrl(project.id, repo.id),
+      mgr.cookie,
+      { default_branch: "x" },
+      {
+        "if-match": "2",
+      },
+    );
+    expect(edit.statusCode).toBe(404);
+
+    const [integration] = await owner`select status from repository_integrations where id = ${integrationId}`;
+    expect(integration?.status).toBe("paused");
+    const tokens =
+      await owner`select revoked_at from integration_tokens where integration_id = ${integrationId}`;
+    expect(tokens.every((t) => t.revoked_at !== null)).toBe(true);
+    const [kept] = await owner`select
+        (select count(*)::int from tasks where integration_id = ${integrationId}) as tasks,
+        (select count(*)::int from commits where repository_id = ${repo.id}) as commits`;
+    expect(kept).toEqual({ tasks: 1, commits: 1 });
+    // The synchronized task is still on the project's task list.
+    const listed = await call("GET", `/api/projects/${project.id}/tasks`, o.cookie);
+    expect(listed.json().items.map((t: { title: string }) => t.title)).toContain("Synced task");
+
+    const audit = await owner`select action, actor_id, before, after from audit_log
+      where target_id = ${repo.id} and action = 'repository.removed'`;
+    expect(audit).toEqual([
+      {
+        action: "repository.removed",
+        actor_id: mgr.userId,
+        before: { provider: "github", external_id: repo.external_id, default_branch: "main" },
+        after: { integrations_paused: 1 },
+      },
+    ]);
+    const revoked = await owner`select count(*)::int as n from audit_log
+      where action = 'integration_token.revoked' and project_id = ${project.id}`;
+    expect(revoked[0]?.n).toBe(1);
+  });
+
+  it("lets the repository be registered again: to its project it comes back with its history", async () => {
+    const { o, orgId, project } = await world();
+    const other = (await createProject(o, orgId, { name: "Other" })).json();
+    const { repo } = await syncedRepository(o, orgId, project.id);
+    expect((await call("DELETE", repoUrl(project.id, repo.id), o.cookie)).statusCode).toBe(204);
+
+    const again = await register(o, project.id, { external_id: repo.external_id, default_branch: "develop" });
+    expect(again.statusCode).toBe(201);
+    expect(again.json()).toMatchObject({ id: repo.id, default_branch: "develop" });
+    expect((await register(o, other.id, { external_id: repo.external_id })).statusCode).toBe(409);
+  });
+
+  it("can register a removed repository to another project of the organization", async () => {
+    const { o, orgId, project } = await world();
+    const other = (await createProject(o, orgId, { name: "Other" })).json();
+    const repo = (await register(o, project.id, { external_id: repoId("api") })).json();
+    expect((await call("DELETE", repoUrl(project.id, repo.id), o.cookie)).statusCode).toBe(204);
+    const moved = await register(o, other.id, { external_id: repo.external_id });
+    expect(moved.statusCode).toBe(201);
+    expect(moved.json().id).not.toBe(repo.id);
+  });
+
+  // Expected status per caller: edit the default branch, remove.
+  const CASES: [string, number, number][] = [
+    ["mgr", 200, 204],
+    ["a", 200, 204],
+    ["dev", 403, 403],
+    ["viewer", 403, 403],
+    ["m", 404, 404],
+    ["stranger", 404, 404],
+  ];
+
+  it.each(CASES)("%s → edit %i, remove %i", async (who, edit, remove) => {
+    const w = await world();
+    const caller = w[who as keyof typeof w] as Account;
+    const repo = (await register(w.o, w.project.id, { external_id: repoId("api") })).json();
+    const patched = await call(
+      "PATCH",
+      repoUrl(w.project.id, repo.id),
+      caller.cookie,
+      { default_branch: "dev" },
+      {
+        "if-match": "1",
+      },
+    );
+    expect(patched.statusCode).toBe(edit);
+    expect((await call("DELETE", repoUrl(w.project.id, repo.id), caller.cookie)).statusCode).toBe(remove);
+  });
+
+  it("answers 404 for a repository of another project", async () => {
+    const { o, orgId, project } = await world();
+    const other = (await createProject(o, orgId, { name: "Other" })).json();
+    const repo = (await register(o, other.id, { external_id: repoId("api") })).json();
+    expect((await call("DELETE", repoUrl(project.id, repo.id), o.cookie)).statusCode).toBe(404);
   });
 });

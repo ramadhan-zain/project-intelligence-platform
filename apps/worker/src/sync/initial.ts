@@ -1,11 +1,14 @@
-// Pull synchronization of one repository (T-052 initial, T-054 full; FR-3.15, FR-3.7, FR-3.17): the repository is
+// Pull synchronization of one repository (T-052 initial, T-054 full, T-053 incremental; FR-3.15, FR-3.7, FR-3.16,
+// FR-3.17): the repository is
 // read at the head of its default branch: `.project-sync.yaml`, tasks, documents, decisions, recent commits and
 // open pull requests. Tasks go through the event processor as `task.created` events, so the authority rules,
 // versions and sync results are those of the push path; documents and decisions are upserted on their source keys;
 // commits and pull requests are inserted when new (OQ-125–OQ-129).
 //
 // An initial sync skips files whose blob sha is the stored one. A full resync reads every file and marks what is
-// gone from the source without deleting it (OQ-130, OQ-131). Either way the run is stored with its counts and
+// gone from the source without deleting it (OQ-130, OQ-131). An incremental sync skips unchanged files like an
+// initial one, reads the task file only when the compare with the last synced commit lists it, and marks what is
+// gone like a full resync (OQ-139). Either way the run is stored with its counts and
 // diagnostics (OQ-132), and the whole sync is one tenant transaction: it lands complete or not at all. No step
 // calls an LLM (NFR-3).
 import {
@@ -100,6 +103,8 @@ export function runInitialSync(
 /** What a step needs to know about the run. */
 interface Run {
   kind: SyncRunKind;
+  /** Incremental: paths that differ from the last synced commit; null when the provider could not tell. */
+  changed: ReadonlySet<string> | null;
   target: SyncTarget;
   head: { sha: string; committed_at: string };
   files: readonly RepositoryFile[];
@@ -108,6 +113,15 @@ interface Run {
   report: SyncReport;
 }
 
+/** What an incremental run already knows when it calls `runRepositorySync`. */
+export interface IncrementalInput {
+  head: { sha: string; committed_at: string };
+  changed: ReadonlySet<string> | null;
+}
+
+/** True when the run marks what is gone from the source (OQ-131, OQ-139). */
+const marksRemovals = (kind: SyncRunKind) => kind === "full" || kind === "incremental";
+
 /** Runs a sync of `kind` and stores it as a succeeded run (OQ-132). */
 export async function runRepositorySync(
   tx: TenantTransaction,
@@ -115,10 +129,11 @@ export async function runRepositorySync(
   reader: RepositoryReader,
   kind: SyncRunKind,
   now: Date = new Date(),
+  incremental?: IncrementalInput,
 ): Promise<SyncReport> {
   const startedAt = new Date();
   const branch = target.repository.defaultBranch;
-  const head = await reader.headCommit(branch);
+  const head = incremental?.head ?? (await reader.headCommit(branch));
   const files = await reader.listFiles(head.sha);
   const report: SyncReport = {
     kind,
@@ -130,7 +145,7 @@ export async function runRepositorySync(
     decisions: tally(),
     commits: 0,
     pull_requests: 0,
-    ...(kind === "full"
+    ...(marksRemovals(kind)
       ? { removed: { tasks: 0, documents: 0, decisions: 0 }, restored: { documents: 0, decisions: 0 } }
       : {}),
     task_sources: [],
@@ -138,6 +153,7 @@ export async function runRepositorySync(
   };
   const run: Run = {
     kind,
+    changed: incremental?.changed ?? null,
     target,
     head,
     files,
@@ -276,6 +292,8 @@ async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncCon
     problem("source_not_found", "error", path, "tasks.path names no file at this commit");
     return;
   }
+  // Incremental: an unchanged task file under an unchanged configuration has nothing new to offer (OQ-139).
+  if (run.changed && !run.changed.has(path) && !run.changed.has(CONFIG_FILE)) return;
   let content: string;
   try {
     content = await run.read(path);
@@ -325,7 +343,7 @@ async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncCon
       report,
     );
   }
-  if (run.kind !== "full" || !report.removed) return;
+  if (!marksRemovals(run.kind) || !report.removed) return;
 
   // A task is gone only when the file was read whole: a file-level error removes nothing, and an entry the
   // parser refused is still there (OQ-131).
@@ -378,7 +396,7 @@ async function syncDocuments(tx: TenantTransaction, run: Run, config: ProjectSyn
     const synced = toSyncedDocument(document, same);
     report.documents[await upsertSyncedDocument(tx, target, synced)] += 1;
   }
-  if (run.kind !== "full" || !report.removed || !report.restored) return;
+  if (!marksRemovals(run.kind) || !report.removed || !report.restored) return;
   const marks = await markSourcePresence(
     tx,
     target.integrationId,
@@ -421,7 +439,7 @@ async function syncDecisions(tx: TenantTransaction, run: Run, config: ProjectSyn
     const same = stored[decision.external_id] === decision.blob_sha;
     report.decisions[await upsertSyncedDecision(tx, target, toSyncedDecision(decision, same))] += 1;
   }
-  if (run.kind !== "full" || !report.removed || !report.restored) return;
+  if (!marksRemovals(run.kind) || !report.removed || !report.restored) return;
   const marks = await markSourcePresence(
     tx,
     target.integrationId,

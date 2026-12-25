@@ -28,6 +28,9 @@ importers:
       '@pip/domain':
         specifier: workspace:*
         version: link:packages/domain
+      '@pip/mcp':
+        specifier: workspace:*
+        version: link:apps/mcp
       '@pip/worker':
         specifier: workspace:*
         version: link:apps/worker
@@ -110,6 +113,9 @@ importers:
       '@pip/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@pip/db':
+        specifier: workspace:*
+        version: link:../../packages/db
 
   apps/web:
     dependencies:

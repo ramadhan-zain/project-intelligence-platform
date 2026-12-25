@@ -240,6 +240,26 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   them in manifest order, and `make mock-github-serve` serves the sample repositories through the GitHub REST
   endpoints a pull sync reads (repository, branch, commit, tree, contents, compare, pull requests), with Git blob
   ids; integration tests use it with no network to github.com [T-045].
+- **API tokens:** users create, list and revoke personal API tokens (`/api/tokens`, read or read-write scope,
+  shown once); a token acts as its user within its organization only, read-only tokens refuse writes, and the
+  MCP endpoint answers `401` without a live one (FR-8.5, NFR-17, OQ-137) [T-062].
+- **Repository edit and removal:** project managers change a repository's default branch (`PATCH`, optimistic
+  version) and remove it (`DELETE`): its integrations are paused, their tokens revoked, its records kept as
+  read-only history, and the same repository can be registered again; both audited (FR-1.6, OQ-077) [T-122].
+- **GitHub App intake:** `POST /api/webhooks/github` verifies the signature before parsing, stores branch, push,
+  commit, pull request, review and release events once per delivery for every organization that connected the
+  repository, and connects or pauses integrations on installation events, queuing the first sync; the worker
+  reads repositories through the App's installation token. User guide `docs/integrations/github.md`
+  (FR-4.1–FR-4.3, NFR-9, OQ-138) [T-040].
+- **Incremental and scheduled sync:** a push to the default branch re-reads only what changed since the last
+  synchronized commit, and every 6 hours a consistency pull catches what webhooks missed; new integrations are
+  hybrid (FR-3.16, FR-3.8, OQ-139) [T-053].
+- **Two repositories, one project:** an end-to-end test connects both sample repositories through the webhook
+  and the GitHub mock and checks the task board and documents show both, each read by its own conventions
+  (FR-1.7, AC-1, AC-2) [T-102].
+- **Context engine:** project overview, repository context, tasks by status, recent activity, related
+  requirements of a task and technical decisions as bounded, provenance-marked answers from records only, with
+  the caller's grants, for the coming REST and MCP endpoints (FR-7.1–FR-7.4, NFR-5, OQ-140) [T-060].
 
 ### Changed
 
@@ -273,6 +293,12 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `RETENTION_PAYLOAD_DAYS`, `RETENTION_AUDIT_DAYS`, `RETENTION_SYNC_RUN_DAYS`, `RETENTION_DRY_RUN` in `.env`;
   consider one run with `RETENTION_DRY_RUN=true` first [T-056].
 - New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
+- New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
+  `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
+  apps [T-122, T-040, T-053].
+- GitHub App: set `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` and `GITHUB_WEBHOOK_SECRET` for the API and the
+  worker; `/api/webhooks/github` is served only with the secret. Leave `GITHUB_API_URL` empty in production
+  (`docs/integrations/github.md`) [T-040].
 - The stacks now run migrations themselves: a one-shot `migrate` service (API image, `node dist/migrate.js`) runs
   before `api` and `worker`; `make db-migrate` remains for host runs. Set `APP_DB_PASSWORD` and `PUBLIC_URL` in the
   production `.env` (DEPLOYMENT.md §3) [T-111].

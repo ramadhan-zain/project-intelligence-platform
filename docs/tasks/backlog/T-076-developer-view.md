@@ -1,6 +1,6 @@
 # T-076 — Developer view
 
-**Phase:** 8 — UI · **Release:** R3 · **Status:** blocked (by T-073, T-060) · **Size:** M
+**Phase:** 8 — UI · **Release:** R3 · **Status:** blocked (by T-073) · **Size:** M
 **Satisfies:** FR-6.1 · **Depends on:** T-073, T-060 · **Gated by:** —
 **Files:** `apps/web/src/app/(project)/developer/`
 

@@ -52,6 +52,20 @@ module.exports = {
       },
     },
     {
+      name: "context-engine-provider-free",
+      comment:
+        "The context engine reads records only (FR-7.1, NFR-5, T-060): no LLM SDK, no first-party llm/ module, " +
+        "and no provider or adapter code, so its answer is the same whichever provider a deployment uses.",
+      severity: "error",
+      from: { path: "^apps/api/src/services/context/" },
+      to: {
+        path:
+          "(^|node_modules/)(@anthropic-ai|openai|@google/genai|@google/generative-ai|@mistralai|cohere-ai|" +
+          "ollama|@ai-sdk|ai|langchain|@langchain|@octokit|octokit)(/|$)|(^|/)llm(/|\\.[cm]?[jt]s$|$)|" +
+          "/(providers|adapters)/",
+      },
+    },
+    {
       name: "no-circular",
       severity: "error",
       from: {},

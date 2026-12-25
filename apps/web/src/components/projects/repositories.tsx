@@ -8,7 +8,9 @@ import {
   type Repository,
   type RepositoryHealth,
   registerRepositoryRoute,
+  removeRepositoryRoute,
   requestSyncRoute,
+  updateRepositoryRoute,
 } from "@pip/contracts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
@@ -49,7 +51,8 @@ const SYNC_ERROR_TEXT: Record<string, string> = {
   unavailable: "The sync queue is not reachable. Try again in a moment.",
 };
 
-/** S-07: the project's repositories, registration, and each one's integration health with a full resync. */
+/** S-07: the project's repositories, registration, edit and removal, and each one's integration health with a
+ * full resync. */
 export function Repositories() {
   const { projectId } = useParams<{ projectId: string }>();
   const project = useProjectDetail(projectId);
@@ -61,6 +64,8 @@ export function Repositories() {
   });
   const [registering, setRegistering] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Repository | null>(null);
+  const [removing, setRemoving] = useState<Repository | null>(null);
 
   if (project.isPending) return <Skeleton className="h-48" />;
   if (project.isError) return <Alert variant="destructive">{errorMessage(project.error)}</Alert>;
@@ -100,7 +105,7 @@ export function Repositories() {
                   <Th>Default branch</Th>
                   <Th>Integration</Th>
                   <Th>Last synced</Th>
-                  {canManage ? <Th className="sr-only">Sync</Th> : null}
+                  {canManage ? <Th className="sr-only">Actions</Th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -129,14 +134,22 @@ export function Repositories() {
                     <Td>{when(r.last_synced_at)}</Td>
                     {canManage ? (
                       <Td className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          aria-expanded={open === r.id}
-                          onClick={() => setOpen(open === r.id ? null : r.id)}
-                        >
-                          {open === r.id ? "Hide sync status" : "Sync status"}
-                        </Button>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            aria-expanded={open === r.id}
+                            onClick={() => setOpen(open === r.id ? null : r.id)}
+                          >
+                            {open === r.id ? "Hide sync status" : "Sync status"}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditing(r)}>
+                            Edit default branch
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setRemoving(r)}>
+                            Remove
+                          </Button>
+                        </div>
                       </Td>
                     ) : null}
                   </tr>
@@ -158,7 +171,155 @@ export function Repositories() {
         onOpenChange={setRegistering}
         onRegistered={refresh}
       />
+      {editing ? (
+        <EditBranchDialog
+          projectId={projectId}
+          repository={editing}
+          onClose={() => setEditing(null)}
+          onSaved={refresh}
+        />
+      ) : null}
+      {removing ? (
+        <RemoveDialog
+          projectId={projectId}
+          repository={removing}
+          onClose={() => setRemoving(null)}
+          onRemoved={async () => {
+            if (open === removing.id) setOpen(null);
+            await refresh();
+          }}
+        />
+      ) : null}
     </section>
+  );
+}
+
+/** Changes the default branch with `If-Match`; the next sync reads the new branch (T-122). */
+function EditBranchDialog({
+  projectId,
+  repository,
+  onClose,
+  onSaved,
+}: {
+  projectId: string;
+  repository: Repository;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [branch, setBranch] = useState(repository.default_branch);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    try {
+      await api.call(
+        updateRepositoryRoute,
+        { params: { projectId, repositoryId: repository.id }, body: { default_branch: branch.trim() } },
+        { ifMatch: repository.version },
+      );
+      await onSaved();
+      onClose();
+    } catch (err) {
+      setError(
+        errorCode(err) === "version_conflict"
+          ? "Someone changed this repository meanwhile. Close and open it again to see the current branch."
+          : errorMessage(err),
+      );
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => (o ? null : onClose())}>
+      <DialogContent
+        title="Edit default branch"
+        description={`${repository.external_id}: the next sync reads this branch. Records synchronized so far stay as they are; start a full resync to read the new branch now.`}
+      >
+        <form onSubmit={submit} className="grid gap-3">
+          {error ? <Alert variant="destructive">{error}</Alert> : null}
+          <div className="grid gap-1.5">
+            <label htmlFor="repo-edit-branch" className="text-sm font-medium">
+              Default branch
+            </label>
+            <Input
+              id="repo-edit-branch"
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              required
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit">Save</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Removal (OQ-077): synchronization stops and the repository leaves the list; synced records stay as history. */
+function RemoveDialog({
+  projectId,
+  repository,
+  onClose,
+  onRemoved,
+}: {
+  projectId: string;
+  repository: Repository;
+  onClose: () => void;
+  onRemoved: () => Promise<void>;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    setError(null);
+    setBusy(true);
+    try {
+      await api.call(removeRepositoryRoute, { params: { projectId, repositoryId: repository.id } });
+      await onRemoved();
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => (o ? null : onClose())}>
+      <DialogContent
+        title={`Remove ${repository.external_id}?`}
+        description="Synchronization of this repository stops."
+      >
+        <div className="grid gap-3 text-sm">
+          {error ? <Alert variant="destructive">{error}</Alert> : null}
+          <p>
+            Its synchronized tasks, documents, decisions, commits and pull requests stay in the project as
+            read-only history; nothing is deleted. Its integrations are paused and their tokens revoked, so no
+            further changes arrive from it.
+          </p>
+          <p className="text-muted-foreground">
+            Registering the repository again later resumes from that history.
+          </p>
+          <div className="flex justify-end gap-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="button" variant="destructive" onClick={remove} disabled={busy}>
+              Remove repository
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

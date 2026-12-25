@@ -1,9 +1,9 @@
 // The GitHub REST endpoints a pull sync reads (T-045, OQ-126), served from local folders: each repository is
 // the tree of one commit on its default branch, like the worker's folder reader. Blob ids are Git's, so they
 // match what GitHub reports for the same file; the commit id is a SHA-1 over the sorted paths and blob ids, the
-// folder reader's, so a reader over the mock and one over the folder see the same head. The folder has no
-// history: commits and open pull requests are empty, and compare knows only the head. Files are read on each
-// request, so an edit shows at once. No authentication is checked; for dev and CI only.
+// folder reader's, so a reader over the mock and one over the folder see the same head. Earlier commits are other
+// folders (`history`, T-053): trees, contents and compare know them too. Commits and open pull requests are empty.
+// Files are read on each request, so an edit shows at once. No authentication is checked; for dev and CI only.
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -18,6 +18,8 @@ export interface MockRepository {
   defaultBranch?: string;
   /** ISO 8601 time of the head commit; default: the mock's start. */
   committedAt?: string;
+  /** Folders of earlier commits of the default branch, oldest first (T-053): compare reads between any two. */
+  history?: string[];
 }
 
 interface Snapshot {
@@ -91,11 +93,12 @@ export function createGithubMock(repos: Record<string, MockRepository>): GithubM
     if (!repo) return notFound(res);
     const branch = repo.defaultBranch ?? "main";
     const head = await snapshot(repo.folder);
+    const earlier = await Promise.all((repo.history ?? []).map((folder) => snapshot(folder)));
     const committedAt = repo.committedAt ?? startedAt;
     const api = `${base}/repos/${fullName}`;
-    /** A branch name or commit id that names the head; undefined otherwise. */
+    /** A branch name or commit id that names the head or an earlier commit; undefined otherwise. */
     const resolve = (ref: string | null) =>
-      ref === null || ref === branch || ref === head.sha ? head : undefined;
+      ref === null || ref === branch || ref === head.sha ? head : earlier.find((e) => e.sha === ref);
     const commit = {
       sha: head.sha,
       url: `${api}/commits/${head.sha}`,
@@ -140,20 +143,22 @@ export function createGithubMock(repos: Record<string, MockRepository>): GithubM
     }
     if (treeRef) {
       const ref = treeRef[1] ?? "";
-      if (!resolve(ref) && ref !== commit.commit.tree.sha) return notFound(res);
+      const at = resolve(ref) ?? (ref === commit.commit.tree.sha ? head : undefined);
+      if (!at) return notFound(res);
       const recursive = url.searchParams.has("recursive");
-      const blobs = head.files
+      const blobs = at.files
         .filter((f) => recursive || !f.path.includes("/"))
         .map((f) => ({ path: f.path, mode: "100644", type: "blob", sha: f.sha, size: f.content.length }));
-      const dirs = directories(head.files.map((f) => f.path))
+      const dirs = directories(at.files.map((f) => f.path))
         .filter((d) => recursive || !d.includes("/"))
-        .map((d) => ({ path: d, mode: "040000", type: "tree", sha: sha1(`tree ${head.sha} ${d}`) }));
+        .map((d) => ({ path: d, mode: "040000", type: "tree", sha: sha1(`tree ${at.sha} ${d}`) }));
       const tree = [...blobs, ...dirs].sort((a, b) => (a.path < b.path ? -1 : 1));
       return send(res, 200, { sha: commit.commit.tree.sha, tree, truncated: false });
     }
     if (contentPath) {
-      if (!resolve(url.searchParams.get("ref"))) return notFound(res);
-      const file = head.files.find((f) => f.path === contentPath[1]);
+      const at = resolve(url.searchParams.get("ref"));
+      if (!at) return notFound(res);
+      const file = at.files.find((f) => f.path === contentPath[1]);
       if (!file) return notFound(res);
       return send(res, 200, {
         type: "file",
@@ -163,21 +168,35 @@ export function createGithubMock(repos: Record<string, MockRepository>): GithubM
         path: file.path,
         sha: file.sha,
         content: file.content.toString("base64"),
-        url: `${api}/contents/${file.path}?ref=${head.sha}`,
+        url: `${api}/contents/${file.path}?ref=${at.sha}`,
       });
     }
     if (compareRefs) {
-      // Only the head is known: comparing it with itself is identical, any other commit is not found.
-      if (!resolve(compareRefs[1] ?? "") || !resolve(compareRefs[2] ?? "")) return notFound(res);
+      // Known commits only; an unknown one is not found, as GitHub answers for it.
+      const from = resolve(compareRefs[1] ?? "");
+      const to = resolve(compareRefs[2] ?? "");
+      if (!from || !to) return notFound(res);
+      const before = new Map(from.files.map((f) => [f.path, f.sha]));
+      const after = new Map(to.files.map((f) => [f.path, f.sha]));
+      const files = [
+        ...to.files
+          .filter((f) => before.get(f.path) !== f.sha)
+          .map((f) => ({ filename: f.path, status: before.has(f.path) ? "modified" : "added", sha: f.sha })),
+        ...from.files
+          .filter((f) => !after.has(f.path))
+          .map((f) => ({ filename: f.path, status: "removed", sha: f.sha })),
+      ].sort((a, b) => (a.filename < b.filename ? -1 : 1));
+      const order = [...earlier.map((e) => e.sha), head.sha];
+      const ahead = Math.max(0, order.indexOf(to.sha) - order.indexOf(from.sha));
       return send(res, 200, {
-        status: "identical",
-        ahead_by: 0,
-        behind_by: 0,
-        total_commits: 0,
-        base_commit: commit,
-        merge_base_commit: commit,
+        status: from.sha === to.sha ? "identical" : ahead > 0 ? "ahead" : "behind",
+        ahead_by: ahead,
+        behind_by: ahead > 0 ? 0 : order.indexOf(from.sha) - order.indexOf(to.sha),
+        total_commits: ahead,
+        base_commit: { ...commit, sha: from.sha },
+        merge_base_commit: { ...commit, sha: from.sha },
         commits: [],
-        files: [],
+        files,
       });
     }
     if (rest === "pulls") return send(res, 200, []);

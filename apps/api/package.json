@@ -32,6 +32,10 @@
     "./openapi": {
       "source": "./src/openapi.ts",
       "default": "./dist/openapi.js"
+    },
+    "./context": {
+      "source": "./src/services/context/index.ts",
+      "default": "./dist/services/context/index.js"
     }
   },
   "devDependencies": {

@@ -1,6 +1,6 @@
 # T-063 — Mcp server read tools
 
-**Phase:** 4 — Services / API · **Release:** R3 · **Status:** blocked (by T-060, T-062) · **Size:** M
+**Phase:** 4 — Services / API · **Release:** R3 · **Status:** ready · **Size:** M
 **Satisfies:** FR-8.1, AC-14, AC-15, AC-19, NFR-10 · **Depends on:** T-060, T-062 · **Gated by:** —
 **Files:** `apps/mcp/src/`, `packages/contracts/src/mcp/`, `docs/fsd/mcp-tools-contract.md`
 

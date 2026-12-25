@@ -14,6 +14,13 @@
     "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
-    "@pip/contracts": "workspace:*"
+    "@pip/contracts": "workspace:*",
+    "@pip/db": "workspace:*"
+  },
+  "exports": {
+    "./server": {
+      "source": "./src/server.ts",
+      "default": "./dist/server.js"
+    }
   }
 }

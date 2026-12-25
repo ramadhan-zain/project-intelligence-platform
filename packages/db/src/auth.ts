@@ -173,6 +173,18 @@ export async function isSessionActive(db: Database, sessionId: string): Promise<
   return rows.length > 0;
 }
 
+/** A user's name, e-mail and picture, for a principal that has no session (an API token, T-062). */
+export async function findUserProfile(
+  db: Database,
+  userId: string,
+): Promise<{ id: string; name: string; email: string; image: string | null } | null> {
+  const [row] = await db
+    .select({ id: users.id, name: users.name, email: users.email, image: users.image })
+    .from(users)
+    .where(eq(users.id, userId));
+  return row ?? null;
+}
+
 export interface RateWindow {
   /** Requests counted in the current window, this one included. */
   count: number;

@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -891,6 +891,8 @@ RLS: enabled
 | default_branch | text | no |  |  |
 | integration_status | text | no | `'pending'` |  |
 | last_synced_at | timestamp with time zone | yes |  |  |
+| version | integer | no | `1` |  |
+| removed_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -1114,7 +1116,7 @@ Constraints:
 
 - foreign key `sync_runs_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
 - foreign key `sync_runs_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
-- check `sync_runs_kind_check`: `kind in ('initial', 'full')`
+- check `sync_runs_kind_check`: `kind in ('initial', 'full', 'incremental')`
 - check `sync_runs_result_check`: `result in ('succeeded', 'failed')`
 - check `sync_runs_error_check`: `(result = 'failed') = (error is not null)`
 - check `sync_runs_finished_check`: `finished_at >= started_at`
