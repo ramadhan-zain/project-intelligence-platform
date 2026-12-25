@@ -70,8 +70,11 @@ is a new `schema_version`.
 sync of the new integration reads `GET /repos/{owner}/{repo}` and records `git.repository_connected` (entity: the
 default branch; external id `connected:<integration>:<installation>`) before it reads the repository. The
 registered default branch stays the one the manager chose (T-122). The worker applies `git.branch_created`,
-`git.push`, `git.commit_created` (T-041, OQ-141) and `git.pull_request` (T-042, OQ-142); `git.repository_connected`
-and `git.release` are stored with sync result `skipped` until T-044 (OQ-115).
+`git.push`, `git.commit_created` (T-041, OQ-141), `git.pull_request` (T-042, OQ-142) and `git.release` (T-044,
+OQ-145): a release lists `/commits?sha=<tag>&since=` back to a day before the oldest sha no release holds yet and
+records the known ones it reaches. Each applied branch, commit and pull request is linked to the tasks its name,
+message, head branch, title or body names (T-043, OQ-101, OQ-145). `git.repository_connected` is stored with sync
+result `skipped` (OQ-115).
 
 **Reader.** The worker reads through the App's installation token (`apps/worker/src/providers/github/`): an App
 JWT (RS256, 10 minutes) buys the token, kept until a minute before it expires. Endpoints: `GET /repos/{o}/{r}`,

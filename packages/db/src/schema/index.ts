@@ -2,6 +2,7 @@
 // migrations/0000_tenant_context.sql (OQ-004).
 export * from "./auth.js";
 export * from "./collaboration.js";
+export * from "./context.js";
 export * from "./credentials.js";
 export * from "./documents.js";
 export * from "./events.js";

@@ -1,7 +1,7 @@
 // Tasks (T-022, T-034): writes keep a version row per change (FR-5.5); reads embed what the task screens show.
 // Comments, dependencies and the lookup past RLS for `/api/tasks/:taskId` (OQ-091 – OQ-095).
 import { isDeepStrictEqual } from "node:util";
-import { and, asc, count, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm";
 import { isUniqueViolation } from "./auth.js";
 import { VersionConflictError } from "./organizations.js";
 import { milestones, taskComments, taskDependencies, tasks, taskVersions } from "./schema/tasks.js";
@@ -45,6 +45,11 @@ export type TaskPatch = Partial<Pick<Task, VersionedField>>;
 /** The event a write applies, recorded on its version row (OQ-112); absent for a platform write. */
 export interface WriteOrigin {
   eventId?: string | null;
+  /**
+   * `agent`: an AI agent's change (MCP, or REST with an API token), which marks the task agent-generated until a
+   * person accepts it (BR-012, OQ-050). Default: `source` with an event, else `user`.
+   */
+  via?: "user" | "agent";
 }
 
 /** Inserts a task and its version 1. */
@@ -91,9 +96,11 @@ export async function updateTask(
   if (changed.length === 0) return current;
 
   const changes = Object.fromEntries(changed.map((f) => [f, patch[f]])) as TaskPatch;
+  const agent =
+    options.via === "agent" ? { agentChangedAt: new Date(), acceptedBy: null, acceptedAt: null } : {};
   const [updated] = await tx
     .update(tasks)
-    .set({ ...changes, version: current.version + 1 })
+    .set({ ...changes, ...agent, version: current.version + 1 })
     .where(eq(tasks.id, taskId))
     .returning();
   if (!updated) throw new Error("task update returned no row");
@@ -109,6 +116,7 @@ async function writeVersion(
 ): Promise<void> {
   await tx.insert(taskVersions).values({
     eventId: origin.eventId ?? null,
+    via: origin.via ?? (origin.eventId ? "source" : "user"),
     organizationId: task.organizationId,
     projectId: task.projectId,
     taskId: task.id,
@@ -453,6 +461,8 @@ export interface TaskVersionEntry {
   snapshot: Record<string, unknown>;
   previous: Record<string, unknown> | null;
   changedBy: { id: string; name: string } | null;
+  /** `user`, `agent` or `source` (OQ-050). */
+  via: string;
   createdAt: Date;
 }
 
@@ -463,7 +473,7 @@ export async function listTaskVersions(
   page: { offset?: number; limit?: number } = {},
 ): Promise<{ items: TaskVersionEntry[]; total: number }> {
   const rows = await tx.execute(sql`
-    select v.version, v.status, v.changed_fields, v.snapshot, v.previous, v.created_at,
+    select v.version, v.status, v.changed_fields, v.snapshot, v.previous, v.via, v.created_at,
            u.id as user_id, u.name as user_name
     from (
       select tv.*, lag(tv.snapshot) over (order by tv.version) as previous
@@ -483,6 +493,7 @@ export async function listTaskVersions(
     snapshot: r.snapshot as Record<string, unknown>,
     previous: (r.previous as Record<string, unknown> | null) ?? null,
     changedBy: r.user_id ? { id: r.user_id as string, name: r.user_name as string } : null,
+    via: r.via as string,
     createdAt: new Date(r.created_at as string),
   }));
   return { items, total: counted?.total ?? 0 };
@@ -537,6 +548,10 @@ export interface TaskComment {
   id: string;
   author: { id: string; name: string; image: string | null };
   body: string;
+  /** `agent`: agent-generated until accepted (BR-012, OQ-050). */
+  createdVia: string;
+  acceptedBy: string | null;
+  acceptedAt: Date | null;
   createdAt: Date;
 }
 
@@ -544,6 +559,9 @@ const commentColumns = {
   id: taskComments.id,
   author: { id: users.id, name: users.name, image: users.image },
   body: taskComments.body,
+  createdVia: taskComments.createdVia,
+  acceptedBy: taskComments.acceptedBy,
+  acceptedAt: taskComments.acceptedAt,
   createdAt: taskComments.createdAt,
 };
 
@@ -572,6 +590,7 @@ export async function addTaskComment(
   task: Pick<Task, "id" | "projectId" | "organizationId">,
   authorId: string,
   body: string,
+  via: "user" | "agent" = "user",
 ): Promise<TaskComment> {
   const [row] = await tx
     .insert(taskComments)
@@ -581,6 +600,7 @@ export async function addTaskComment(
       taskId: task.id,
       authorId,
       body,
+      createdVia: via,
     })
     .returning({ id: taskComments.id });
   if (!row) throw new Error("comment insert returned no row");
@@ -590,6 +610,65 @@ export async function addTaskComment(
     .innerJoin(users, eq(users.id, taskComments.authorId))
     .where(eq(taskComments.id, row.id));
   return comment as TaskComment;
+}
+
+/**
+ * A person accepts the task's last agent change (BR-012, OQ-050). Null when the task does not exist; the task
+ * unchanged when it has no agent change waiting.
+ */
+export async function acceptTaskAgentChange(
+  tx: TenantTransaction,
+  taskId: string,
+  userId: string,
+): Promise<{ task: Task; accepted: boolean } | null> {
+  const [accepted] = await tx
+    .update(tasks)
+    .set({ acceptedBy: userId, acceptedAt: new Date() })
+    .where(and(eq(tasks.id, taskId), isNotNull(tasks.agentChangedAt), isNull(tasks.acceptedAt)))
+    .returning();
+  if (accepted) return { task: accepted, accepted: true };
+  const [task] = await tx.select().from(tasks).where(eq(tasks.id, taskId));
+  return task ? { task, accepted: false } : null;
+}
+
+/**
+ * The comment's task, past RLS, when the user is an active member of its organization (as `findTaskScope`); for
+ * `/api/comments/:commentId/*`, which names no organization.
+ */
+export async function findCommentTask(
+  db: Database,
+  userId: string,
+  commentId: string,
+): Promise<string | null> {
+  const rows = await withUser(db, userId, (tx) =>
+    tx.execute(sql`select app.find_comment_task(${commentId}) as task_id`),
+  );
+  return ((rows[0] as { task_id: string | null } | undefined)?.task_id ?? null) as string | null;
+}
+
+/** A person accepts an agent comment; a comment already accepted, or not an agent's, is returned unchanged. */
+export async function acceptTaskComment(
+  tx: TenantTransaction,
+  commentId: string,
+  userId: string,
+): Promise<{ comment: TaskComment; accepted: boolean } | null> {
+  const updated = await tx
+    .update(taskComments)
+    .set({ acceptedBy: userId, acceptedAt: new Date() })
+    .where(
+      and(
+        eq(taskComments.id, commentId),
+        eq(taskComments.createdVia, "agent"),
+        isNull(taskComments.acceptedAt),
+      ),
+    )
+    .returning({ id: taskComments.id });
+  const [comment] = await tx
+    .select(commentColumns)
+    .from(taskComments)
+    .innerJoin(users, eq(users.id, taskComments.authorId))
+    .where(eq(taskComments.id, commentId));
+  return comment ? { comment: comment as TaskComment, accepted: updated.length > 0 } : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------

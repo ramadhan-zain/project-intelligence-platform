@@ -179,9 +179,10 @@ describe("events without an integration (OQ-044)", () => {
     expect(new Set(stored.map((e) => e.externalEventId)).size).toBe(2);
   });
 
-  it("only manual and platform sources may omit the integration", async () => {
+  it("only manual, platform and agent (MCP, OQ-146) sources may omit the integration", async () => {
     await recordOne(a, platformEvent(a, { sourceType: "manual", sourceName: "web" }));
-    await expect(record(a, platformEvent(a, { sourceType: "agent" }))).rejects.toEqual(
+    await recordOne(a, platformEvent(a, { sourceType: "agent", sourceName: "mcp" }));
+    await expect(record(a, platformEvent(a, { sourceType: "repository_adapter" }))).rejects.toEqual(
       pgError(/project_events_integration_check/),
     );
   });

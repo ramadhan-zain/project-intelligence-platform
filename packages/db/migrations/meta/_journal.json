@@ -162,6 +162,27 @@
       "when": 1798201902742,
       "tag": "0022_sync_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798207706379,
+      "tag": "0023_release_commits",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798209438785,
+      "tag": "0024_agent_marks",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798210901839,
+      "tag": "0025_context_cache",
+      "breakpoints": true
     }
   ]
 }

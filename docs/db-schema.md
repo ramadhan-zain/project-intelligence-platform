@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -237,6 +237,55 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## context_cache
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| organization_id | uuid | no |  | → organizations.id |
+| project_id | uuid | no |  |  |
+| operation | text | no |  |  |
+| input_hash | text | no |  |  |
+| standing_hash | text | no |  |  |
+| input_versions | jsonb | no |  |  |
+| result | jsonb | no |  |  |
+| hits | integer | no | `0` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `context_cache_key` (project_id, operation, input_hash, standing_hash)
+- foreign key `context_cache_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `context_cache_input_hash_check`: `input_hash ~ '^[0-9a-f]{64}$'`
+- check `context_cache_standing_hash_check`: `standing_hash ~ '^[0-9a-f]{64}$'`
+- index `context_cache_project_created_idx` (project_id, created_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## context_versions
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| kind | text | no |  |  |
+| version | bigint | no | `1` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `context_versions_project_kind_key` (project_id, kind)
+- check `context_versions_kind_check`: `kind in ('project', 'tasks', 'documents', 'decisions', 'requirements', 'git', 'activity')`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## dead_letter_events
 
 RLS: enabled
@@ -416,6 +465,8 @@ RLS: enabled
 | version | integer | no | `1` |  |
 | deleted_at | timestamp with time zone | yes |  |  |
 | deleted_by | uuid | yes |  | → users.id |
+| accepted_by | uuid | yes |  | → users.id |
+| accepted_at | timestamp with time zone | yes |  |  |
 | source_removed_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
@@ -435,6 +486,7 @@ Constraints:
 - check `documents_source_reference_check`: `integration_id is null or (external_id is not null and source_reference is not null)`
 - check `documents_generator_check`: `(origin = 'generated') = (generator is not null)`
 - check `documents_deleted_check`: `deleted_by is null or deleted_at is not null`
+- check `documents_accepted_check`: `accepted_at is null or origin = 'agent'`
 - index `documents_project_type_idx` (project_id, type)
 
 Policies:
@@ -641,12 +693,13 @@ Constraints:
 - foreign key `project_events_repository_fk` (repository_id, project_id, organization_id) → repositories (id, project_id, organization_id)
 - foreign key `project_events_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
 - check `project_events_source_type_check`: `source_type in ('repository_adapter', 'git_provider', 'agent', 'cli', 'manual', 'external_service', 'platform')`
-- check `project_events_integration_check`: `integration_id is not null or source_type in ('manual', 'platform')`
+- check `project_events_integration_check`: `integration_id is not null or source_type in ('manual', 'platform', 'agent')`
 - check `project_events_schema_version_check`: `schema_version >= 1`
 - check `project_events_external_event_id_check`: `char_length(external_event_id) between 1 and 200`
 - check `project_events_payload_check`: `jsonb_typeof(payload) = 'object'`
 - check `project_events_payload_sha256_check`: `payload_sha256 ~ '^[0-9a-f]{64}$'`
 - index `project_events_project_occurred_idx` (project_id, occurred_at)
+- index `project_events_organization_created_idx` (organization_id, created_at)
 
 Policies:
 
@@ -840,6 +893,30 @@ Constraints:
 - check `qa_results_tested_at_check`: `test_status <> 'completed' or tested_at is not null`
 - index `qa_results_task_idx` (task_id)
 - index `qa_results_requirement_idx` (requirement_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## release_commits
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| repository_id | uuid | no |  |  |
+| release_id | uuid | no |  |  |
+| sha | text | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `release_commits_repository_sha_key` (repository_id, sha)
+- foreign key `release_commits_release_fk` (release_id, project_id, organization_id) → releases (id, project_id, organization_id)
+- check `release_commits_sha_check`: `sha ~ '^[0-9a-f]{40}([0-9a-f]{24})?$'`
+- index `release_commits_release_idx` (release_id)
 
 Policies:
 
@@ -1168,12 +1245,17 @@ RLS: enabled
 | task_id | uuid | no |  |  |
 | author_id | uuid | no |  | → users.id |
 | body | text | no |  |  |
+| created_via | text | no | `'user'` |  |
+| accepted_by | uuid | yes |  | → users.id |
+| accepted_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
 
 - foreign key `task_comments_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `task_comments_created_via_check`: `created_via in ('user', 'agent')`
+- check `task_comments_accepted_check`: `accepted_at is null or created_via = 'agent'`
 - index `task_comments_task_idx` (task_id)
 
 Policies:
@@ -1281,6 +1363,7 @@ RLS: enabled
 | snapshot | jsonb | no |  |  |
 | changed_by | uuid | yes | `app.current_user_id()` | → users.id |
 | event_id | uuid | yes |  |  |
+| via | text | no | `'user'` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
@@ -1288,6 +1371,7 @@ Constraints:
 - unique `task_versions_task_version_key` (task_id, version)
 - foreign key `task_versions_event_fk` (event_id, project_id, organization_id) → project_events (id, project_id, organization_id)
 - foreign key `task_versions_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `task_versions_via_check`: `via in ('user', 'agent', 'source')`
 
 Policies:
 
@@ -1325,6 +1409,9 @@ RLS: enabled
 | source_version | text | yes |  |  |
 | source_updated_at | timestamp with time zone | yes |  |  |
 | version | integer | no | `1` |  |
+| agent_changed_at | timestamp with time zone | yes |  |  |
+| accepted_by | uuid | yes |  | → users.id |
+| accepted_at | timestamp with time zone | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -1336,6 +1423,7 @@ Constraints:
 - foreign key `tasks_integration_fk` (integration_id, project_id, organization_id) → repository_integrations (id, project_id, organization_id)
 - foreign key `tasks_milestone_fk` (milestone_id, project_id, organization_id) → milestones (id, project_id, organization_id)
 - foreign key `tasks_assignee_fk` (organization_id, assignee_id) → organization_members (organization_id, user_id)
+- check `tasks_accepted_check`: `accepted_at is null or agent_changed_at is not null`
 - check `tasks_type_check`: `type in ('task', 'bug')`
 - check `tasks_status_check`: `status in ('backlog', 'todo', 'in_progress', 'in_review', 'blocked', 'done', 'cancelled')`
 - check `tasks_priority_check`: `priority in ('low', 'medium', 'high', 'urgent')`

@@ -274,8 +274,9 @@ function toTask(view: TaskView): TaskContext {
     description_excerpt: excerpt(t.description),
     updated_at: t.updatedAt.toISOString(),
     provenance: {
-      // Tasks are authoritative records: their source owns what it owns, the platform the rest (FR-8.3).
-      authority: "authoritative",
+      // Tasks are authoritative records: their source owns what it owns, the platform the rest (FR-8.3); an agent's
+      // change nobody accepted yet is agent-generated (BR-012, OQ-050).
+      authority: t.agentChangedAt && !t.acceptedAt ? "agent_generated" : "authoritative",
       source: {
         type: view.integration ? view.integration.adapterType : "platform",
         repository: view.repository?.externalId ?? null,
@@ -922,3 +923,11 @@ export async function relatedEntities(
     omitted,
   };
 }
+
+export {
+  type CachedAnswer,
+  CONTEXT_CACHE_TTL_MS,
+  CONTEXT_OPERATIONS,
+  type ContextOperation,
+  cachedContext,
+} from "./cache.js";

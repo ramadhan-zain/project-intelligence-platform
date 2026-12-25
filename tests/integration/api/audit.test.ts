@@ -18,6 +18,7 @@ import {
   type TenantTransaction,
   withTenant,
 } from "@pip/db";
+import { writeTools } from "@pip/mcp/tools/write";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TEST_APP_URL, TEST_OWNER_URL } from "../urls.js";
@@ -268,6 +269,26 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     );
     expect(await asSystem((tx) => disconnectGithubIntegration(tx, github.integrationId))).toBe(true);
     await ok(call("DELETE", secondUrl, o.cookie));
+
+    // The agent writes (T-064) through the MCP write tools, then a person accepts them (R-17).
+    const agent = writeTools(
+      db,
+      { userId: o.userId, token: null },
+      {
+        organizationId: orgId,
+        userId: o.userId,
+        scopes: ["read", "write"],
+      },
+    );
+    const task = await ok(call("POST", `${projectUrl}/tasks`, o.cookie, { title: "Agent target" }));
+    const status = await agent.update_task_status({ task_id: task.id, status: "in_progress", note: "On it" });
+    const note = await agent.add_project_note({ project_id: project.id, text: "Agent note" });
+    await agent.add_project_note({ project_id: project.id, task_id: task.id, text: "Task note" });
+    await agent.publish_progress({ project_id: project.id, summary: "Halfway" });
+    await agent.submit_implementation_summary({ task_id: task.id, summary: "Done", changed_files: ["a.ts"] });
+    await ok(call("POST", `/api/tasks/${task.id}/accept`, o.cookie));
+    await ok(call("POST", `/api/comments/${status.comment_id}/accept`, o.cookie));
+    await ok(call("POST", `/api/documents/${note.note.id}/accept`, o.cookie));
 
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));

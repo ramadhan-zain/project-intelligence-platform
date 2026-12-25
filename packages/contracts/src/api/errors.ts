@@ -42,6 +42,8 @@ export const API_ERROR_STATUS = {
   invitation_unavailable: 410,
   source_owned: 422,
   /** Too many auth requests from one client; `Retry-After` says when to retry (OQ-058). */
+  /** A path held by several repositories of the project: name the repository (T-066, as MCP's `ambiguous`). */
+  ambiguous: 409,
   rate_limited: 429,
   internal: 500,
   /** A dependency (the job queue) is down; retry later. */

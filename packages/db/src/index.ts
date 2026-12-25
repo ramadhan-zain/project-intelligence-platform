@@ -39,6 +39,16 @@ export {
   type RequirementRelation,
 } from "./context.js";
 export {
+  type ContextCacheEntry,
+  type ContextCacheKey,
+  type ContextKind,
+  type ContextVersions,
+  contextVersionsOf,
+  countContextHit,
+  findContextEntry,
+  storeContextEntry,
+} from "./context-cache.js";
+export {
   type ApiToken,
   type ApiTokenGrant,
   type ApiTokenScope,
@@ -84,6 +94,7 @@ export {
   recordDeadLetter,
 } from "./dead-letters.js";
 export {
+  acceptAgentDocument,
   createDocument,
   type Document,
   type DocumentFilter,
@@ -120,7 +131,9 @@ export {
   type GitScope,
   getBranch,
   listPullRequestHistory,
+  listReleaseCommits,
   markBranchDeleted,
+  markBranchMerged,
   NULL_SHA,
   PULL_REQUEST_ACTION_RANK,
   type PullRequest,
@@ -130,9 +143,15 @@ export {
   type PullRequestStatus,
   pullRequestStatusAfter,
   pushAppliedFrom,
+  type Release,
+  type ReleaseChange,
   recordBranchCreated,
   recordCommit,
+  recordReleaseCommits,
+  repositoryDefaultBranch,
   setBranchHead,
+  unreleasedShas,
+  upsertRelease,
 } from "./git.js";
 export {
   connectGithubIntegration,
@@ -308,6 +327,27 @@ export {
   type SyncRun,
 } from "./sync-runs.js";
 export {
+  findGitItem,
+  GIT_ITEM_KINDS,
+  type GitItemKind,
+  gitItemsMentioning,
+  gitItemTexts,
+  itemTaskLinks,
+  listTaskGitLinks,
+  type ProjectRow,
+  projectTaskIdPatterns,
+  resolveTaskRefs,
+  type StoredTaskLink,
+  setManualTaskLink,
+  setTaskIdPattern,
+  type TaskDeliveryInputs,
+  type TaskGitLink,
+  taskDeliveryInputs,
+  writeItemTaskLinks,
+} from "./task-links.js";
+export {
+  acceptTaskAgentChange,
+  acceptTaskComment,
   addTaskComment,
   addTaskDependency,
   countTasks,
@@ -316,6 +356,7 @@ export {
   DependencyExistsError,
   DependencyTaskNotFoundError,
   type FieldOrder,
+  findCommentTask,
   findSourceTask,
   findTaskScope,
   getTaskDependencies,

@@ -2,6 +2,8 @@
 // `task.read`; changing a task or its dependencies `task.write`; commenting `comment.write`. A change to a field
 // the task's source owns answers `422 source_owned`. Every write queues `task.changed` in its transaction.
 import {
+  acceptTaskCommentRoute,
+  acceptTaskRoute,
   addTaskDependencyRoute,
   countTasksRoute,
   createTaskCommentRoute,
@@ -16,6 +18,8 @@ import {
   updateTaskRoute,
 } from "@pip/contracts";
 import {
+  acceptTaskAgentChange,
+  acceptTaskComment,
   addTaskComment,
   addTaskDependency,
   countTasks,
@@ -24,10 +28,12 @@ import {
   DependencyCycleError,
   DependencyExistsError,
   DependencyTaskNotFoundError,
+  findCommentTask,
   getTaskView,
   listTaskComments,
   listTasks,
   listTaskVersions,
+  recordAudit,
   removeTaskDependency,
   type TaskCountGroup,
   type TaskPatch,
@@ -47,6 +53,7 @@ import {
   assertDatesInOrder,
   assertMilestone,
   assertNotSourceOwned,
+  assertPerson,
   notifyTaskChanged,
   readTaskDetail,
   toCommentBody,
@@ -62,6 +69,8 @@ const WRITE_REFUSAL = "Your project role does not allow changing tasks";
 const tenant = (principal: Principal, orgId: string) => ({ orgId, userId: principal.userId });
 const canWrite = (s: ProjectStanding) => can(s.actor, "task.write", s.resource);
 const taskNotFound = () => new HttpError("not_found", "Task not found");
+/** A write with an API token is an agent's: marked agent-generated until a person accepts it (OQ-050). */
+const viaOf = (principal: Principal) => (principal.type === "api_token" ? "agent" : "user");
 
 /** `assignee=me|none|<id>` → user ids and the unassigned flag. */
 function assigneeFilter(values: readonly string[] | undefined, principal: Principal) {
@@ -228,7 +237,10 @@ export function registerTaskRoutes(app: FastifyInstance, { db }: TaskDeps): void
           startDate: body.start_date,
           dueDate: body.due_date,
         };
-        const updated = await updateTask(tx, params.taskId, patch, { expectedVersion: version });
+        const updated = await updateTask(tx, params.taskId, patch, {
+          expectedVersion: version,
+          via: viaOf(principal),
+        });
         if (!updated) throw taskNotFound();
         if (updated.version !== view.task.version) await notifyTaskChanged(tx, updated, "updated");
         return (await readTaskDetail(tx, params.taskId, true)) as TaskDetail;
@@ -274,7 +286,7 @@ export function registerTaskRoutes(app: FastifyInstance, { db }: TaskDeps): void
     const comment = await withTenant(db, tenant(principal, orgId), async (tx) => {
       const view = await getTaskView(tx, params.taskId);
       if (!view) throw taskNotFound();
-      const created = await addTaskComment(tx, view.task, principal.userId, body.body);
+      const created = await addTaskComment(tx, view.task, principal.userId, body.body, viaOf(principal));
       await notifyTaskChanged(tx, view.task, "updated");
       return created;
     });
@@ -323,6 +335,57 @@ export function registerTaskRoutes(app: FastifyInstance, { db }: TaskDeps): void
       await notifyTaskChanged(tx, view.task, "updated");
       await notifyTaskChanged(tx, { id: params.blockingTaskId, projectId: view.task.projectId }, "updated");
       return (await readTaskDetail(tx, params.taskId, true)) as TaskDetail;
+    });
+  });
+
+  registerRoute(app, acceptTaskRoute, async ({ params, req }) => {
+    const principal = req.principal as Principal;
+    assertPerson(principal);
+    const { orgId } = await requireTask(db, principal, params.taskId, "task.write", WRITE_REFUSAL);
+    return withTenant(db, tenant(principal, orgId), async (tx) => {
+      const result = await acceptTaskAgentChange(tx, params.taskId, principal.userId);
+      if (!result) throw taskNotFound();
+      if (result.accepted) {
+        await recordAudit(tx, {
+          action: "task.accepted",
+          targetType: "task",
+          targetId: params.taskId,
+          projectId: result.task.projectId,
+          after: { agent_changed_at: result.task.agentChangedAt?.toISOString() ?? null },
+        });
+        await notifyTaskChanged(tx, result.task, "updated");
+      }
+      return (await readTaskDetail(tx, params.taskId, true)) as TaskDetail;
+    });
+  });
+
+  registerRoute(app, acceptTaskCommentRoute, async ({ params, req }) => {
+    const principal = req.principal as Principal;
+    assertPerson(principal);
+    const commentNotFound = () => new HttpError("not_found", "Comment not found");
+    const taskId = await findCommentTask(db, principal.userId, params.commentId);
+    if (!taskId) throw commentNotFound();
+    let orgId: string;
+    try {
+      ({ orgId } = await requireTask(db, principal, taskId, "task.write", WRITE_REFUSAL));
+    } catch (err) {
+      if (err instanceof HttpError && err.code === "not_found") throw commentNotFound();
+      throw err;
+    }
+    return withTenant(db, tenant(principal, orgId), async (tx) => {
+      const result = await acceptTaskComment(tx, params.commentId, principal.userId);
+      if (!result) throw commentNotFound();
+      if (result.accepted) {
+        const view = await getTaskView(tx, taskId);
+        await recordAudit(tx, {
+          action: "task_comment.accepted",
+          targetType: "task_comment",
+          targetId: params.commentId,
+          projectId: view?.task.projectId ?? null,
+        });
+        if (view) await notifyTaskChanged(tx, view.task, "updated");
+      }
+      return toCommentBody(result.comment);
     });
   });
 }

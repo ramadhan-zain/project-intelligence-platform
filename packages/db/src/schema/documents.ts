@@ -78,6 +78,9 @@ export const documents = pgTable(
     /** Deleted on the platform (T-035): hidden from every read; the row and its versions are kept. */
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     deletedBy: uuid("deleted_by").references(() => users.id),
+    /** Who accepted an agent document (`origin = agent`), which stays agent-generated until then (BR-012, OQ-050). */
+    acceptedBy: uuid("accepted_by").references(() => users.id),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     /** Its file was no longer found by a full resync (OQ-131); cleared when the file is found again. */
     sourceRemovedAt: timestamp("source_removed_at", { withTimezone: true }),
     ...timestamps,
@@ -124,6 +127,7 @@ export const documents = pgTable(
     ),
     check("documents_generator_check", sql`(origin = 'generated') = (generator is not null)`),
     check("documents_deleted_check", sql`deleted_by is null or deleted_at is not null`),
+    check("documents_accepted_check", sql`accepted_at is null or origin = 'agent'`),
     tenantIsolation(),
   ],
 );

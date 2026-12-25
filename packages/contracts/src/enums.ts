@@ -163,6 +163,16 @@ export const AUDIT_ACTIONS = [
   "integration.sync_requested",
   "integration.created",
   "integration.deleted",
+  // Agent writes (T-064, OQ-146): recorded with actor type `agent`.
+  "task.status_updated",
+  "task_comment.created",
+  "document.created",
+  "progress.published",
+  "implementation_summary.submitted",
+  // A person accepts an agent's write (R-17, OQ-050).
+  "task.accepted",
+  "task_comment.accepted",
+  "document.accepted",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

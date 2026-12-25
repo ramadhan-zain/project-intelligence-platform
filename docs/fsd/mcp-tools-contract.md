@@ -1,16 +1,21 @@
 # MCP tools contract
 
-**Version:** 1.0 (2026-12-25) — read tools frozen by T-063; a change is a new minor (additive) or major version.
-**Changelog:** 1.0 the eight read tools, their inputs, results and errors, transport and auth (T-063, OQ-143) ·
+**Version:** 1.1 (2026-12-25) — read tools frozen by T-063, write tools added by T-064; a change is a new minor
+(additive) or major version.
+**Changelog:** 1.1 the five write tools, their inputs, results and errors `source_owned`, `unavailable` (T-064,
+OQ-146) · 1.0 the eight read tools, their inputs, results and errors, transport and auth (T-063, OQ-143) ·
 0.1 tool list from source §10.1 (FR-8.1, FR-8.2).
-**Schema source:** `packages/contracts/src/mcp/`; snapshot `packages/contracts/snapshots/mcp-tools.schema.json`.
+**Schema source:** `packages/contracts/src/mcp/`; snapshots `packages/contracts/snapshots/mcp-tools.schema.json`
+(read) and `mcp-write-tools.schema.json` (write).
 **User guide:** [`../integrations/mcp.md`](../integrations/mcp.md).
 
 Transport: Streamable HTTP at `/mcp` (OQ-020), stateless: every request is a JSON-RPC message with its own
 `Authorization: Bearer <API token>` (T-062), resolved on every request and never cached (NFR-17), so a revoked
 token is refused on its next call. No session id. A missing, unknown, revoked or expired token is HTTP `401`
 `{ error: "unauthorized" }` with `WWW-Authenticate: Bearer`. A token sees its own organization only, with its
-user's project roles (OQ-137); `read` and `write` tokens both use the read tools.
+user's project roles (OQ-137); `read` and `write` tokens both use the read tools. Read-tool answers are cached
+(T-061, OQ-147): a change to a record an answer read invalidates it at once; only user names and date-relative
+fields may lag, by at most 5 minutes. The token and the caller's grants are checked on every call, cached or not.
 
 ## Read tools (1.0)
 
@@ -34,18 +39,26 @@ Annotations: `readOnlyHint: true`, `openWorldHint: false`.
 
 **Errors.** A tool refusal is a tool result with `isError: true` whose text is `{ "error", "message" }`, never
 an empty list: `not_found` (the entity, or its project, does not exist or the caller may not read it — the two are
-not told apart, OQ-070), `forbidden` (the project is readable but this section is not), `ambiguous` (a path held by
-several repositories), `internal`. Arguments that fail the input schema are a tool error from the SDK naming the
+not told apart, OQ-070), `forbidden` (the project is readable but this section is not; for a write tool also a
+`read` token or a role that may not write), `ambiguous` (a path held by several repositories), `source_owned` (a
+write to a field the record's source owns, with the field named), `unavailable` (a tool of a later release),
+`internal`. Arguments that fail the input schema are a tool error from the SDK naming the
 field.
 
-## Write tools (T-064)
+## Write tools (1.1, T-064)
 
-| Tool | Kind | Input | Output |
-|---|---|---|---|
-| `update_task_status` | write | `task_id`, `status`, `note?` | updated task; refused when the task's source owns status (FR-8.3) |
-| `add_project_note` | write | `project_id`, `text`, `task_id?` | note (agent-generated) |
-| `publish_progress` | write | `project_id`, `task_id?`, `summary`, `status?` | progress event (agent-generated) |
-| `create_change_request` | write | `requirement_id`, `description`, `reason`, `impact[]` | CR in `pending` (R4) |
-| `submit_implementation_summary` | write | `task_id`, `summary`, `changed_files[]`, `pull_request?` | summary (agent-generated) |
+Every write needs a `write` token and the user's own project permission, runs in one transaction, is audited with
+actor type `agent` and the user as actor, and is marked agent-generated (BR-012, OQ-050, OQ-146) until a person
+accepts it over REST (`POST /api/tasks/:id/accept`, `/api/comments/:id/accept`, `/api/documents/:id/accept`; a
+token may not accept). Annotations: `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: false`.
 
-Writes need a `write` token, are audited (FR-10.5) and marked agent-generated (BR-012).
+| Tool | Input | Permission | Result | Stored as |
+|---|---|---|---|---|
+| `update_task_status` | `task_id`, `status` (canonical), `note?` | `task.write` | `{ task: { id, status, version, agent }, changed, comment_id }` | the task's next version with `via = agent`, the task's agent mark reset to unaccepted; the note as an agent comment. A status the task's source owns → `source_owned` (FR-8.3) |
+| `add_project_note` | `project_id`, `text`, `task_id?` | `document.write`; with a task `comment.write` | `{ note: { type: document \| task_comment, id, … } }` | a `development_notes` document, `origin = agent`, titled by the text's first line (≤ 120 characters); with a task of the project an agent comment |
+| `publish_progress` | `project_id`, `task_id?`, `summary`, `status?` | `task.write` | `{ event: { id, type, occurred_at } }` | a `progress.published` event (source `agent` / `mcp`, no integration), sync result `applied`; `status` is the agent's report and never changes the task |
+| `create_change_request` | `requirement_id`, `description`, `reason`, `impact[]` | — | `unavailable` until T-081 | nothing |
+| `submit_implementation_summary` | `task_id`, `summary`, `changed_files[]`, `pull_request?` | `task.write` | `{ event: { id, type, occurred_at } }` | an `implementation.summary` event (source `agent` / `mcp`), left to the event processor, which links it to the task, pull request and commits (T-065) |
+
+Event payloads carry `task_external_id` (the task's external id, or its id for a platform-native task) and
+`task_id`.

@@ -126,3 +126,4 @@ export const GitReleasePayloadV1 = z.looseObject({
   target_commitish: z.string().min(1).max(255),
   url: z.url(),
 });
+export type GitReleasePayloadV1 = z.infer<typeof GitReleasePayloadV1>;

@@ -2,13 +2,15 @@
 // `git.push` moves its head (or marks it deleted), `git.commit_created` stores the commit with its changed files.
 // Commits and branches are keyed on the repository's sha and name, so a redelivery or a commit seen on a second
 // branch is stored once. A push to the default branch also syncs task and document sources: intake queues that
-// incremental sync (T-053, OQ-139). Task links from names and messages: T-043.
+// incremental sync (T-053, OQ-139). A branch is linked to the tasks its name names, a commit to those of its
+// message (T-043).
 import type {
   GitBranchCreatedPayloadV1 as BranchCreated,
   GitCommitCreatedPayloadV1 as CommitCreated,
   GitPushPayloadV1 as Push,
 } from "@pip/contracts";
 import {
+  findGitItem,
   type GitScope,
   getBranch,
   markBranchDeleted,
@@ -21,6 +23,7 @@ import {
   type TenantTransaction,
 } from "@pip/db";
 import type { Outcome } from "./outcome.js";
+import { linkGitItem } from "./task-links.js";
 
 const BRANCH_REF = "refs/heads/";
 const APPLIED: Outcome = { result: "applied", reason: null };
@@ -45,6 +48,7 @@ export async function processBranchCreated(
   const scope = gitScope(event);
   if (!scope) return NO_REPOSITORY;
   await recordBranchCreated(tx, scope, payload.name);
+  await linkBranch(tx, scope, payload.name, event.occurredAt);
   return APPLIED;
 }
 
@@ -75,7 +79,13 @@ export async function processPush(
     }
   }
   await setBranchHead(tx, scope, name, payload.after);
+  await linkBranch(tx, scope, name, event.occurredAt);
   return APPLIED;
+}
+
+async function linkBranch(tx: TenantTransaction, scope: GitScope, name: string, at: Date) {
+  const branch = await findGitItem(tx, "branch", scope.repositoryId, name);
+  if (branch) await linkGitItem(tx, "branch", branch.id, at);
 }
 
 export async function processCommitCreated(
@@ -85,7 +95,7 @@ export async function processCommitCreated(
 ): Promise<Outcome> {
   const scope = gitScope(event);
   if (!scope) return NO_REPOSITORY;
-  await recordCommit(tx, scope, {
+  const commit = await recordCommit(tx, scope, {
     sha: payload.sha,
     message: payload.message,
     // The provider may know only the account, or only the address.
@@ -97,5 +107,7 @@ export async function processCommitCreated(
     changedFiles: [...new Set(payload.changed_files)],
     url: payload.url ?? null,
   });
+  // A known commit's message never changes: its links were found when it was stored.
+  if (commit.created) await linkGitItem(tx, "commit", commit.id, event.occurredAt);
   return APPLIED;
 }

@@ -207,6 +207,35 @@ export const releases = pgTable(
   ],
 );
 
+/**
+ * The commits a release contains (T-044, OQ-018, OQ-145): of the shas the platform knows in the repository (its
+ * commits, merge commits, merged branch heads), those reachable from the release tag when it was processed. A sha
+ * is recorded with the earliest release found to contain it; no foreign key to `commits`, as a merge commit may
+ * be known only from its pull request.
+ */
+export const releaseCommits = pgTable(
+  "release_commits",
+  {
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    repositoryId: uuid("repository_id").notNull(),
+    releaseId: uuid("release_id").notNull(),
+    sha: text("sha").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "release_commits_release_fk",
+      columns: [t.releaseId, t.projectId, t.organizationId],
+      foreignColumns: [releases.id, releases.projectId, releases.organizationId],
+    }).onDelete("cascade"),
+    unique("release_commits_repository_sha_key").on(t.repositoryId, t.sha),
+    index("release_commits_release_idx").on(t.releaseId),
+    check("release_commits_sha_check", sha("sha")),
+    tenantIsolation(),
+  ],
+);
+
 /** Columns every task link table has; the item column is added per table. */
 const taskLinkColumns = () => ({
   id: uuid("id").primaryKey().defaultRandom(),

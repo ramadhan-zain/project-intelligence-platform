@@ -34,6 +34,7 @@ import {
   type SyncedDocument,
   type SyncResultValue,
   type SyncTarget,
+  setTaskIdPattern,
   type TenantTransaction,
   type UpsertResult,
   upsertSyncedDecision,
@@ -44,6 +45,7 @@ import { type DiscoveredDecision, discoverDecisions } from "../adapters/decision
 import { discoverDocuments, type TaskSourceCandidate } from "../adapters/docs-discovery/index.js";
 import { parseMarkdownTasks } from "../adapters/markdown-tasks/index.js";
 import { processEvent } from "../processors/events.js";
+import { linkGitItem } from "../processors/task-links.js";
 import type { RepositoryFile, RepositoryReader } from "./reader.js";
 
 export const CONFIG_FILE = ".project-sync.yaml";
@@ -163,6 +165,12 @@ export async function runRepositorySync(
   };
 
   const config = await readConfig(files, run.read, report.diagnostics);
+  // The id pattern links Git activity to this source's tasks (T-043); an invalid configuration keeps the last one.
+  if (config || !files.some((f) => f.path === CONFIG_FILE)) {
+    const source = config?.tasks;
+    const pattern = source?.source === "markdown" ? (source.mapping?.id_pattern ?? null) : null;
+    await setTaskIdPattern(tx, target.integrationId, pattern);
+  }
   await syncTasks(tx, run, config);
   await syncDocuments(tx, run, config);
   await syncDecisions(tx, run, config);
@@ -170,7 +178,7 @@ export async function runRepositorySync(
   if (config?.activity?.include_commits !== false) {
     const since = new Date(now.getTime() - INITIAL_ACTIVITY.commitDays * 86_400_000);
     const commits = await reader.listCommits(branch, { since, limit: INITIAL_ACTIVITY.commitLimit });
-    report.commits = await insertSyncedCommits(
+    const inserted = await insertSyncedCommits(
       tx,
       target,
       commits.map((c) => ({
@@ -185,10 +193,12 @@ export async function runRepositorySync(
         url: c.url ?? null,
       })),
     );
+    for (const id of inserted) await linkGitItem(tx, "commit", id, now);
+    report.commits = inserted.length;
   }
   if (config?.activity?.include_pull_requests !== false) {
     const pulls = await reader.listOpenPullRequests();
-    report.pull_requests = await insertSyncedPullRequests(
+    const inserted = await insertSyncedPullRequests(
       tx,
       target,
       pulls.map((pr) => ({
@@ -204,6 +214,8 @@ export async function runRepositorySync(
         openedAt: new Date(pr.created_at),
       })),
     );
+    for (const id of inserted) await linkGitItem(tx, "pull_request", id, now);
+    report.pull_requests = inserted.length;
   }
 
   await markSynchronized(tx, target, now, BUILT_IN_ADAPTER_VERSION);

@@ -25,8 +25,11 @@ import { organizations, projects, repositories, repositoryIntegrations } from ".
 
 /** `source.type` of the envelope (docs/fsd/event-envelope-contract.md), plus `platform` for the platform's own events. */
 export const EVENT_SOURCE_TYPES = [...ENVELOPE_SOURCE_TYPES, "platform"] as const;
-/** Source types that need no integration (OQ-044). */
-export const UNINTEGRATED_SOURCE_TYPES = ["manual", "platform"] as const;
+/**
+ * Source types that need no integration (OQ-044); `agent` for what an agent writes through the MCP server, which
+ * gives each event its own id (T-064, OQ-146).
+ */
+export const UNINTEGRATED_SOURCE_TYPES = ["manual", "platform", "agent"] as const;
 export const SYNC_RESULTS = ["applied", "skipped", "conflict", "failed"] as const;
 
 /** Write through `recordEvents` (src/events.ts), which hashes the raw text and reports duplicates. */
