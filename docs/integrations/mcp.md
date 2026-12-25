@@ -1,11 +1,13 @@
 # Connecting an agent over MCP
 
-**Version:** 1.0 (2026-12-25, T-063) · FR-8.1, OQ-020, OQ-137, OQ-143 · contract
+**Version:** 1.1 (2026-12-25, T-063, T-064) · FR-8.1, FR-8.2, OQ-020, OQ-137, OQ-143, OQ-146 · contract
 [`../fsd/mcp-tools-contract.md`](../fsd/mcp-tools-contract.md)
 
 The platform's MCP server gives an agent such as Claude Code read access to the projects its user can read:
 tasks, requirements, documents, technical decisions and git activity, each item with where it came from. It
-reads records only: no AI summarises anything on the way (NFR-5).
+reads records only: no AI summarises anything on the way (NFR-5). With a `write` token the agent can also report
+back: task status, notes, progress and implementation summaries, each marked agent-generated until a person
+accepts it.
 
 ## 1. Create an API token
 
@@ -18,7 +20,8 @@ curl -s https://pip.example.org/api/tokens \
   -d '{ "organization_id": "<organization id>", "name": "Claude Code on my laptop", "scopes": ["read"] }'
 ```
 
-The answer's `token` (`pip_pat_…`) is shown once: copy it now. `read` is enough for every tool today; add
+The answer's `token` (`pip_pat_…`) is shown once: copy it now. `read` is enough for the read tools; the write
+tools need `"scopes": ["read", "write"]`. Add
 `"expires_at"` for an expiry. A token reaches one organization, and within it exactly what you can see.
 `GET /api/tokens?organization_id=<id>` lists yours, `DELETE /api/tokens/<id>` revokes one, and the next request with it fails.
 
@@ -72,6 +75,23 @@ Every item says whether it is authoritative (from its source or the platform), g
 where it came from (repository, path, commit, URL). Something you may not read answers an error (`not_found`),
 never an empty list, so the agent knows to ask rather than assume there is nothing.
 
+Write tools, with a `write` token and your own project role:
+
+| Tool | Does |
+|---|---|
+| `update_task_status` | sets a task's status, with an optional note as a comment; refused (`source_owned`) when the task's source, e.g. `BACKLOG.md`, owns the status: change it there |
+| `add_project_note` | a note on the project (a `development_notes` document), or with `task_id` a comment on that task |
+| `publish_progress` | a progress update on the project's activity timeline, optionally about one task |
+| `submit_implementation_summary` | what was implemented for a task: summary, changed files, pull request number |
+| `create_change_request` | not before release 4: answers `unavailable` |
+
+The same answers are on REST, for scripts and agents without MCP: `GET /api/projects/<id>/context/overview`,
+`…/context/tasks?status=todo`, and one route per read tool (REST contract, *context*), with the same token.
+
+What an agent writes shows an *Agent* badge until a person accepts it (`POST /api/tasks/<id>/accept`,
+`/api/comments/<id>/accept`, `/api/documents/<id>/accept`, signed in: a token cannot accept). Every write is in
+the organization's audit log with actor type `agent`.
+
 ## Troubleshooting
 
 | Symptom | Cause |
@@ -80,3 +100,4 @@ never an empty list, so the agent knows to ask rather than assume there is nothi
 | `401 unauthorized` | token missing, mistyped, revoked or expired; or `PIP_MCP_TOKEN` not set where Claude Code started |
 | `not_found` for a project you can see | the token belongs to another organization: a token reaches one |
 | `ambiguous` from `get_document` | two repositories hold that path: pass `repository_id` |
+| `forbidden` from a write tool | a `read` token, or your project role may not change tasks or documents |

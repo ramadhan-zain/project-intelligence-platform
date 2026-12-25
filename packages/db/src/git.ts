@@ -1,9 +1,17 @@
 // Git activity from provider events (T-041, T-042, FR-4.3 – FR-4.5, FR-4.8, OQ-141, OQ-142): branches and their
 // head, commits with their changed files, pull requests with their status history. Every write is keyed on the
 // provider's identity (repository + name, sha, number), so the same activity seen twice is stored once.
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { projectEvents, syncResults } from "./schema/events.js";
-import { branches, commits, pullRequestStatusHistory, pullRequests } from "./schema/git.js";
+import {
+  branches,
+  commits,
+  pullRequestStatusHistory,
+  pullRequests,
+  releaseCommits,
+  releases,
+} from "./schema/git.js";
+import { repositories } from "./schema/tenancy.js";
 import type { TenantTransaction } from "./tenant.js";
 
 /** The repository a git event belongs to. */
@@ -154,18 +162,24 @@ export interface GitCommit {
   url: string | null;
 }
 
-/** Stores the commit unless the repository has it; a known commit is never changed. True when it was new. */
+/** Stores the commit unless the repository has it; a known commit is never changed. Its id, and whether it was new. */
 export async function recordCommit(
   tx: TenantTransaction,
   scope: GitScope,
   commit: GitCommit,
-): Promise<boolean> {
-  const rows = await tx
+): Promise<{ id: string; created: boolean }> {
+  const [inserted] = await tx
     .insert(commits)
     .values({ ...scoped(scope), ...commit })
     .onConflictDoNothing({ target: [commits.repositoryId, commits.sha] })
     .returning({ id: commits.id });
-  return rows.length > 0;
+  if (inserted) return { id: inserted.id, created: true };
+  const [known] = await tx
+    .select({ id: commits.id })
+    .from(commits)
+    .where(and(eq(commits.repositoryId, scope.repositoryId), eq(commits.sha, commit.sha)));
+  if (!known) throw new Error(`commit ${commit.sha} vanished`);
+  return { id: known.id, created: false };
 }
 
 /** One `git.pull_request` event as the processor applies it (FR-4.5). */
@@ -309,4 +323,150 @@ export async function listPullRequestHistory(tx: TenantTransaction, pullRequestI
     .from(pullRequestStatusHistory)
     .where(eq(pullRequestStatusHistory.pullRequestId, pullRequestId))
     .orderBy(pullRequestStatusHistory.occurredAt, pullRequestStatusHistory.createdAt);
+}
+
+/** The repository's default branch; null when the organization has no such repository. */
+export async function repositoryDefaultBranch(
+  tx: TenantTransaction,
+  repositoryId: string,
+): Promise<string | null> {
+  const [row] = await tx
+    .select({ defaultBranch: repositories.defaultBranch })
+    .from(repositories)
+    .where(eq(repositories.id, repositoryId));
+  return row?.defaultBranch ?? null;
+}
+
+/**
+ * A pull request merged into the default branch merges its head branch (OQ-018, T-044): the branch is marked
+ * merged at `at`, with the pull request's head as its head when it has none. Returns the branch's id, or null
+ * when the repository does not know the branch.
+ */
+export async function markBranchMerged(
+  tx: TenantTransaction,
+  repositoryId: string,
+  name: string,
+  at: Date,
+): Promise<string | null> {
+  const [row] = await tx
+    .update(branches)
+    .set({
+      mergedIntoDefault: true,
+      mergedAt: sql`coalesce(${branches.mergedAt}, ${at.toISOString()}::timestamptz)`,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(branches.repositoryId, repositoryId), eq(branches.name, name)))
+    .returning({ id: branches.id });
+  return row?.id ?? null;
+}
+
+export type Release = typeof releases.$inferSelect;
+
+/** A `git.release` as the processor applies it (OQ-039). */
+export interface ReleaseChange {
+  tag: string;
+  name: string | null;
+  publishedAt: Date;
+  targetCommitish: string;
+  url: string;
+}
+
+/** Stores the release, or brings a known tag's name, time, target and link up to date. */
+export async function upsertRelease(
+  tx: TenantTransaction,
+  scope: GitScope,
+  change: ReleaseChange,
+): Promise<Release> {
+  const fields = {
+    name: change.name,
+    publishedAt: change.publishedAt,
+    targetCommitish: change.targetCommitish,
+    url: change.url,
+  };
+  const [row] = await tx
+    .insert(releases)
+    .values({ ...scoped(scope), tag: change.tag, ...fields })
+    .onConflictDoUpdate({
+      target: [releases.repositoryId, releases.tag],
+      set: { ...fields, updatedAt: new Date() },
+    })
+    .returning();
+  if (!row) throw new Error(`release ${change.tag} not stored`);
+  return row;
+}
+
+/**
+ * The shas of the repository that no release contains yet, with the time each was made: its commits, merge
+ * commits of merged pull requests and heads of merged branches (OQ-145). Oldest first.
+ */
+export async function unreleasedShas(
+  tx: TenantTransaction,
+  repositoryId: string,
+): Promise<{ sha: string; at: Date }[]> {
+  const [commitRows, pullRows, branchRows, released] = await Promise.all([
+    tx
+      .select({ sha: commits.sha, at: commits.committedAt })
+      .from(commits)
+      .where(eq(commits.repositoryId, repositoryId)),
+    tx
+      .select({ sha: pullRequests.mergeCommitSha, at: pullRequests.mergedAt })
+      .from(pullRequests)
+      .where(and(eq(pullRequests.repositoryId, repositoryId), isNotNull(pullRequests.mergeCommitSha))),
+    tx
+      .select({ sha: branches.headSha, at: branches.mergedAt })
+      .from(branches)
+      .where(
+        and(
+          eq(branches.repositoryId, repositoryId),
+          eq(branches.mergedIntoDefault, true),
+          isNotNull(branches.headSha),
+        ),
+      ),
+    tx
+      .select({ sha: releaseCommits.sha })
+      .from(releaseCommits)
+      .where(eq(releaseCommits.repositoryId, repositoryId)),
+  ]);
+  const done = new Set(released.map((r) => r.sha));
+  const out = new Map<string, Date>();
+  for (const row of [...commitRows, ...pullRows, ...branchRows]) {
+    if (!row.sha || done.has(row.sha)) continue;
+    const at = row.at ?? new Date(0);
+    const seen = out.get(row.sha);
+    if (!seen || at < seen) out.set(row.sha, at);
+  }
+  return [...out.entries()].map(([sha, at]) => ({ sha, at })).sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** Records the shas as contained in the release; a sha another release already contains keeps that one. */
+export async function recordReleaseCommits(
+  tx: TenantTransaction,
+  release: Release,
+  shas: readonly string[],
+): Promise<number> {
+  if (shas.length === 0) return 0;
+  const rows = await tx
+    .insert(releaseCommits)
+    .values(
+      [...new Set(shas)].map((sha) => ({
+        organizationId: release.organizationId,
+        projectId: release.projectId,
+        repositoryId: release.repositoryId,
+        releaseId: release.id,
+        sha,
+      })),
+    )
+    .onConflictDoNothing({ target: [releaseCommits.repositoryId, releaseCommits.sha] })
+    .returning({ sha: releaseCommits.sha });
+  return rows.length;
+}
+
+/** The shas recorded for the release, sorted. */
+export async function listReleaseCommits(tx: TenantTransaction, releaseId: string): Promise<string[]> {
+  const rows = await tx
+    .select({ sha: releaseCommits.sha })
+    .from(releaseCommits)
+    .where(eq(releaseCommits.releaseId, releaseId))
+    .orderBy(releaseCommits.sha);
+  return rows.map((r) => r.sha);
 }

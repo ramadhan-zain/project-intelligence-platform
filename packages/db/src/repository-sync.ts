@@ -237,13 +237,13 @@ export interface SyncedCommit {
   url?: string | null;
 }
 
-/** Stores the commits the repository does not have yet; a known commit is never changed. Returns how many were new. */
+/** Stores the commits the repository does not have yet; a known commit is never changed. Returns the new ones' ids. */
 export async function insertSyncedCommits(
   tx: TenantTransaction,
   target: SyncTarget,
   items: SyncedCommit[],
-): Promise<number> {
-  if (items.length === 0) return 0;
+): Promise<string[]> {
+  if (items.length === 0) return [];
   const inserted = await tx
     .insert(commits)
     .values(
@@ -256,7 +256,7 @@ export async function insertSyncedCommits(
     )
     .onConflictDoNothing({ target: [commits.repositoryId, commits.sha] })
     .returning({ id: commits.id });
-  return inserted.length;
+  return inserted.map((c) => c.id);
 }
 
 /** An open pull request as the provider reports it (FR-2.7). */
@@ -275,14 +275,14 @@ export interface SyncedPullRequest {
 
 /**
  * Stores the open pull requests the repository does not have yet, each with an `opened` history row. A known
- * pull request is left to its webhook events (T-042), which carry its later state. Returns how many were new.
+ * pull request is left to its webhook events (T-042), which carry its later state. Returns the new ones' ids.
  */
 export async function insertSyncedPullRequests(
   tx: TenantTransaction,
   target: SyncTarget,
   items: SyncedPullRequest[],
-): Promise<number> {
-  if (items.length === 0) return 0;
+): Promise<string[]> {
+  if (items.length === 0) return [];
   const inserted = await tx
     .insert(pullRequests)
     .values(
@@ -296,7 +296,7 @@ export async function insertSyncedPullRequests(
     )
     .onConflictDoNothing({ target: [pullRequests.repositoryId, pullRequests.number] })
     .returning({ id: pullRequests.id, number: pullRequests.number });
-  if (inserted.length === 0) return 0;
+  if (inserted.length === 0) return [];
   const openedAt = new Map(items.map((pr) => [pr.number, pr.openedAt]));
   await tx.insert(pullRequestStatusHistory).values(
     inserted.map((pr) => ({
@@ -308,7 +308,7 @@ export async function insertSyncedPullRequests(
       occurredAt: openedAt.get(pr.number) ?? new Date(),
     })),
   );
-  return inserted.length;
+  return inserted.map((pr) => pr.id);
 }
 
 /**

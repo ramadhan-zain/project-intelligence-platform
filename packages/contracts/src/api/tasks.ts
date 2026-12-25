@@ -58,6 +58,20 @@ export const TaskSource = z.object({
 });
 export type TaskSource = z.infer<typeof TaskSource>;
 
+/**
+ * An AI agent's write (MCP, or REST with an API token), agent-generated until a person accepts it (BR-012, OQ-050):
+ * null for anything a person or a source wrote.
+ */
+export const AgentMark = z.object({
+  /** The agent's latest change (a task) or the creation (a comment, a document). */
+  changed_at: z.iso.datetime({ offset: true }),
+  /** Null while it waits for a person. */
+  accepted_at: z.iso.datetime({ offset: true }).nullable(),
+  /** The accepting user's id. */
+  accepted_by: z.uuid().nullable(),
+});
+export type AgentMark = z.infer<typeof AgentMark>;
+
 export const Task = z.object({
   id: z.uuid(),
   project_id: z.uuid(),
@@ -82,6 +96,8 @@ export const Task = z.object({
   comment_count: z.number().int().nonnegative(),
   /** Fields the caller may change: source ownership and their permission (FR-8.3). */
   editable_fields: z.array(z.enum(TASK_EDITABLE_FIELDS)),
+  /** The last change was an agent's (BR-012). */
+  agent: AgentMark.nullable(),
   version: z.number().int().positive(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
@@ -187,8 +203,12 @@ export const TaskVersion = z.object({
   changed_fields: z.array(z.string()),
   /** One entry per changed field; `before` is null at version 1. */
   changes: z.array(z.object({ field: z.string(), before: z.unknown(), after: z.unknown() })),
-  /** The user who made the change; `system` for a synchronization job. */
-  actor: z.object({ type: z.enum(["user", "system"]), id: z.uuid().nullable(), name: z.string().nullable() }),
+  /** The user who made the change, `agent` when through an AI agent (their token); `system` for a synchronization. */
+  actor: z.object({
+    type: z.enum(["user", "agent", "system"]),
+    id: z.uuid().nullable(),
+    name: z.string().nullable(),
+  }),
   created_at: z.iso.datetime({ offset: true }),
 });
 export type TaskVersion = z.infer<typeof TaskVersion>;
@@ -198,6 +218,8 @@ export const TaskComment = z.object({
   author: UserSummary,
   /** Markdown. */
   body: z.string(),
+  /** Written by an AI agent (BR-012). */
+  agent: AgentMark.nullable(),
   created_at: z.iso.datetime({ offset: true }),
 });
 export type TaskComment = z.infer<typeof TaskComment>;
@@ -359,6 +381,31 @@ export const removeTaskDependencyRoute = defineRoute({
   errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
 });
 
+export const acceptTaskRoute = defineRoute({
+  method: "POST",
+  path: "/api/tasks/:taskId/accept",
+  operationId: "acceptTask",
+  summary:
+    "Accept the task's last agent change: no longer agent-generated; audited (task.write; R-17, OQ-050)",
+  tag: "tasks",
+  auth: "member",
+  params: TaskParams,
+  responses: { 200: TaskDetail },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
+});
+
+export const acceptTaskCommentRoute = defineRoute({
+  method: "POST",
+  path: "/api/comments/:commentId/accept",
+  operationId: "acceptTaskComment",
+  summary: "Accept an agent comment; audited (task.write on its task; R-17, OQ-050)",
+  tag: "tasks",
+  auth: "member",
+  params: z.object({ commentId: z.uuid() }),
+  responses: { 200: TaskComment },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
+});
+
 export const TASK_ROUTES = [
   listTasksRoute,
   countTasksRoute,
@@ -370,4 +417,6 @@ export const TASK_ROUTES = [
   createTaskCommentRoute,
   addTaskDependencyRoute,
   removeTaskDependencyRoute,
+  acceptTaskRoute,
+  acceptTaskCommentRoute,
 ] as const;

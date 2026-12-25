@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { buildServer, type EventJob, type SyncJob } from "@pip/api/server";
 import { createDatabase, createSql, getProjectEvent, type ProjectEvent, withTenant } from "@pip/db";
-import { processEvent } from "@pip/worker/processors";
+import { type ProcessorPorts, processEvent } from "@pip/worker/processors";
 import type { FastifyInstance } from "fastify";
 import { FIXTURES_DIR, loadManifest, sign } from "../../../tools/github_mock/src/webhook.js";
 import { TEST_APP_URL, TEST_OWNER_URL } from "../urls.js";
@@ -27,11 +27,13 @@ export interface GitWorld {
     options?: { delivery?: string; edit?: (body: Record<string, unknown>) => void },
   ): Promise<Record<string, unknown>>;
   /** Processes the queued jobs not processed yet, in queue order, each in its own tenant transaction. */
-  drain(): Promise<{ event: ProjectEvent; result: string; reason: string | null }[]>;
+  drain(ports?: ProcessorPorts): Promise<{ event: ProjectEvent; result: string; reason: string | null }[]>;
   close(): Promise<void>;
 }
 
 const TABLES = [
+  "release_commits",
+  "releases",
   "task_commits",
   "task_pull_requests",
   "task_branches",
@@ -40,6 +42,8 @@ const TABLES = [
   "commits",
   "branches",
   "sync_conflicts",
+  "task_versions",
+  "tasks",
   "sync_results",
   "project_events",
   "repository_integrations",
@@ -127,7 +131,7 @@ export async function createGitWorld(
       if (res.status !== 202) throw new Error(`${fixture}: ${res.status} ${await res.text()}`);
       return (await res.json()) as Record<string, unknown>;
     },
-    async drain() {
+    async drain(ports) {
       const out: { event: ProjectEvent; result: string; reason: string | null }[] = [];
       for (; processed < events.length; processed++) {
         const job = events[processed];
@@ -136,7 +140,7 @@ export async function createGitWorld(
           await withTenant(db, { orgId: org, userId: null }, async (tx) => {
             const event = await getProjectEvent(tx, job.event_id);
             if (!event) throw new Error(`event ${job.event_id} not stored`);
-            const outcome = await processEvent(tx, event);
+            const outcome = await processEvent(tx, event, ports);
             return { event, result: outcome.result, reason: outcome.reason };
           }),
         );

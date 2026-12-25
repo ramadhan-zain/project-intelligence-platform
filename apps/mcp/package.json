@@ -25,6 +25,10 @@
     "./server": {
       "source": "./src/server.ts",
       "default": "./dist/server.js"
+    },
+    "./tools/write": {
+      "source": "./src/tools/write/index.ts",
+      "default": "./dist/tools/write/index.js"
     }
   }
 }

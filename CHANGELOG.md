@@ -273,6 +273,44 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - **Sync recovery:** every 5 minutes the worker hands stored events that never got a sync result back to the
   queue (those stored while Redis was down, and those whose job was lost) and re-queues initial syncs that never
   ran; a worker killed mid-job is taken over without applying anything twice (FR-3.20, AC-7, OQ-144) [T-055].
+- **Task association:** branches, commits and pull requests are linked to the tasks their name, message, head
+  branch, title or description names, with the source of each link (manual > adapter > branch > description >
+  message); a task that arrives after the activity naming it is linked when it is created; `GET/POST/DELETE
+  /api/tasks/:taskId/links` lists, adds and removes links by hand, and a removed link is never re-created by a
+  naming convention (FR-4.6, FR-4.7, BR-017, OQ-101, OQ-145) [T-043].
+- **Release detection and branch states:** a published release records the known commits reachable from its tag,
+  each with the first release that contains it; a pull request merged into the default branch marks its branch
+  merged; a task's `delivery` (canonical status, active branch, merged, released, completed) is derived from its
+  links, so work only on an open pull request is never complete (FR-4.9, BR-007, OQ-018, OQ-103, OQ-145) [T-044].
+- **MCP write tools:** with a `write` token an agent updates a task's status (with a note), adds a project or task
+  note, publishes progress to the activity timeline and submits implementation summaries; a status the task's
+  source owns is refused with the reason (`source_owned`); `create_change_request` answers `unavailable` until
+  release 4. Every write is audited with actor type `agent` (MCP tools contract 1.1; FR-8.2, FR-8.3, OQ-146) [T-064].
+- **Agent-generated marks:** what an agent writes (MCP, or REST with an API token) carries
+  `agent { changed_at, accepted_at, accepted_by }` on tasks, comments and documents, history shows actor `agent`,
+  and the read tools give it `agent_generated` provenance until a person accepts it with
+  `POST /api/tasks|comments|documents/:id/accept` (audited; tokens may not accept) (BR-012, AC-17, R-17, OQ-050) [T-064].
+- **Tenant isolation suite:** two organizations with the same records; one's owner, with a session and with an API
+  token, calls every REST route and MCP tool with the other's ids (404 / `not_found`, nothing of it in any answer,
+  none of its rows changed), streams changes, runs event and sync jobs in its own scope with the other's ids, and
+  reads, updates and deletes every tenant table as the app role. Coverage checks fail when a route or tool is added
+  without a case (NFR-6, NFR-10, FR-10.2, AC-19, AC-26) [T-101].
+- **Context caching:** the MCP read tools serve repeated questions from a PostgreSQL cache. Any change to a record an
+  answer read (task, document, decision, requirement, git item, event, repository, member) invalidates it in the
+  same transaction, and only the answers that read that kind of record. Entries are per organization and per caller
+  standing, and live at most 5 minutes (FR-7.8, NFR-4, OQ-147) [T-061].
+- **Context REST routes:** every MCP read tool has a REST equivalent under `/api/projects/:projectId/context`
+  (`overview`, `repositories/:id`, `tasks`, `activity`, `requirements`, `decisions`, `documents`, `related`), with a
+  session or an API token, answering the same payload through the same handlers; new error `409 ambiguous`
+  (REST contract 1.20; FR-8.4, NFR-11, OQ-148) [T-066].
+- **Fault-injection tests:** an initial sync running as a BullMQ job is hit mid-sync by a GitHub outage, a dropped
+  PostgreSQL connection, a dropped Redis connection, and a dead worker whose stalled job another worker takes over.
+  Each scenario ends with the records of a fault-free run (tasks, documents, decisions, versions, events), through
+  a TCP fault proxy only the worker under test connects through (AC-7) [T-105].
+- **UAT data set and script:** `make uat-seed` builds two organizations, seven people in their roles, a project
+  shared between them and two synchronized repositories with different layouts and task conventions on a fresh
+  stack; `make uat-mock` serves those repositories to the worker. `docs/uat/UAT.md` has setup, steps and expected
+  results for every acceptance criterion [T-106].
 
 ### Changed
 
@@ -310,6 +348,14 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0015_event_processing`: run `make db-migrate` before starting the apps [T-051].
 - New migration `0022_sync_recovery` (one index on `project_events`): applied by the `migrate` service, or
   `make db-migrate` locally, before starting the worker [T-055].
+- New migration `0023_release_commits`: applied by the `migrate` service, or `make db-migrate` locally, before
+  starting the apps. Existing integrations get their task id pattern at their next sync; links appear for activity
+  stored from then on and for tasks created after it [T-043, T-044].
+- New migration `0024_agent_marks` (columns, a lookup function, a backfill of `task_versions.via`): applied by the
+  `migrate` service, or `make db-migrate` locally, before starting the apps and the MCP server. Agents that write
+  need a token with the `write` scope [T-064].
+- New migration `0025_context_cache` (two tables, trigger functions and statement triggers on 36 tables): applied by
+  the `migrate` service, or `make db-migrate` locally, before starting the apps [T-061].
 - The MCP image now carries the API's context engine and `@modelcontextprotocol/sdk`; `/mcp` answers MCP
   requests instead of `501` [T-063].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and

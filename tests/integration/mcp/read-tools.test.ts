@@ -8,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ContextAmbiguousError, ContextForbiddenError } from "@pip/api/context";
-import { MCP_READ_TOOL_NAMES, McpReadToolInputs } from "@pip/contracts";
+import { MCP_READ_TOOL_NAMES, MCP_WRITE_TOOL_NAMES, McpReadToolInputs } from "@pip/contracts";
 import { createApiToken, createDatabase, resolveApiToken, revokeApiToken, withTenant } from "@pip/db";
 import { buildMcpServer, toToolError } from "@pip/mcp/server";
 import postgres from "postgres";
@@ -184,11 +184,12 @@ afterAll(async () => {
 });
 
 describe("connection (FR-8.1)", () => {
-  it("connects with an API token and lists the eight read tools of contract 1.0", async () => {
+  it("connects with an API token and lists the eight read tools, then the write tools (contract 1.1)", async () => {
     const client = await connect(token);
     expect(client.getServerVersion()?.name).toBe("project-intelligence-platform");
-    const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(MCP_READ_TOOL_NAMES);
+    const { tools: all } = await client.listTools();
+    expect(all.map((t) => t.name)).toEqual([...MCP_READ_TOOL_NAMES, ...MCP_WRITE_TOOL_NAMES]);
+    const tools = all.filter((t) => (MCP_READ_TOOL_NAMES as string[]).includes(t.name));
     expect(tools).toHaveLength(8);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint).toBe(true);
@@ -220,7 +221,7 @@ describe("connection (FR-8.1)", () => {
       createApiToken(tx, { organizationId: org, userId: dev, name: "Revoked", scopes: ["read"] }),
     );
     const client = await connect(second.token.reveal());
-    expect((await client.listTools()).tools).toHaveLength(8);
+    expect((await client.listTools()).tools).toHaveLength(13);
     await withTenant(app.db, { orgId: org, userId: dev }, (tx) => revokeApiToken(tx, second.record.id));
     await expect(client.listTools()).rejects.toThrow(/unauthorized/);
   });

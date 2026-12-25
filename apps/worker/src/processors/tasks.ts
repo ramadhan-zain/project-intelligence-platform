@@ -25,6 +25,7 @@ import {
   type SourceType,
 } from "@pip/domain";
 import type { Outcome } from "./outcome.js";
+import { linkTaskMentions } from "./task-links.js";
 
 /** Canonical field (as the authority table names it) → task column. */
 const FIELD_COLUMNS = {
@@ -214,5 +215,7 @@ async function createFromEvent(
     { eventId: event.id },
   );
   await notifyTask(tx, event, task, "created");
+  // Git activity may name the task before its source does (T-043).
+  await linkTaskMentions(tx, task, event.occurredAt);
   return { result: "applied", reason: null };
 }

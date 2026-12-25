@@ -37,6 +37,10 @@
       "source": "./src/services/context/index.ts",
       "default": "./dist/services/context/index.js"
     },
+    "./context/tools": {
+      "source": "./src/services/context/tools.ts",
+      "default": "./dist/services/context/tools.js"
+    },
     "./membership": {
       "source": "./src/membership.ts",
       "default": "./dist/membership.js"
@@ -44,6 +48,10 @@
     "./errors": {
       "source": "./src/errors.ts",
       "default": "./dist/errors.js"
+    },
+    "./services/tasks": {
+      "source": "./src/services/tasks.ts",
+      "default": "./dist/services/tasks.js"
     }
   },
   "devDependencies": {

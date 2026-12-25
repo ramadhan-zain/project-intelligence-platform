@@ -16,6 +16,9 @@ coverage/
 infra/.env
 *.pem
 
+# UAT repositories written by `make uat-seed` (T-106)
+.uat/
+
 # local tooling
 .claude/settings.local.json
 graphify-out/

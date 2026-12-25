@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.17 (2026-12-25) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.20 (2026-12-25) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -32,6 +32,12 @@ diagnostics; error codes `no_integration`, `integration_paused`, `unavailable` (
 organization and scopes, account routes need a session (T-062, OQ-137).
 1.17 repository edit (`PATCH`, default branch, `If-Match`) and soft removal (`DELETE`), both audited; `version` on
 the repository (T-122, OQ-077).
+1.18 a task's Git links with their source and its delivery state; manual link and unlink (T-043, T-044, OQ-145).
+1.19 agent-generated marks: `agent { changed_at, accepted_at, accepted_by }` on tasks, comments and documents,
+version actor type `agent`; a task or comment write with an API token is an agent's; accept routes for a task, a
+comment and a document, audited, refused to tokens (T-064, R-17, OQ-050, OQ-146).
+1.20 context routes: one GET per MCP read tool under `/api/projects/:projectId/context`, same payload as the
+tool; error `ambiguous` (409) (T-066, FR-8.4, OQ-148).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -44,7 +50,9 @@ is checked by `tests/contract/openapi.test.ts`; after an intended change run `ma
 **Auth.** Session cookie `pip_session` (web, OQ-002, OQ-058; `__Secure-pip_session` in production) or
 `Authorization: Bearer <API token>` (agents, OQ-020): looked up on every request; the token's organization is the
 only one it sees (any other answers `404`), a `read` token gets `403 forbidden` on anything but `GET`, and account
-routes (`/api/auth/*`, `/api/invitations/*`, `/api/tokens*`, `POST /api/organizations`) answer `403` (OQ-137). Routes are `none` (public) or `member`; a `member` route
+routes (`/api/auth/*`, `/api/invitations/*`, `/api/tokens*`, `POST /api/organizations`) answer `403` (OQ-137). A task
+change or comment written with a token is an agent's: agent-generated until a person accepts it (OQ-050, OQ-146).
+Routes are `none` (public) or `member`; a `member` route
 without a valid session answers `401 unauthorized`. Auth routes are contract routes like every other (OQ-057),
 rate-limited per client address.
 
@@ -71,6 +79,7 @@ rate-limited per client address.
 | `dependency_cycle` | 409 | adding a task dependency that would close a cycle; the message names the path of task ids (OQ-092) |
 | `no_integration` | 409 | starting a sync of a repository that has no integration yet (OQ-130) |
 | `integration_paused` | 409 | starting a sync of a repository whose every integration is paused (OQ-130) |
+| `ambiguous` | 409 | a context document asked for by a path several repositories of the project hold; pass `repository_id` (OQ-148) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
 | `rate_limited` | 429 | too many auth requests from one client; `Retry-After` gives the seconds to wait |
@@ -121,7 +130,9 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/projects/:projectId/tasks/counts?group_by=status\|assignee\|repository\|milestone` | `{ items: [{ key, label, count }] }` with the list's filters; `none` / `platform` for no value (R-11) | R1 |
 | GET | `/api/tasks/:taskId/history` | versions newest first, each with `changes: [{ field, before, after }]` and actor (FR-5.5, R-14, OQ-091) | R1 |
 | GET/POST | `/api/tasks/:taskId/comments` | comments oldest first; `comment.write` to add, on any task (OQ-091, OQ-094) | R1 |
+| POST | `/api/tasks/:taskId/accept`, `/api/comments/:commentId/accept`, `/api/documents/:documentId/accept` | a person accepts an agent's work (R-17, BR-012): the task's last agent change, an agent comment, an agent document (`origin = agent`); `agent.accepted_at` / `accepted_by` set, audited `task.accepted` / `task_comment.accepted` / `document.accepted` once (accepting again, or what no agent wrote, returns it unchanged); `task.write` (comments: on their task), `document.write`; an API token → `403` (OQ-050, OQ-146) | R3 |
 | POST/DELETE | `/api/tasks/:taskId/dependencies`, `…/:blockingTaskId` | another task of the project blocks this one (`blocking_task_id`); duplicates → `409 dependency_exists`, cycles → `409 dependency_cycle`, another project's task → `404` (`task.write`, FR-5.4, OQ-092) | R1 |
+| GET/POST/DELETE | `/api/tasks/:taskId/links`, `…/links/:type/:itemId` | a task's Git activity (S-09, R-18): linked commits, pull requests and branches (`type`, `id`, `repository_id`, `source` = `manual` / `adapter` / `branch` / `description` / `message`, `ref`, `title`, `url`, `status`, `at`), newest first, and `delivery { canonical, stage, active_branches, merge_commits, released_in, completed }` derived when read (FR-4.9, BR-007, OQ-103); link by hand with `{ type, repository_id, ref }` (sha, number or branch name; an item outside the task's project → `404`); `DELETE` removes the link and keeps naming conventions from re-linking that item (`task.write`, FR-4.7, BR-017, OQ-101, OQ-145) | R2 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions[/:version[/restore]]`, `/api/documents/:id/diff` | documents, history, diff, restore (T-035) | R1 |
 | GET/POST/PATCH | `/api/projects/:projectId/milestones[/:milestoneId]` | milestones by position with `task_counts { done, total }` and `is_late` (R-19, OQ-107); `project.manage` to create and change (`If-Match`) | R1 |
 | GET | `/api/projects/:projectId/schedule` | Gantt (S-13, R-20): tasks with `start`, `due`, `start_derivation` (OQ-035) and dependency edges; `milestone_id` / `assignee` / `repository` / `status` filters; pages of 100 | R1 |
@@ -134,7 +145,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | POST | `/api/repositories/:repositoryId/sync` | full resync (FR-3.17): body `{ kind: "full" }` (the default); `202` with one queued job per integration that is not paused (`{ integration_id, job_id }`), each audited `integration.sync_requested`; no integration → `409 no_integration`, all paused → `409 integration_paused`, queue down → `503 unavailable` (nothing audited); `project.manage` (403 for other project members, 404 outside the project) (OQ-130) | R2 |
 | GET | `/api/repositories/:repositoryId/health` | integration health (FR-3.18, FR-3.19): per integration `health` (`ok`, `degraded`, `down`), `reasons`, `paused`, `adapter_version`, `sync_mode`, `status`, `last_success_at`, the 10 latest runs (kind, result, commit, adapter version, times, counts, `diagnostic_counts`, error) and the latest run's `diagnostics` and `task_sources`; `project.manage` (OQ-132–OQ-134) | R2 |
 | GET/PATCH | `/api/repositories/:id/integration` | integration configuration | R2 |
-| GET | `/api/projects/:projectId/context/*` | context engine (overview, tasks, activity, decisions, requirements) | R3 |
+| GET | `/api/projects/:projectId/context/overview`, `…/context/repositories/:repositoryId`, `…/context/tasks`, `…/context/activity`, `…/context/requirements`, `…/context/decisions`, `…/context/documents/:documentId`, `…/context/documents?path=`, `…/context/related/:entityType/:entityId` | the context engine (T-060): each route is one MCP read tool (`get_project_overview`, `get_repository_context`, `get_project_tasks`, `get_recent_activity`, `get_project_requirements`, `get_technical_decisions`, `get_document` by id or path, `get_related_entities`), its arguments as query parameters (`status` repeated, `include_*` as `true`/`false`), the same payload through the same handler and cache (T-061); an entity of another project is `404`; a section the caller's grants do not reach `403` (OQ-140, OQ-148) | R3 |
 | GET/POST/DELETE | `/api/tokens`, `/api/tokens/:tokenId` | personal API tokens (FR-8.5): the caller's own in one organization (`organization_id`), newest first, revoked ones included; create (`name`, `scopes` `read` / `write`, default `read`, optional future `expires_at`) answers the plaintext once; revoke is refused from the next request on (REST, MCP, SSE); create and revoke audited; session only, any active member (OQ-137) | R3 |
 | GET/POST/PATCH | `/api/projects/:projectId/requirements`, `/api/requirements/:id/versions` | requirements | R4 |
 | POST | `/api/projects/:projectId/change-requests` | change requests | R4 |

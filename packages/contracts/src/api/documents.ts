@@ -7,6 +7,7 @@ import { z } from "zod";
 import { DocumentCategory, DocumentFormat, DocumentOrigin, DocumentVisibility } from "../enums.js";
 import { ListQuery, listOf, repeated, sortBy } from "./list.js";
 import { defineRoute } from "./route.js";
+import { AgentMark } from "./tasks.js";
 
 const ProjectParams = z.object({ projectId: z.uuid() });
 const DocumentParams = z.object({ documentId: z.uuid() });
@@ -42,6 +43,8 @@ export const Document = z.object({
   editable_fields: z.array(z.enum(DOCUMENT_EDITABLE_FIELDS)),
   /** The caller may restore versions of and delete this document. */
   can_restore: z.boolean(),
+  /** An agent document (`origin = agent`): agent-generated until a person accepts it (BR-012, OQ-050). */
+  agent: AgentMark.nullable(),
   version: z.number().int().positive(),
   created_at: z.iso.datetime({ offset: true }),
   updated_at: z.iso.datetime({ offset: true }),
@@ -236,10 +239,24 @@ export const restoreDocumentVersionRoute = defineRoute({
   errors: ["validation_failed", "unauthorized", "forbidden", "not_found", "source_owned"],
 });
 
+export const acceptDocumentRoute = defineRoute({
+  method: "POST",
+  path: "/api/documents/:documentId/accept",
+  operationId: "acceptDocument",
+  summary:
+    "Accept an agent document: no longer agent-generated; audited (document.write; R-17, BR-012, OQ-050)",
+  tag: "documents",
+  auth: "member",
+  params: DocumentParams,
+  responses: { 200: DocumentDetail },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
+});
+
 export const DOCUMENT_ROUTES = [
   listDocumentsRoute,
   createDocumentRoute,
   getDocumentRoute,
+  acceptDocumentRoute,
   updateDocumentRoute,
   deleteDocumentRoute,
   listDocumentVersionsRoute,

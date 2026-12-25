@@ -4,6 +4,7 @@
 // written with `document.write`; restore and delete also need the creator or `project.manage`. Any other origin
 // belongs to its source: writes answer `422 source_owned`. Every write queues `document.published`.
 import {
+  acceptDocumentRoute,
   createDocumentRoute,
   DOCUMENT_EDITABLE_FIELDS,
   type Document as DocumentBody,
@@ -20,6 +21,7 @@ import {
   updateDocumentRoute,
 } from "@pip/contracts";
 import {
+  acceptAgentDocument,
   createDocument,
   type Database,
   type DocumentReach,
@@ -33,6 +35,7 @@ import {
   listDocuments,
   listDocumentVersions,
   notifyProjectChange,
+  recordAudit,
   restoreDocumentVersion,
   type TenantTransaction,
   updateDocument,
@@ -47,6 +50,7 @@ import { decodeCursor, ifMatchVersion, nextCursor } from "../lib/http.js";
 import { type ProjectStanding, requireProject } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
+import { agentMark, assertPerson } from "../services/tasks.js";
 
 export interface DocumentDeps {
   db: Database;
@@ -105,6 +109,7 @@ function toDocumentBody(view: DocumentView, rights: Rights): DocumentBody {
     updated_by: view.updatedBy,
     editable_fields: rights.write ? [...DOCUMENT_EDITABLE_FIELDS] : [],
     can_restore: rights.restore,
+    agent: d.origin === "agent" ? agentMark(d.createdAt, d.acceptedAt, d.acceptedBy) : null,
     version: d.version,
     created_at: iso(d.createdAt),
     updated_at: iso(d.updatedAt),
@@ -242,6 +247,30 @@ export function registerDocumentRoutes(app: FastifyInstance, { db }: DocumentDep
     );
     if (!detail) throw documentNotFound();
     return detail;
+  });
+
+  registerRoute(app, acceptDocumentRoute, async ({ params, req }) => {
+    const principal = req.principal as Principal;
+    assertPerson(principal);
+    const { standing } = await requireDocument(db, principal, params.documentId);
+    if (!can(standing.actor, "document.write", standing.resource)) {
+      throw new HttpError("forbidden", "Your project role does not allow accepting documents");
+    }
+    return withTenant(db, tenant(principal, standing.orgId), async (tx) => {
+      const result = await acceptAgentDocument(tx, params.documentId, principal.userId);
+      if (!result) throw documentNotFound();
+      if (result.accepted) {
+        await recordAudit(tx, {
+          action: "document.accepted",
+          targetType: "document",
+          targetId: params.documentId,
+          projectId: result.document.projectId,
+          after: { accepted_at: result.document.acceptedAt?.toISOString() ?? null },
+        });
+        await notifyDocument(tx, result.document, "updated");
+      }
+      return (await readDetail(tx, standing, params.documentId)) as DocumentDetail;
+    });
   });
 
   registerRoute(app, updateDocumentRoute, async ({ params, body, req }) => {

@@ -54,6 +54,9 @@ export const milestones = pgTable(
 );
 
 /** Write through `createTask` / `updateTask` (src/tasks.ts) so every change gets a version row (FR-5.5). */
+/** How a task change came (`task_versions.via`). */
+export const WRITE_VIA = ["user", "agent", "source"] as const;
+
 export const tasks = pgTable(
   "tasks",
   {
@@ -91,9 +94,15 @@ export const tasks = pgTable(
     sourceVersion: text("source_version"),
     sourceUpdatedAt: timestamp("source_updated_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
+    /** Last change by an AI agent (MCP, or REST with an API token); agent-generated until accepted (BR-012, OQ-050). */
+    agentChangedAt: timestamp("agent_changed_at", { withTimezone: true }),
+    /** The person who accepted the last agent change; cleared by the next one. */
+    acceptedBy: uuid("accepted_by").references(() => users.id),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
+    check("tasks_accepted_check", sql`accepted_at is null or agent_changed_at is not null`),
     foreignKey({
       name: "tasks_project_fk",
       columns: [t.projectId, t.organizationId],
@@ -161,6 +170,8 @@ export const taskVersions = pgTable(
       .references(() => users.id),
     /** The event that made this version; null for a platform write. Orders a field's next change (OQ-112). */
     eventId: uuid("event_id"),
+    /** How the change came: a person, an AI agent (BR-012, OQ-050) or the task's source (an event). */
+    via: text("via").notNull().default("user"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -175,6 +186,7 @@ export const taskVersions = pgTable(
       foreignColumns: [tasks.id, tasks.projectId, tasks.organizationId],
     }),
     unique("task_versions_task_version_key").on(t.taskId, t.version),
+    check("task_versions_via_check", oneOf("via", WRITE_VIA)),
     tenantIsolation(),
   ],
 );
@@ -190,9 +202,15 @@ export const taskComments = pgTable(
       .notNull()
       .references(() => users.id),
     body: text("body").notNull(),
+    /** Written by an AI agent: agent-generated until a person accepts it (BR-012, OQ-050). */
+    createdVia: text("created_via").notNull().default("user"),
+    acceptedBy: uuid("accepted_by").references(() => users.id),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
     ...timestamps,
   },
   (t) => [
+    check("task_comments_created_via_check", oneOf("created_via", ["user", "agent"])),
+    check("task_comments_accepted_check", sql`accepted_at is null or created_via = 'agent'`),
     foreignKey({
       name: "task_comments_task_fk",
       columns: [t.taskId, t.projectId, t.organizationId],

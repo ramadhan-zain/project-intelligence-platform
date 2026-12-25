@@ -208,6 +208,20 @@ export function notifyTaskChanged(
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
+/** Accepting an agent's work is a person's act (BR-012): an API token, an agent's credential, may not. */
+export function assertPerson(principal: { type: string }): void {
+  if (principal.type === "api_token") {
+    throw new HttpError("forbidden", "A person accepts agent-generated work: sign in to accept it");
+  }
+}
+
+/** The agent mark of a write (BR-012, OQ-050); null when no agent wrote it. */
+export function agentMark(changedAt: Date | null, acceptedAt: Date | null, acceptedBy: string | null) {
+  return changedAt
+    ? { changed_at: changedAt.toISOString(), accepted_at: iso(acceptedAt), accepted_by: acceptedBy }
+    : null;
+}
+
 export function toTaskBody(view: TaskView, canWrite: boolean): TaskBody {
   const t = view.task;
   return {
@@ -242,6 +256,7 @@ export function toTaskBody(view: TaskView, canWrite: boolean): TaskBody {
     blocked_by_count: view.openBlockers,
     comment_count: view.commentCount,
     editable_fields: editableFields(view, canWrite),
+    agent: agentMark(t.agentChangedAt, t.acceptedAt, t.acceptedBy),
     version: t.version,
     created_at: t.createdAt.toISOString(),
     updated_at: t.updatedAt.toISOString(),
@@ -306,7 +321,7 @@ export function toVersionBody(entry: TaskVersionEntry): TaskVersionBody {
     changed_fields: entry.changedFields.map(snake),
     changes,
     actor: entry.changedBy
-      ? { type: "user", id: entry.changedBy.id, name: entry.changedBy.name }
+      ? { type: entry.via === "agent" ? "agent" : "user", id: entry.changedBy.id, name: entry.changedBy.name }
       : { type: "system", id: null, name: null },
     created_at: entry.createdAt.toISOString(),
   };
@@ -316,5 +331,6 @@ export const toCommentBody = (c: TaskComment): TaskCommentBody => ({
   id: c.id,
   author: c.author,
   body: c.body,
+  agent: c.createdVia === "agent" ? agentMark(c.createdAt, c.acceptedAt, c.acceptedBy) : null,
   created_at: c.createdAt.toISOString(),
 });

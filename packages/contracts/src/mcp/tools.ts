@@ -1,10 +1,10 @@
-// MCP tools contract 1.0 (docs/fsd/mcp-tools-contract.md; T-063, FR-8.1, OQ-020, OQ-143): the read tools' names,
-// descriptions and input schemas. Inputs are strict, so a misspelt argument is an error, not a silent default. A
+// MCP tools contract 1.1 (docs/fsd/mcp-tools-contract.md; T-063, T-064, FR-8.1, FR-8.2, OQ-020, OQ-143, OQ-146):
+// the read and write tools' names, descriptions and input schemas. Inputs are strict, so a misspelt argument is an error, not a silent default. A
 // change is a new contract version: additive → minor, anything else → major.
 import { z } from "zod";
 import { CanonicalTaskStatus } from "../enums.js";
 
-export const MCP_TOOLS_CONTRACT_VERSION = "1.0";
+export const MCP_TOOLS_CONTRACT_VERSION = "1.1";
 
 /** Requirement statuses (FR-2.3), as the requirements table holds them. */
 export const MCP_REQUIREMENT_STATUSES = [
@@ -145,12 +145,107 @@ export const McpReadToolInputs = z.strictObject(
   },
 );
 
+const Text = (max: number) => z.string().trim().min(1).max(max);
+
+export const UpdateTaskStatusInput = z.strictObject({
+  task_id: Id,
+  status: CanonicalTaskStatus,
+  /** Added to the task as an agent comment. */
+  note: Text(20_000).optional(),
+});
+
+export const AddProjectNoteInput = z.strictObject({
+  project_id: Id,
+  /** Markdown; its first line titles a project note. */
+  text: Text(20_000),
+  /** A comment on this task of the project instead of a project note. */
+  task_id: Id.optional(),
+});
+
+export const PublishProgressInput = z.strictObject({
+  project_id: Id,
+  task_id: Id.optional(),
+  summary: Text(10_000),
+  /** The status the agent reports; the task's own status changes only through `update_task_status`. */
+  status: CanonicalTaskStatus.optional(),
+});
+
+export const CreateChangeRequestInput = z.strictObject({
+  requirement_id: Id,
+  description: Text(20_000),
+  reason: Text(5_000),
+  impact: z
+    .array(
+      z.strictObject({
+        entity_type: z.string().min(1).max(50),
+        entity_id: Id.optional(),
+        note: z.string().max(2_000).optional(),
+      }),
+    )
+    .max(100),
+});
+
+export const SubmitImplementationSummaryInput = z.strictObject({
+  task_id: Id,
+  summary: Text(10_000),
+  changed_files: z.array(z.string().min(1).max(1_000)).max(5_000),
+  /** The pull request's number in the task's repository. */
+  pull_request: z.int().min(1).optional(),
+});
+
+/** Write tools (T-064, FR-8.2): a `write` token only; every write is audited and agent-generated (BR-012). */
+export const MCP_WRITE_TOOLS = {
+  update_task_status: {
+    title: "Update task status",
+    description:
+      "Set a task's status, optionally with a note. Refused when the task's source (e.g. its backlog file) owns " +
+      "the status: change it there. The change stays agent-generated until a person accepts it.",
+    input: UpdateTaskStatusInput,
+  },
+  add_project_note: {
+    title: "Add project note",
+    description:
+      "Add a note to the project (an agent document, `development_notes`), or with task_id a comment on that task.",
+    input: AddProjectNoteInput,
+  },
+  publish_progress: {
+    title: "Publish progress",
+    description: "Publish a progress update on the project's activity timeline, optionally about one task.",
+    input: PublishProgressInput,
+  },
+  create_change_request: {
+    title: "Create change request",
+    description:
+      "Propose a change to an approved requirement. Not available before release 4: answers `unavailable`.",
+    input: CreateChangeRequestInput,
+  },
+  submit_implementation_summary: {
+    title: "Submit implementation summary",
+    description:
+      "Report what was implemented for a task: summary, changed files and the pull request, if any.",
+    input: SubmitImplementationSummaryInput,
+  },
+} as const;
+export type McpWriteTool = keyof typeof MCP_WRITE_TOOLS;
+export const MCP_WRITE_TOOL_NAMES = Object.keys(MCP_WRITE_TOOLS) as McpWriteTool[];
+
+/** Snapshot of every write tool's input (`mcp-write-tools.schema.json`). */
+export const McpWriteToolInputs = z.strictObject(
+  Object.fromEntries(MCP_WRITE_TOOL_NAMES.map((name) => [name, MCP_WRITE_TOOLS[name].input])) as {
+    [K in McpWriteTool]: (typeof MCP_WRITE_TOOLS)[K]["input"];
+  },
+);
+
 /** Codes of a tool error (`isError` result): `{ error, message }` in its text content. */
 export const MCP_TOOL_ERROR_CODES = [
   "forbidden",
   "not_found",
   "invalid_arguments",
   "ambiguous",
+  /** A write to a field the record's source owns (FR-8.3). */
+  "source_owned",
+  /** The tool exists but not yet in this release. */
+  "unavailable",
   "internal",
 ] as const;
 export type McpToolErrorCode = (typeof MCP_TOOL_ERROR_CODES)[number];

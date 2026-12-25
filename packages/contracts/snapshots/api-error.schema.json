@@ -26,6 +26,7 @@
         "integration_paused",
         "invitation_unavailable",
         "source_owned",
+        "ambiguous",
         "rate_limited",
         "internal",
         "unavailable"

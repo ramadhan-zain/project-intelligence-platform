@@ -97,6 +97,8 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const table of [
     "sync_runs",
+    "task_commits",
+    "task_pull_requests",
     "pull_request_status_history",
     "pull_requests",
     "commits",
@@ -219,6 +221,23 @@ describe("initial sync of two repositories into one project", () => {
     const history = await owner`select h.action, h.status from pull_request_status_history h
       join pull_requests p on p.id = h.pull_request_id where p.repository_id = ${repoA} and p.number = 7`;
     expect(history).toEqual([{ action: "opened", status: "open" }]);
+  });
+
+  it("repo-a: the id pattern is kept on the integration and links the synced activity to its tasks (T-043)", async () => {
+    const [integration] = await owner`select configuration->>'task_id_pattern' as pattern
+      from repository_integrations where repository_id = ${repoA}`;
+    expect(integration?.pattern).toBe("TASK-\\d+");
+    const commitLinks = await owner`select c.sha, t.external_id, l.source from task_commits l
+      join commits c on c.id = l.commit_id join tasks t on t.id = l.task_id where c.repository_id = ${repoA}`;
+    expect(commitLinks).toEqual([{ sha: sha(1), external_id: "TASK-1", source: "message" }]);
+    const pullLinks = await owner`select p.number, t.external_id, l.source from task_pull_requests l
+      join pull_requests p on p.id = l.pull_request_id join tasks t on t.id = l.task_id
+      where p.repository_id = ${repoA}`;
+    expect(pullLinks).toEqual([{ number: 7, external_id: "TASK-2", source: "branch" }]);
+    // Repository B has no configuration: no pattern, nothing linked by convention.
+    const [b] = await owner`select configuration ? 'task_id_pattern' as has from repository_integrations
+      where repository_id = ${repoB}`;
+    expect(b?.has).toBe(false);
   });
 
   it("repo-b: no configuration, so documents by convention and TASKS.md only reported", async () => {

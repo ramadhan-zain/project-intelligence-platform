@@ -385,3 +385,32 @@ export async function deleteDocument(tx: TenantTransaction, documentId: string):
   });
   return true;
 }
+
+/**
+ * A person accepts an agent document (`origin = agent`, BR-012, OQ-050). Null when the organization has no such
+ * live document; the document unchanged when it is not an agent's or already accepted.
+ */
+export async function acceptAgentDocument(
+  tx: TenantTransaction,
+  documentId: string,
+  userId: string,
+): Promise<{ document: Document; accepted: boolean } | null> {
+  const [accepted] = await tx
+    .update(documents)
+    .set({ acceptedBy: userId, acceptedAt: new Date() })
+    .where(
+      and(
+        eq(documents.id, documentId),
+        eq(documents.origin, "agent"),
+        isNull(documents.acceptedAt),
+        isNull(documents.deletedAt),
+      ),
+    )
+    .returning();
+  if (accepted) return { document: accepted, accepted: true };
+  const [document] = await tx
+    .select()
+    .from(documents)
+    .where(and(eq(documents.id, documentId), isNull(documents.deletedAt)));
+  return document ? { document, accepted: false } : null;
+}

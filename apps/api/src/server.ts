@@ -5,6 +5,7 @@ import { releaseVersion } from "./lib/version.js";
 import { registerActivityRoutes } from "./routes/activity.js";
 import { registerAuditRoutes } from "./routes/audit.js";
 import { registerConflictRoutes } from "./routes/conflicts.js";
+import { registerContextRoutes } from "./routes/context.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
 import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
@@ -13,6 +14,7 @@ import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
+import { registerTaskLinkRoutes } from "./routes/task-links.js";
 import { registerTaskRoutes } from "./routes/tasks.js";
 import { registerTokenRoutes } from "./routes/tokens.js";
 import { type GithubWebhookDeps, registerGithubWebhookRoutes } from "./routes/webhooks-github.js";
@@ -61,12 +63,14 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerRepositoryRoutes(app, { db: deps.auth.db });
     registerIntegrationHealthRoutes(app, { db: deps.auth.db, enqueueSync: deps.enqueueSync });
     registerTaskRoutes(app, { db: deps.auth.db });
+    registerTaskLinkRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });
     registerConflictRoutes(app, { db: deps.auth.db });
     registerAuditRoutes(app, { db: deps.auth.db });
     registerTokenRoutes(app, { db: deps.auth.db });
+    registerContextRoutes(app, { db: deps.auth.db });
     if (deps.realtime) registerStreamRoutes(app, { db: deps.auth.db, ...deps.realtime });
   }
 

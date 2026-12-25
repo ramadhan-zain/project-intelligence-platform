@@ -3,7 +3,8 @@ import { createDatabase } from "@pip/db";
 import { Redis } from "ioredis";
 import { retentionConfig, startRetention } from "./jobs/retention.js";
 import { releaseVersion } from "./lib/version.js";
-import { handleEventJob } from "./processors/events.js";
+import { createEventJobHandler } from "./processors/events.js";
+import { releaseReaderFrom } from "./processors/git-release.js";
 import { githubReaderFromEnv } from "./providers/github/index.js";
 import { JobRefusedError, startQueueWorker } from "./runtime/index.js";
 import { createSyncJobHandler, recordFailedSync } from "./sync/job.js";
@@ -20,12 +21,18 @@ const connection = new Redis(process.env.REDIS_URL ?? "redis://localhost:6379", 
 });
 const { db, sql } = createDatabase();
 
-// Each `events` job applies one stored event in its organization's tenant scope (T-051).
-const events = startQueueWorker({ db, connection, queue: QUEUES.events, handler: handleEventJob });
 // Each `sync` job reads a repository through its provider's reader (T-052, T-054, OQ-126): GitHub through the App's
 // installation token (T-040). Without App credentials only an explicit `GITHUB_API_URL` (the mock) is read; else a
 // sync job is refused, dead-lettered and kept as a failed run (OQ-132).
 const readerFor = githubReaderFromEnv(process.env);
+// Each `events` job applies one stored event in its organization's tenant scope (T-051); a release lists its tag's
+// commits through the same reader (T-044).
+const events = startQueueWorker({
+  db,
+  connection,
+  queue: QUEUES.events,
+  handler: createEventJobHandler(readerFor ? { releaseReader: releaseReaderFrom(readerFor) } : {}),
+});
 const sync = startQueueWorker({
   db,
   connection,
