@@ -236,6 +236,10 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   documented example payloads adjusted to the two sample repositories, with a manifest of event, action,
   delivery and source; `make test` checks they carry the fields the mapping reads and placeholder data only.
   `send.ts` takes the event from the manifest (D-010) [T-003].
+- **GitHub mock:** `make mock-github-<fixture>` posts one signed webhook fixture, `make mock-github-replay` all of
+  them in manifest order, and `make mock-github-serve` serves the sample repositories through the GitHub REST
+  endpoints a pull sync reads (repository, branch, commit, tree, contents, compare, pull requests), with Git blob
+  ids; integration tests use it with no network to github.com [T-045].
 
 ### Changed
 

@@ -1,7 +1,7 @@
 # GitHub integration
 
 **Version:** 0.2 draft (2026-12-23) — to be frozen as 1.0 by T-040.
-**Changelog:** 0.2 fixtures from documented example payloads (T-003, OQ-136) · 0.1 consumed webhook events and
+**Changelog:** 0.2 fixtures from documented example payloads (T-003, OQ-136) and the mock (T-045) · 0.1 consumed webhook events and
 mapping (FR-4.1–FR-4.5).
 
 GitHub owns this contract; this file records what the platform consumes and how it maps. The mock in
@@ -59,3 +59,22 @@ against GitHub: create a test App with §App's permissions and events, put `GITH
 with an App JWT (`GET /app/hook/deliveries`, then `GET /app/hook/deliveries/{id}`). Replace names, ids and
 addresses with the sample ones above, overwrite the file, set the manifest entry's `source` to `recorded
 <date>`, and run `make test`.
+
+## Mock (T-045)
+
+`tools/github_mock` stands in for GitHub in dev and CI; nothing reaches github.com.
+
+* **Webhooks.** `make mock-github-<fixture>` (e.g. `mock-github-push`, `mock-github-pull_request.opened`) posts one
+  fixture, signed with `GITHUB_WEBHOOK_SECRET`, with its manifest event and a fresh delivery id, to `WEBHOOK_URL`
+  (default `http://localhost:8088/api/webhooks/github`). `make mock-github-replay` posts every fixture but `ping`
+  in manifest order. Tests call `sendFixture` / `replayAll` (`src/webhook.ts`) and may pass the manifest's
+  delivery id to assert dedup.
+* **REST.** `make mock-github-serve` (port `GITHUB_MOCK_PORT`, default 8090; tests: `createGithubMock`, port 0)
+  serves `pip-sample/repo-a` and `pip-sample/repo-b` from `tests/fixtures/repos`, each as one commit on `main`:
+  `GET /repos/{o}/{r}`, `/branches/{branch}`, `/commits/{ref}`, `/commits?sha=`, `/git/trees/{sha}?recursive=1`,
+  `/contents/{path}?ref=`, `/compare/{base}...{head}`, `/pulls?state=open`. Head commit and blob ids are the
+  worker folder reader's (Git blob ids), so both readers see the same tree. The folder has no history: the commit
+  list and open pull requests are empty, compare knows only the head (`identical`) and answers 404 for any other
+  commit, as GitHub does for an unknown one. No authentication is checked. A change T-053 needs from compare
+  (two commits) is a mock extension there.
+* `tests/integration/github/mock.test.ts` proves both, in CI's `integration` job.
