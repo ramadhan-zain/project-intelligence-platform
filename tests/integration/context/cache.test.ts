@@ -267,6 +267,8 @@ describe("invalidated by the changes of its inputs only", () => {
       "integration_tokens",
       "context_cache",
       "context_versions",
+      // Not part of any context answer yet (T-065).
+      "implementation_summaries",
     ];
     expect(
       projectTables

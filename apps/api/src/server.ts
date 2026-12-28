@@ -8,6 +8,7 @@ import { registerConflictRoutes } from "./routes/conflicts.js";
 import { registerContextRoutes } from "./routes/context.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
+import { registerImplementationSummaryRoutes } from "./routes/implementation-summaries.js";
 import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
 import { type EnqueueSync, registerIntegrationHealthRoutes } from "./routes/integration-health.js";
 import { registerOrganizationRoutes } from "./routes/organizations.js";
@@ -64,6 +65,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerIntegrationHealthRoutes(app, { db: deps.auth.db, enqueueSync: deps.enqueueSync });
     registerTaskRoutes(app, { db: deps.auth.db });
     registerTaskLinkRoutes(app, { db: deps.auth.db });
+    registerImplementationSummaryRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });

@@ -296,15 +296,17 @@ describe("agent writes are stored as the agent's and audited (BR-012, AC-16, AC-
     );
   });
 
-  it("submit_implementation_summary: an implementation.summary event for the processor", async () => {
-    const result = await call(tokens.write as string, "submit_implementation_summary", {
+  it("submit_implementation_summary: the task's summary record, stored once, and an applied event", async () => {
+    const args = {
       task_id: ids.source,
       summary: "Added a single retry for declined cards.",
       changed_files: ["src/payments/retry.ts"],
       pull_request: 7,
-    });
+    };
+    const result = await call(tokens.write as string, "submit_implementation_summary", args);
     expect(result.isError).toBe(false);
-    const [event] = await owner`select e.event_type, e.source_type, e.payload, e.enqueued_at, r.result
+    expect(result.body.implementation_summary).toMatchObject({ created: true });
+    const [event] = await owner`select e.event_type, e.source_type, e.payload, r.result
       from project_events e left join sync_results r on r.event_id = e.id where e.id = ${result.body.event.id as string}`;
     expect(event).toMatchObject({
       event_type: "implementation.summary",
@@ -315,9 +317,22 @@ describe("agent writes are stored as the agent's and audited (BR-012, AC-16, AC-
         pull_request: 7,
         commits: [],
       },
-      result: null,
+      result: "applied",
     });
-    expect((await audit("implementation_summary.submitted")).map((a) => a.actor_type)).toEqual(["agent"]);
+    const again = await call(tokens.write as string, "submit_implementation_summary", args);
+    expect(again.body.implementation_summary).toEqual({
+      id: result.body.implementation_summary.id,
+      created: false,
+    });
+    const summaries = await owner`select task_id, created_via, created_by, pull_request_number
+      from implementation_summaries where organization_id = ${org}`;
+    expect(summaries).toEqual([
+      { task_id: ids.source, created_via: "agent", created_by: dev, pull_request_number: 7 },
+    ]);
+    expect((await audit("implementation_summary.submitted")).map((a) => a.actor_type)).toEqual([
+      "agent",
+      "agent",
+    ]);
   });
 
   it("create_change_request is not available before release 4", async () => {

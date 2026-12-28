@@ -346,3 +346,51 @@ export const decisionChanges = pgTable(
     tenantIsolation(),
   ],
 );
+
+/** How an implementation summary arrived (OQ-149): a person's REST call, or an agent (MCP, API token, hook event). */
+export const IMPLEMENTATION_SUMMARY_VIA = ["user", "agent"] as const;
+
+/**
+ * What an agent or developer says it implemented for a task (T-065, FR-8.7, OQ-149). The same summary through MCP,
+ * REST or an `implementation.summary` event is one row: `digest` covers the text, the sorted commit shas and the
+ * pull request number. Pull request and commits are kept as the summary names them and resolved against the git
+ * records when read, so activity that arrives later still links.
+ */
+export const implementationSummaries = pgTable(
+  "implementation_summaries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    /** The repository of the event it came from; null through MCP / REST. */
+    repositoryId: uuid("repository_id").references(() => repositories.id),
+    summary: text("summary").notNull(),
+    changedFiles: text("changed_files").array().notNull().default(sql`'{}'::text[]`),
+    pullRequestNumber: integer("pull_request_number"),
+    /** Sorted, distinct. */
+    commitShas: text("commit_shas").array().notNull().default(sql`'{}'::text[]`),
+    /** SHA-256 (hex) of the summary's identity (OQ-149). */
+    digest: text("digest").notNull(),
+    /** The event it was first stored from; null through REST. */
+    eventId: uuid("event_id"),
+    createdVia: text("created_via").notNull(),
+    createdBy: uuid("created_by").references(() => users.id),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      name: "implementation_summaries_task_fk",
+      columns: [t.taskId, t.projectId, t.organizationId],
+      foreignColumns: [tasks.id, tasks.projectId, tasks.organizationId],
+    }).onDelete("cascade"),
+    unique("implementation_summaries_task_digest_key").on(t.taskId, t.digest),
+    index("implementation_summaries_project_idx").on(t.projectId),
+    check("implementation_summaries_created_via_check", oneOf("created_via", IMPLEMENTATION_SUMMARY_VIA)),
+    check(
+      "implementation_summaries_pull_request_check",
+      sql`pull_request_number is null or pull_request_number > 0`,
+    ),
+    tenantIsolation(),
+  ],
+);

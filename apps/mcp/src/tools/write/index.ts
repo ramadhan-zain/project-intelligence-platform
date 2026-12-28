@@ -5,6 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@pip/api/errors";
 import { type Caller, requireProject, requireTask } from "@pip/api/membership";
+import { publishImplementationSummary } from "@pip/api/services/implementation-summaries";
 import { agentMark, assertNotSourceOwned, notifyTaskChanged } from "@pip/api/services/tasks";
 import {
   ImplementationSummaryPayloadV1,
@@ -263,10 +264,24 @@ export function writeTools(db: Database, caller: Caller, grant: WriteGrant) {
           summary: a.summary,
           changed_files: a.changed_files,
           ...(a.pull_request ? { pull_request: a.pull_request } : {}),
-          commits: [],
+          commits: a.commits ?? [],
         });
-        // Left to the event processor, which links it to the task, its pull request and commits (T-065).
+        // The event keeps it on the activity timeline; the summary record is written here, the same one REST and
+        // the event processor write for the same summary (T-065, OQ-149), so nothing is left for the worker.
         const event = await agentEvent(tx, task, task.projectId, "implementation.summary", payload);
+        await markEventsEnqueued(tx, [event.id]);
+        await recordSyncResult(tx, event, "applied", null);
+        const { summary, created } = await publishImplementationSummary(
+          tx,
+          task,
+          {
+            summary: payload.summary,
+            changedFiles: payload.changed_files,
+            pullRequest: payload.pull_request ?? null,
+            commits: payload.commits,
+          },
+          { via: "agent", userId: grant.userId, eventId: event.id },
+        );
         await recordAudit(tx, {
           action: "implementation_summary.submitted",
           actorType: "agent",
@@ -274,10 +289,16 @@ export function writeTools(db: Database, caller: Caller, grant: WriteGrant) {
           targetType: "project_event",
           targetId: event.id,
           projectId: task.projectId,
-          after: { task_id: task.id, pull_request: a.pull_request ?? null },
+          after: {
+            task_id: task.id,
+            pull_request: a.pull_request ?? null,
+            implementation_summary_id: summary.id,
+            created,
+          },
         });
         return {
           event: { id: event.id, type: event.eventType, occurred_at: event.occurredAt.toISOString() },
+          implementation_summary: { id: summary.id, created },
         };
       });
     },

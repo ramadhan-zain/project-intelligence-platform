@@ -162,6 +162,17 @@ export {
   type GithubRepositoryMatch,
 } from "./github.js";
 export {
+  type ImplementationSummaryRow,
+  type ImplementationSummaryVia,
+  type ImplementationSummaryView,
+  implementationSummaryDigest,
+  listImplementationSummaries,
+  type NewImplementationSummary,
+  recordImplementationSummary,
+  type SummaryCommit,
+  type SummaryPullRequest,
+} from "./implementation-summaries.js";
+export {
   AlreadyMemberError,
   acceptInvitation,
   createInvitation,

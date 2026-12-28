@@ -10,6 +10,7 @@ import {
   type GitPullRequestPayloadV1,
   type GitPushPayloadV1,
   type GitReleasePayloadV1,
+  type ImplementationSummaryPayloadV1,
   upcastPayload,
 } from "@pip/contracts";
 import {
@@ -25,6 +26,7 @@ import { isUuid, type JobHandler, JobRefusedError, type TenantJobData } from "..
 import { processPullRequest } from "./git-pull-request.js";
 import { processBranchCreated, processCommitCreated, processPush } from "./git-push.js";
 import { processRelease, type ReleaseReaderFor } from "./git-release.js";
+import { processImplementationSummary } from "./implementation-summary.js";
 import type { Outcome } from "./outcome.js";
 import { processTaskEvent } from "./tasks.js";
 
@@ -68,6 +70,8 @@ const PROCESSORS: Partial<Record<EventType, Processor>> = {
     processPullRequest(tx, event, payload as GitPullRequestPayloadV1),
   "git.release": (tx, event, payload, _table, ports) =>
     processRelease(tx, event, payload as GitReleasePayloadV1, ports.releaseReader),
+  "implementation.summary": (tx, event, payload) =>
+    processImplementationSummary(tx, event, payload as ImplementationSummaryPayloadV1),
 };
 
 /** The authority table for events of `integrationId`: the defaults with its overrides (OQ-090). */

@@ -311,6 +311,17 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   shared between them and two synchronized repositories with different layouts and task conventions on a fresh
   stack; `make uat-mock` serves those repositories to the worker. `docs/uat/UAT.md` has setup, steps and expected
   results for every acceptance criterion [T-106].
+- **Implementation summaries:** what an agent or developer implemented for a task, linked to the task, its pull
+  request and commits; the same summary through REST (`GET/POST /api/tasks/:taskId/implementation-summaries`), MCP
+  `submit_implementation_summary` (now with `commits[]`) or an `implementation.summary` event is one record. Summary
+  events skipped before this release are replayed (REST contract 1.21, MCP tools contract 1.2; FR-8.7, OQ-149)
+  [T-065].
+- **Task board and task detail:** the board lists every task of a project across its repositories as a list or a
+  Kanban board, with search, repository, status, assignee, milestone, priority, type, label and blocked filters kept
+  in the URL. A card moves by drag or keyboard where the platform owns its status; a source-owned card shows why it
+  cannot. Task detail edits platform-owned fields in place, shows locked fields with their reason, provenance,
+  dependencies, Git links with manual linking, implementation summaries, sync conflicts for managers, comments
+  with _Accept_ for agent ones, and history (FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20) [T-073].
 
 ### Changed
 
@@ -358,6 +369,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   the `migrate` service, or `make db-migrate` locally, before starting the apps [T-061].
 - The MCP image now carries the API's context engine and `@modelcontextprotocol/sdk`; `/mcp` answers MCP
   requests instead of `501` [T-063].
+- New migration `0026_implementation_summaries` (one table; clears the `unsupported_event_type` results of
+  `implementation.summary` events so sync recovery replays those of the last 7 days): applied by the `migrate`
+  service, or `make db-migrate` locally, before starting the apps, the worker and the MCP server [T-065].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].
