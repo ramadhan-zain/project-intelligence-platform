@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNull, max, or, type SQL, sql } from "drizzle-o
 import { VersionConflictError } from "./organizations.js";
 import { milestones, taskDependencies, tasks } from "./schema/tasks.js";
 import { repositories, repositoryIntegrations, users } from "./schema/tenancy.js";
+import { type TaskAttributeFilter, taskAttributeConditions } from "./tasks.js";
 import type { TenantTransaction } from "./tenant.js";
 
 export type Milestone = typeof milestones.$inferSelect;
@@ -115,7 +116,7 @@ export async function updateMilestone(
 // ---------------------------------------------------------------------------------------------------------
 // Schedule (R-20)
 
-export interface ScheduleFilter {
+export interface ScheduleFilter extends TaskAttributeFilter {
   milestoneIds?: readonly string[];
   /** With `milestoneIds`: also (or only) tasks without a milestone. */
   noMilestone?: boolean;
@@ -142,11 +143,19 @@ export interface ScheduleRow {
   adapterType: string | null;
   repository: { id: string; externalId: string } | null;
   sourceUrl: string | null;
+  /** Status `blocked`, or a blocking task not done or cancelled. */
+  isBlocked: boolean;
+  version: number;
 }
 
 /** When the task first entered `in_progress`, from its history (OQ-035). */
 const firstInProgress = sql<Date | null>`(select min(v.created_at) from task_versions v
   where v.task_id = "tasks"."id" and v.status = 'in_progress')`;
+
+/** Status `blocked`, or held by a blocking task that is not done or cancelled (as `is_blocked` on tasks). */
+const isBlocked = sql<boolean>`("tasks"."status" = 'blocked' or exists (select 1 from task_dependencies d
+  join tasks b on b.id = d.blocking_task_id
+  where d.blocked_task_id = "tasks"."id" and b.status not in ('done', 'cancelled')))`;
 
 function anyOf(parts: (SQL | undefined)[]): SQL {
   const present = parts.filter((p): p is SQL => p !== undefined);
@@ -154,7 +163,7 @@ function anyOf(parts: (SQL | undefined)[]): SQL {
 }
 
 function scheduleWhere(projectId: string, f: ScheduleFilter): SQL | undefined {
-  const conditions: (SQL | undefined)[] = [eq(tasks.projectId, projectId)];
+  const conditions: (SQL | undefined)[] = [eq(tasks.projectId, projectId), ...taskAttributeConditions(f)];
   conditions.push(
     f.statuses?.length ? inArray(tasks.status, [...f.statuses]) : sql`${tasks.status} <> 'cancelled'`,
   );
@@ -212,6 +221,8 @@ export async function listSchedule(
         adapterType: repositoryIntegrations.adapterType,
         repository: { id: repositories.id, externalId: repositories.externalId },
         sourceUrl: tasks.sourceUrl,
+        isBlocked,
+        version: tasks.version,
         milestonePosition: milestones.position,
       })
       .from(tasks)

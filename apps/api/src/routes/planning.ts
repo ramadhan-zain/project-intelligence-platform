@@ -174,6 +174,12 @@ export function registerPlanningRoutes(app: FastifyInstance, { db }: PlanningDep
         repositoryIds: repository.ids,
         platform: repository.none,
         statuses: query.status,
+        q: query.q,
+        priorities: query.priority,
+        types: query.type,
+        labels: query.label,
+        blocked: query.blocked === "true",
+        agent: query.agent === "true",
         offset,
         limit: query.limit,
       });
@@ -202,6 +208,8 @@ export function registerPlanningRoutes(app: FastifyInstance, { db }: PlanningDep
           start: bar.start,
           due: bar.due,
           start_derivation: bar.startDerivation,
+          is_blocked: t.isBlocked,
+          version: t.version,
           source: {
             type: t.adapterType ?? "platform",
             // A repository is shown by the part of `owner/name` after `/` (OQ-076).

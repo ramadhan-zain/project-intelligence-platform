@@ -8,7 +8,8 @@ import { useProjectChoices } from "./use-project-data";
 
 /**
  * The board's filter bar (S-08): search, repository / source, status (list view only), assignee, milestone,
- * priority, label, type and "blocked only". Each control writes one query-string parameter.
+ * priority, label, type, "blocked only" and "Agent only"
+ * (agent changes not yet accepted). Each control writes one query-string parameter.
  */
 export function BoardFilterBar({
   projectId,
@@ -125,6 +126,14 @@ export function BoardFilterBar({
           onChange={(e) => set("blocked", e.target.checked ? "true" : null)}
         />
         ⛔ Blocked only
+      </label>
+      <label className="flex items-center gap-1.5 text-sm">
+        <input
+          type="checkbox"
+          checked={filters.agent}
+          onChange={(e) => set("agent", e.target.checked ? "true" : null)}
+        />
+        Agent only
       </label>
       {hasFilters(filters) ? (
         <Button variant="ghost" size="sm" onClick={clear}>

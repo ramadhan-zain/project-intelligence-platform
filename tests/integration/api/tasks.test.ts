@@ -309,6 +309,24 @@ describe("filters and counts (R-10, R-11)", () => {
     );
     expect(filtered.json().items).toEqual([{ key: "todo", label: "todo", count: 1 }]);
   });
+
+  it("filters to agent changes not yet accepted with agent=true (BR-012, T-123)", async () => {
+    const { dev, project } = await world();
+    const ids: Record<string, string> = {};
+    for (const title of ["Person's", "Agent's", "Accepted"]) {
+      ids[title] = (await create(dev, project.id, { title })).json().id;
+    }
+    await owner`update tasks set agent_changed_at = now() where id in ${owner([ids["Agent's"], ids.Accepted] as string[])}`;
+    await owner`update tasks set accepted_at = now(), accepted_by = ${dev.userId} where id = ${ids.Accepted as string}`;
+
+    const agentOnly = await call("GET", `${tasksUrl(project.id)}?agent=true`, dev.cookie);
+    expect(agentOnly.statusCode).toBe(200);
+    expect(agentOnly.json().items.map((t: { title: string }) => t.title)).toEqual(["Agent's"]);
+    expect(agentOnly.json().total).toBe(1);
+    expect((await call("GET", `${tasksUrl(project.id)}?agent=false`, dev.cookie)).json().total).toBe(3);
+    const counts = await call("GET", `${tasksUrl(project.id)}/counts?group_by=status&agent=true`, dev.cookie);
+    expect(counts.json().items).toEqual([{ key: "backlog", label: "backlog", count: 1 }]);
+  });
 });
 
 describe("source ownership (FR-5.1, FR-8.3)", () => {

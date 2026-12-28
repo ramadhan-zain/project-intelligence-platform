@@ -149,6 +149,8 @@ export const ListTasksQuery = ListQuery.extend({
   milestone_id: repeated(z.uuid()).optional(),
   /** `true`: only blocked tasks (see `is_blocked`). */
   blocked: z.enum(["true", "false"]).optional(),
+  /** `true`: only tasks whose last change was an agent's, not yet accepted (`agent.accepted_at` null; BR-012). */
+  agent: z.enum(["true", "false"]).optional(),
   sort: sortBy(TASK_SORT_FIELDS).default("-updated_at"),
 });
 export type ListTasksQuery = z.infer<typeof ListTasksQuery>;

@@ -20,7 +20,8 @@ export const LAST_ORG_STORAGE = "pip.lastOrg";
 const PROJECT_NAV = [
   { segment: "overview", label: "Overview", ready: true },
   { segment: "board", label: "Board", ready: true },
-  { segment: "gantt", label: "Gantt", ready: false },
+  { segment: "gantt", label: "Gantt", ready: true },
+  { segment: "developer", label: "Developer", ready: true },
   { segment: "docs", label: "Documents", ready: true },
   { segment: "activity", label: "Activity", ready: true },
   { segment: "settings", label: "Settings", ready: true },

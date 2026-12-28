@@ -294,6 +294,24 @@ async function main() {
         acceptance_criteria, status, version, approval_status, created_by)
       values (${ids.acme}, ${ids.checkout}, 'REQ-2', 'Retry a declined card', 'Retry once, then give up.',
         'A declined test card is retried exactly once.', 'draft', 1, 'not_requested', ${userOf("manager")})`;
+    // A technical decision made on the platform, and a pull request for Dana's runbook task, for the developer view
+    // (T-076, FR-6.1). PR #900 is the seed's own: AC-5's webhook pull request has another number.
+    await owner`insert into technical_decisions (organization_id, project_id, external_id, title, decision,
+        context, origin, author_id)
+      values (${ids.acme}, ${ids.checkout}, 'DEC-1', 'Retry declined cards on the queue',
+        'A declined capture is retried once by a queued job, never inside the request.',
+        'Card webhooks time out after 10 s.', 'platform', ${userOf("manager")})`;
+    const [repoA] = await owner`select id from repositories
+      where project_id = ${ids.checkout} and external_id = 'pip-sample/repo-a'`;
+    await owner`insert into pull_requests (organization_id, project_id, repository_id, number, title, head_branch,
+        base_branch, status, url)
+      values (${ids.acme}, ${ids.checkout}, ${repoA?.id as string}, 900, 'Payment runbook', 'docs/payment-runbook',
+        'main', 'open', 'https://github.com/pip-sample/repo-a/pull/900')`;
+    await call("developer", "POST", `/api/tasks/${runbook.id}/links`, {
+      type: "pull_request",
+      repository_id: repoA?.id,
+      ref: "900",
+    });
     await owner`insert into project_shares (organization_id, project_id, shared_with_organization_id, permissions,
         created_by)
       values (${ids.acme}, ${ids.checkout}, ${ids.globex}, ${["task_visibility"]}, ${userOf("owner")})`;

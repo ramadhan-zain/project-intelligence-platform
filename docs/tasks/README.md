@@ -129,10 +129,10 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-073](done/T-073-task-board-and-detail.md) task board and detail | R1 | L | done 2026-12-28 | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
 | [T-074](done/T-074-document-viewer-editor.md) document viewer editor | R1 | M | done 2026-12-19 | FR-11.2, FR-11.5, BR-013 |
 | [T-075](done/T-075-activity-timeline-screen.md) activity timeline screen | R1 | S | done 2026-12-19 | FR-1.8 |
-| [T-076](backlog/T-076-developer-view.md) developer view | R3 | M | ready | FR-6.1 |
-| [T-077](backlog/T-077-pm-view-progress.md) pm view progress | R1 | M | ready | FR-6.2, FR-6.7, AC-13 |
-| [T-078](backlog/T-078-gantt-view.md) gantt view | R1 | M | ready | FR-5.13 |
-| [T-123](backlog/T-123-task-board-follow-ups.md) task board follow-ups | R1 | M | ready | FR-5.12, BR-012 |
+| [T-076](done/T-076-developer-view.md) developer view | R3 | M | done 2026-12-28 | FR-6.1 |
+| [T-077](done/T-077-pm-view-progress.md) pm view progress | R1 | M | done 2026-12-28 | FR-6.2, FR-6.7, AC-13 |
+| [T-078](done/T-078-gantt-view.md) gantt view | R1 | M | done 2026-12-28 | FR-5.13 |
+| [T-123](done/T-123-task-board-follow-ups.md) task board follow-ups | R1 | M | done 2026-12-28 | FR-5.12, BR-012 |
 | [T-083](backlog/T-083-designer-interface.md) designer interface | R4 | L | blocked (by T-080) | FR-6.3, AC-21 |
 | [T-084](backlog/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | blocked (by T-080) | FR-6.4, FR-2.8, AC-22 |
 | [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | blocked (by T-080, T-084) | FR-5.10 |

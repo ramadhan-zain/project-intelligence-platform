@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CanonicalTaskStatus } from "../enums.js";
 import { ListQuery, listOf, repeated } from "./list.js";
 import { defineRoute } from "./route.js";
+import { ListTasksQuery } from "./tasks.js";
 
 const ProjectParams = z.object({ projectId: z.uuid() });
 const MilestoneParams = ProjectParams.extend({ milestoneId: z.uuid() });
@@ -70,6 +71,10 @@ export const ScheduleTask = z.object({
   start: CalendarDate.nullable(),
   due: CalendarDate.nullable(),
   start_derivation: StartDerivation,
+  /** Status `blocked`, or a blocking task not done or cancelled (as on tasks). */
+  is_blocked: z.boolean(),
+  /** For `If-Match` when a bar is dragged (T-078). */
+  version: z.number().int().positive(),
   /** Source badge: `platform` or the integration's adapter type, and the repository. */
   source: z.object({
     type: z.string(),
@@ -87,6 +92,13 @@ export const ScheduleQuery = ListQuery.extend({
   repository: repeated(z.union([z.literal("platform"), z.uuid()])).optional(),
   /** Absent: every status but `cancelled` (S-13). */
   status: repeated(CanonicalTaskStatus).optional(),
+  // The board's other filters, so the Gantt filters as the board does (T-078); same meaning as on R-10.
+  q: ListTasksQuery.shape.q,
+  priority: ListTasksQuery.shape.priority,
+  type: ListTasksQuery.shape.type,
+  label: ListTasksQuery.shape.label,
+  blocked: ListTasksQuery.shape.blocked,
+  agent: ListTasksQuery.shape.agent,
 });
 export type ScheduleQuery = z.infer<typeof ScheduleQuery>;
 
