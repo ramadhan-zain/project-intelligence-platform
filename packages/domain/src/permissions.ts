@@ -44,6 +44,7 @@ export const ACTIONS = [
   "task.write",
   "document.write",
   "comment.write",
+  "requirement.read",
   "requirement.create",
   "change_request.create",
   "approval.decide",
@@ -108,6 +109,9 @@ const MATRIX: Record<Action, readonly InternalColumn[]> = {
   /** Create and edit native documents (S-10, T-035); restore and delete also need to be its creator or a manager. */
   "document.write": WRITERS,
   "comment.write": WRITERS,
+  /** Read requirements and their versions (T-080); not granted through a share yet (T-082). */
+  "requirement.read": ALL,
+  /** Create requirements, edit them (each edit a new draft version) and set their status (T-080, OQ-155). */
   "requirement.create": ["admin", "manager"],
   "change_request.create": ["admin", "manager"],
   "approval.decide": ["admin", "manager", "designer"],

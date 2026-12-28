@@ -14,6 +14,7 @@ export * from "./organizations.js";
 export * from "./planning.js";
 export * from "./projects.js";
 export * from "./repositories.js";
+export * from "./requirements.js";
 export * from "./route.js";
 export * from "./routes.js";
 export * from "./task-links.js";

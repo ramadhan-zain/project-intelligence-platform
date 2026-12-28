@@ -84,7 +84,8 @@ const MATRIX: [string, Action, Resource, string][] = [
   ["write tasks", "task.write", project(), "YYYYYY--"],
   ["write native documents", "document.write", project(), "YYYYYY--"],
   ["write comments", "comment.write", project(), "YYYYYY-Y"],
-  ["create requirements", "requirement.create", project(), "YYY-----"],
+  ["read requirements (T-080; shares: T-082)", "requirement.read", project(), "YYYYYYY-"],
+  ["create and edit requirements", "requirement.create", project(), "YYY-----"],
   ["create change requests", "change_request.create", project(), "YYY----Y"],
   ["approve a requirement", "approval.decide", project({ approvalTarget: "requirement" }), "YYY----Y"],
   [
@@ -150,6 +151,7 @@ describe("shared-organization client (BR-014, FR-10.4)", () => {
   it.each([
     "activity.read",
     "task.write",
+    "requirement.read",
     "requirement.create",
     "qa_result.write",
     "project.manage",

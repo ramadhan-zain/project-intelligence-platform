@@ -290,6 +290,20 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     await ok(call("POST", `/api/comments/${status.comment_id}/accept`, o.cookie));
     await ok(call("POST", `/api/documents/${note.note.id}/accept`, o.cookie));
 
+    // Requirement decisions (T-080, OQ-154): reject version 1, approve the edit that follows.
+    const requirement = await ok(
+      call("POST", `${projectUrl}/requirements`, o.cookie, { title: "Pay by card" }),
+    );
+    const requirementUrl = `/api/requirements/${requirement.id}`;
+    await ok(call("POST", `${requirementUrl}/versions/1/decision`, o.cookie, { decision: "rejected" }));
+    await ok(call("PATCH", requirementUrl, o.cookie, { title: "Pay by any card" }, { "if-match": "1" }));
+    await ok(
+      call("POST", `${requirementUrl}/versions/2/decision`, o.cookie, {
+        decision: "approved",
+        comment: "Agreed",
+      }),
+    );
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -371,6 +385,14 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       after: { version: 3, restored_from: 1 },
     });
     expect(one("document.deleted", doc.id)).toMatchObject({ before: { title: "Spec", version: 3 } });
+    expect(one("requirement.rejected", requirement.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { version: 1, approval_status: "not_requested" },
+      after: { version: 1, approval_status: "rejected", comment: null },
+    });
+    expect(one("requirement.approved", requirement.id)).toMatchObject({
+      after: { version: 2, approval_status: "approved", comment: "Agreed" },
+    });
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },
       after: { kind: "full", repository_id: repository.id, job_id: resync.json().jobs[0].job_id },

@@ -34,6 +34,14 @@ export const API_ERROR_STATUS = {
   dependency_exists: 409,
   /** Adding a task dependency that would close a cycle; the message names the path (OQ-092). */
   dependency_cycle: 409,
+  /** Creating a requirement with a code another requirement of the project has (T-080). */
+  code_taken: 409,
+  /** Deciding on a requirement version that was approved or rejected already (T-080, OQ-154). */
+  already_decided: 409,
+  /** Deciding on a requirement version that is no longer the latest one (T-080, OQ-154). */
+  version_superseded: 409,
+  /** Setting a requirement `implemented` or `verified` while its latest version is not approved (T-080, OQ-155). */
+  not_approved: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
   /** Starting a sync of a repository that has no integration yet (OQ-130). */
   no_integration: 409,

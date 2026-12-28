@@ -17,7 +17,7 @@ const ID = "7f1c3a52-9f0e-4c1b-8d2a-3b4c5d6e7f80";
 
 describe("MCP read tools", () => {
   it("lists the eight read tools of the contract at 1.2", () => {
-    expect(MCP_TOOLS_CONTRACT_VERSION).toBe("1.2");
+    expect(MCP_TOOLS_CONTRACT_VERSION).toBe("1.3");
     expect(MCP_READ_TOOL_NAMES).toEqual([
       "get_project_overview",
       "get_repository_context",

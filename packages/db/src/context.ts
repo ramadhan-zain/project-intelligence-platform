@@ -95,8 +95,8 @@ async function countDecisions(tx: TenantTransaction, where: SQL): Promise<number
   return row?.n ?? 0;
 }
 
-/** How a requirement is related to a task (OQ-140). */
-export type RequirementRelation = "qa_result" | "design_reference" | "document" | "mention";
+/** How a requirement is related to a task (OQ-140); `link` is the explicit link of T-080 (OQ-152). */
+export type RequirementRelation = "link" | "qa_result" | "design_reference" | "document" | "mention";
 
 export interface RelatedRequirement {
   id: string;
@@ -118,9 +118,9 @@ export interface RelatedRequirement {
 }
 
 /**
- * The requirements of the task's project related to it, by code: through a QA result or a design reference
- * naming both, a document linked to both, or the requirement's code in the task's title, description or labels
- * (whole word, case-insensitive). The explicit requirement ↔ task link of T-080 joins this list when it exists.
+ * The requirements of the task's project related to it: an explicit requirement ↔ task link (T-080), a QA result
+ * or a design reference naming both, a document linked to both, or the requirement's code in the task's title,
+ * description or labels (whole word, case-insensitive).
  */
 export async function listTaskRequirements(
   tx: TenantTransaction,
@@ -139,6 +139,8 @@ export async function listTaskRequirements(
     ),
     related as (
       select r.id, array_remove(array[
+        case when exists (select 1 from requirement_task_links rl where rl.task_id = t.id and rl.requirement_id = r.id)
+          then 'link' end,
         case when exists (select 1 from qa_results q where q.task_id = t.id and q.requirement_id = r.id)
           then 'qa_result' end,
         case when exists (select 1 from design_references dr where dr.task_id = t.id and dr.requirement_id = r.id)
@@ -307,8 +309,8 @@ const rowsOf = async (tx: TenantTransaction, query: SQL) =>
   (await tx.execute(query)) as unknown as Record<string, unknown>[];
 
 /**
- * What one task, requirement, pull request or commit is linked to: tasks (through the git link tables, QA results,
- * design references and shared documents), pull requests and commits (git links), QA results, technical decisions
+ * What one task, requirement, pull request or commit is linked to: tasks (through the git link tables, requirement
+ * links, QA results, design references and shared documents), pull requests and commits (git links), QA results, technical decisions
  * (decision changes), and linked documents. Suppressed links are left out (OQ-101). Each list holds at most `limit`.
  */
 export async function listRelatedEntities(
@@ -440,7 +442,9 @@ export async function listRelatedEntities(
       await rowsOf(
         tx,
         sql`select distinct on (t.id) ${taskColumns}, x.link_source from (
-            select task_id, 'qa_result' as link_source from qa_results
+            select task_id, 'link' as link_source from requirement_task_links where requirement_id = ${entityId}
+            union all
+            select task_id, 'qa_result' from qa_results
               where requirement_id = ${entityId} and task_id is not null
             union all
             select task_id, 'design_reference' from design_references
@@ -450,7 +454,7 @@ export async function listRelatedEntities(
               join documents doc on doc.id = a.document_id and doc.deleted_at is null
               where a.entity_type = 'task' and b.entity_type = 'requirement' and b.entity_id = ${entityId}
           ) x join tasks t on t.id = x.task_id
-          order by t.id, x.link_source limit ${limit}`,
+          order by t.id, x.link_source <> 'link', x.link_source limit ${limit}`,
       ),
     );
     result.qaResults = await qaOf(sql`q.requirement_id = ${entityId}`);

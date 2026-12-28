@@ -55,6 +55,7 @@ const PROJECT_PERMISSIONS = [
   "task.write",
   "document.write",
   "comment.write",
+  "requirement.read",
   "requirement.create",
   "change_request.create",
   "qa_result.write",

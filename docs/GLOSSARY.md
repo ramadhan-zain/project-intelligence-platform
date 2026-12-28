@@ -12,6 +12,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | AI-generated summary | Derived, non-authoritative text produced by an LLM with recorded provenance | §9.4, §9.5 | authoritative record |
 | API token | Personal access token a user creates for agents / MCP, bound to one organization (OQ-020) | §10.1 | integration token |
 | Approval | Explicit record that a person accepted or rejected an entity (requirement, CR, design, deliverable) | §5.1 | PR approval on GitHub |
+| Approval status | Where the latest requirement version stands: `not_requested`, `pending`, `approved`, `rejected` (OQ-154) | §5.1 | requirement status (`draft` … `obsolete`) |
 | Audit log | Append-only record of sensitive write operations: actor, action, target, before / after, time | §12.3 | activity timeline, project event |
 | Authoritative source | The system whose value wins for a given entity / field (BR-002) | §2.3 | latest update |
 | Branch state | One of four states of a capability: canonical, active branch, merged, released | §6.4 | PR status |
@@ -51,6 +52,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Pull mode | Integration mode where the platform fetches repository information on a schedule | §4.5 | pull request |
 | Push mode | Integration mode where the repository side sends events | §4.5 | git push |
 | Requirement | Versioned business requirement record with code `REQ-nnn` inside the product | §7.2 | `FR-x.y` IDs of this repository's own spec |
+| Requirement version | One numbered state of a requirement's title, description, acceptance criteria and priority; every edit makes the next one, a draft; an approved version never changes (OQ-153) | §7.2 | document version |
 | Row-Level Security (RLS) | PostgreSQL feature that filters rows per session settings; used for tenant isolation | §12.3 | application-level authorization |
 | Share | Explicit grant of one project to another organization with listed permissions | §12.2 | organization membership |
 | Source ownership | Rule naming which source may change a given entity / field | §4.8 | user permission |

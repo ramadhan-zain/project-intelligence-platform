@@ -144,19 +144,21 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-11 — Requirement changes preserve their history
 
-* **Setup:** data set (`REQ-1` versions 1 and 2). Delivered by T-080 (requirements API and screens, R4).
-* **Steps:** open `REQ-1`'s history; as Paul edit its description; open the history again.
+* **Setup:** data set (`REQ-1` versions 1 and 2). Screens: the project's *Requirements* (T-080).
+* **Steps:** open `REQ-1`'s *History*; as Paul *Edit* its description and save; open the history again.
 * **Expected:** version 1 (*Visa only*), version 2 (approved) and the new version 3, each with its author and
-  time; the approved version stays version 2 until version 3 is approved.
-* **Result:** not run — waits for T-080
+  time; the approved version stays version 2 until version 3 is approved (the requirement says so, with
+  *Compare*); the diff of 2 → 3 shows the description lines removed and added.
+* **Result:** not run
 
 ## AC-12 — Requirements can be linked to implementation tasks
 
-* **Setup:** data set. Delivered by T-080 (R4).
-* **Steps:** as Paul link `REQ-2` to `TASK-2`; open `TASK-2` and `REQ-2`; with Dana's token call MCP
+* **Setup:** data set (T-080).
+* **Steps:** as Paul open `REQ-2` and *+ Link task* `TASK-2`; open `TASK-2` and `REQ-2`; with Dana's token call MCP
   `get_project_requirements` with `task_id` of `TASK-2`.
-* **Expected:** each shows the other; the MCP answer holds `REQ-2` with its link.
-* **Result:** not run — waits for T-080
+* **Expected:** each shows the other (`TASK-2`'s *Requirements* panel lists `REQ-2`); the MCP answer holds `REQ-2`
+  with `related_by` containing `link`.
+* **Result:** not run
 
 ## AC-13 — Project progress is calculated using transparent rules
 

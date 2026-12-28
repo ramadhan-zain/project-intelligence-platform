@@ -173,6 +173,9 @@ export const AUDIT_ACTIONS = [
   "task.accepted",
   "task_comment.accepted",
   "document.accepted",
+  // Requirement approval decisions (T-080, OQ-030, OQ-154).
+  "requirement.approved",
+  "requirement.rejected",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditAction = z.infer<typeof AuditAction>;

@@ -7,6 +7,7 @@ import {
   listConflictsRoute,
   listImplementationSummariesRoute,
   listTaskLinksRoute,
+  listTaskRequirementsRoute,
   listTasksRoute,
   removeTaskDependencyRoute,
   removeTaskLinkRoute,
@@ -365,6 +366,52 @@ export function SummariesPanel({ task, projectId }: { task: TaskDetail; projectI
                 </ul>
               </details>
             ) : null}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+/** Requirements linked to this task (T-080, FR-5.11, AC-12); links are made and removed on the requirement. */
+export function RequirementsPanel({
+  task,
+  projectId,
+  base,
+}: {
+  task: TaskDetail;
+  projectId: string;
+  base: string;
+}) {
+  const linked = useQuery({
+    queryKey: [...taskKey(projectId, task.id), "requirements"],
+    queryFn: () => api.call(listTaskRequirementsRoute, { params: { taskId: task.id } }),
+  });
+  return (
+    <Panel
+      title="Requirements"
+      aside={
+        <Link href={`${base}/requirements`} className="text-xs text-muted-foreground hover:underline">
+          All requirements
+        </Link>
+      }
+    >
+      {linked.isPending ? <Skeleton className="h-8" /> : null}
+      {linked.isError ? <Alert variant="destructive">Requirements could not be loaded.</Alert> : null}
+      {linked.data && linked.data.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No requirement linked.</p>
+      ) : null}
+      <ul className="grid gap-1">
+        {linked.data?.items.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
+            <Link href={`${base}/requirements/${r.id}`} className="hover:underline">
+              {r.title}
+            </Link>
+            <Badge className="bg-card">{label(r.status)}</Badge>
+            <span className="text-xs text-muted-foreground">
+              v{r.version} {label(r.approval_status)}
+            </span>
           </li>
         ))}
       </ul>

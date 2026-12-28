@@ -15,6 +15,7 @@ import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
+import { registerRequirementRoutes } from "./routes/requirements.js";
 import { registerTaskLinkRoutes } from "./routes/task-links.js";
 import { registerTaskRoutes } from "./routes/tasks.js";
 import { registerTokenRoutes } from "./routes/tokens.js";
@@ -67,6 +68,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerTaskLinkRoutes(app, { db: deps.auth.db });
     registerImplementationSummaryRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
+    registerRequirementRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });
     registerConflictRoutes(app, { db: deps.auth.db });
