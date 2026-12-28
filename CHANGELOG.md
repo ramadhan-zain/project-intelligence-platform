@@ -321,7 +321,7 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   in the URL. A card moves by drag or keyboard where the platform owns its status; a source-owned card shows why it
   cannot. Task detail edits platform-owned fields in place, shows locked fields with their reason, provenance,
   dependencies, Git links with manual linking, implementation summaries, sync conflicts for managers, comments
-  with *Accept* for agent ones, and history (FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20) [T-073].
+  with _Accept_ for agent ones, and history (FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20) [T-073].
 
 ### Changed
 
