@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.20 (2026-12-25) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.21 (2026-12-26) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -38,6 +38,8 @@ version actor type `agent`; a task or comment write with an API token is an agen
 comment and a document, audited, refused to tokens (T-064, R-17, OQ-050, OQ-146).
 1.20 context routes: one GET per MCP read tool under `/api/projects/:projectId/context`, same payload as the
 tool; error `ambiguous` (409) (T-066, FR-8.4, OQ-148).
+1.21 implementation summaries: list and submit under `/api/tasks/:taskId/implementation-summaries`; the same
+summary again answers the stored one (`200`) (T-065, FR-8.7, OQ-149).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -133,6 +135,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | POST | `/api/tasks/:taskId/accept`, `/api/comments/:commentId/accept`, `/api/documents/:documentId/accept` | a person accepts an agent's work (R-17, BR-012): the task's last agent change, an agent comment, an agent document (`origin = agent`); `agent.accepted_at` / `accepted_by` set, audited `task.accepted` / `task_comment.accepted` / `document.accepted` once (accepting again, or what no agent wrote, returns it unchanged); `task.write` (comments: on their task), `document.write`; an API token → `403` (OQ-050, OQ-146) | R3 |
 | POST/DELETE | `/api/tasks/:taskId/dependencies`, `…/:blockingTaskId` | another task of the project blocks this one (`blocking_task_id`); duplicates → `409 dependency_exists`, cycles → `409 dependency_cycle`, another project's task → `404` (`task.write`, FR-5.4, OQ-092) | R1 |
 | GET/POST/DELETE | `/api/tasks/:taskId/links`, `…/links/:type/:itemId` | a task's Git activity (S-09, R-18): linked commits, pull requests and branches (`type`, `id`, `repository_id`, `source` = `manual` / `adapter` / `branch` / `description` / `message`, `ref`, `title`, `url`, `status`, `at`), newest first, and `delivery { canonical, stage, active_branches, merge_commits, released_in, completed }` derived when read (FR-4.9, BR-007, OQ-103); link by hand with `{ type, repository_id, ref }` (sha, number or branch name; an item outside the task's project → `404`); `DELETE` removes the link and keeps naming conventions from re-linking that item (`task.write`, FR-4.7, BR-017, OQ-101, OQ-145) | R2 |
+| GET/POST | `/api/tasks/:taskId/implementation-summaries` | what was implemented for the task (FR-8.7, OQ-149): `summary`, `changed_files[]`, `pull_request?` (number), `commits[]` (shas); entry = those with the pull request and commits resolved (`id` null until the platform has them) and `agent_generated`; newest first. POST `task.write`; `201` new, `200` when the task already has the same summary (text, commits, pull request), whichever path stored it (REST, MCP, `implementation.summary` event); with an API token it is an agent's | R3 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/documents`, `/api/documents/:id`, `/api/documents/:id/versions[/:version[/restore]]`, `/api/documents/:id/diff` | documents, history, diff, restore (T-035) | R1 |
 | GET/POST/PATCH | `/api/projects/:projectId/milestones[/:milestoneId]` | milestones by position with `task_counts { done, total }` and `is_late` (R-19, OQ-107); `project.manage` to create and change (`If-Match`) | R1 |
 | GET | `/api/projects/:projectId/schedule` | Gantt (S-13, R-20): tasks with `start`, `due`, `start_derivation` (OQ-035) and dependency edges; `milestone_id` / `assignee` / `repository` / `status` filters; pages of 100 | R1 |

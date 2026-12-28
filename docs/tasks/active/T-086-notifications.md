@@ -1,6 +1,6 @@
 # T-086 — Notifications
 
-**Phase:** 6 — Workers / background · **Release:** R4 · **Status:** ready · **Size:** L
+**Phase:** 6 — Workers / background · **Release:** R4 · **Status:** active 2026-12-26 · **Size:** L
 **Satisfies:** FR-12.1, FR-12.2 · **Depends on:** T-051, T-038 · **Gated by:** —
 **Files:** `apps/worker/src/jobs/notifications.ts`, `apps/web/src/app/(me)/notifications/`
 

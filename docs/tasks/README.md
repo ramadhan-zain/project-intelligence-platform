@@ -74,11 +74,11 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-062](done/T-062-api-tokens.md) api tokens | R3 | S | done 2026-12-25 | FR-8.5, NFR-17 |
 | [T-063](done/T-063-mcp-server-read-tools.md) mcp server read tools | R3 | M | done 2026-12-25 | FR-8.1, AC-14, AC-15, AC-19, NFR-10 |
 | [T-064](done/T-064-mcp-write-tools-agent-generated.md) mcp write tools agent generated | R3 | M | done 2026-12-25 | FR-8.2, FR-8.3, FR-8.5, BR-012, AC-16, AC-17 |
-| [T-065](backlog/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | ready | FR-8.7 |
+| [T-065](done/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | done 2026-12-28 | FR-8.7 |
 | [T-066](done/T-066-context-rest-endpoints-parity.md) context rest endpoints parity | R3 | S | done 2026-12-25 | FR-8.4, NFR-11 |
-| [T-080](backlog/T-080-requirements-management.md) requirements management | R4 | L | ready | FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 |
+| [T-080](active/T-080-requirements-management.md) requirements management | R4 | L | active 2026-12-26 | FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 |
 | [T-081](backlog/T-081-change-requests-and-approvals.md) change requests and approvals | R4 | L | blocked (by T-080) | FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 |
-| [T-082](backlog/T-082-cross-org-sharing-and-client-portal.md) cross org sharing and client portal | R4 | L | ready | FR-10.3, FR-10.4, FR-6.5, BR-014, BR-015, AC-23, AC-27, AC-28 |
+| [T-082](active/T-082-cross-org-sharing-and-client-portal.md) cross org sharing and client portal | R4 | L | active 2026-12-26 | FR-10.3, FR-10.4, FR-6.5, BR-014, BR-015, AC-23, AC-27, AC-28 |
 | [T-089](backlog/T-089-uploaded-files.md) uploaded files | R4 | M | gated (by OQ-025) | FR-11.3 |
 | [T-091](backlog/T-091-semantic-search.md) semantic search | R5 | L | blocked (by T-090) | FR-7.9, BR-018 |
 
@@ -96,9 +96,9 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-047](done/T-047-documentation-discovery.md) documentation discovery | R2 | M | done 2026-12-22 | FR-3.14, FR-3.11, AC-4 |
 | [T-048](done/T-048-decisions-discovery.md) decisions discovery | R2 | S | done 2026-12-22 | FR-3.5 |
 | [T-049](done/T-049-claude-code-hooks-cli.md) claude code hooks cli | R3 | M | done 2026-12-23 | FR-8.6, FR-3.2, FR-3.6 |
-| [T-095](backlog/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | ready | FR-4.10 |
-| [T-096](backlog/T-096-external-task-adapters.md) external task adapters | R5 | L | ready | FR-13.1 |
-| [T-097](backlog/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | ready | FR-11.7, FR-11.1 |
+| [T-095](active/T-095-gitlab-provider-adapter.md) gitlab provider adapter | R5 | L | active 2026-12-26 | FR-4.10 |
+| [T-096](active/T-096-external-task-adapters.md) external task adapters | R5 | L | active 2026-12-26 | FR-13.1 |
+| [T-097](active/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | active 2026-12-26 | FR-11.7, FR-11.1 |
 
 ## Phase 6 — Workers / background
 
@@ -112,7 +112,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-055](done/T-055-sync-recovery.md) sync recovery | R2 | M | done 2026-12-25 | FR-3.20, AC-7 |
 | [T-056](done/T-056-retention-job.md) retention job | R2 | S | done 2026-12-23 | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
-| [T-086](backlog/T-086-notifications.md) notifications | R4 | L | ready | FR-12.1, FR-12.2 |
+| [T-086](active/T-086-notifications.md) notifications | R4 | L | active 2026-12-26 | FR-12.1, FR-12.2 |
 | [T-087](backlog/T-087-structured-reports.md) structured reports | R4 | L | blocked (by T-080) | FR-12.3, FR-12.4, FR-11.6 |
 | [T-090](backlog/T-090-llm-provider-and-ai-summaries.md) llm provider and ai summaries | R5 | L | gated (by OQ-019) | FR-7.5, FR-7.6, FR-7.7, NFR-4, NFR-5, BR-013, AC-17 |
 | [T-092](backlog/T-092-change-impact-analysis.md) change impact analysis | R5 | L | blocked (by T-081, T-090) | FR-7.10 |
@@ -126,12 +126,13 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-070](done/T-070-web-shell-auth-layout-sse.md) web shell auth layout sse | R1 | M | done 2026-12-19 | FR-9.13 |
 | [T-071](done/T-071-organization-admin-screens.md) organization admin screens | R1 | S | done 2026-12-19 | FR-1.1, FR-1.2 |
 | [T-072](done/T-072-project-and-repository-screens.md) project and repository screens | R1 | M | done 2026-12-23 | FR-1.3, FR-1.6, FR-3.19 |
-| [T-073](backlog/T-073-task-board-and-detail.md) task board and detail | R1 | L | ready | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
+| [T-073](done/T-073-task-board-and-detail.md) task board and detail | R1 | L | done 2026-12-28 | FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20 |
 | [T-074](done/T-074-document-viewer-editor.md) document viewer editor | R1 | M | done 2026-12-19 | FR-11.2, FR-11.5, BR-013 |
 | [T-075](done/T-075-activity-timeline-screen.md) activity timeline screen | R1 | S | done 2026-12-19 | FR-1.8 |
-| [T-076](backlog/T-076-developer-view.md) developer view | R3 | M | blocked (by T-073) | FR-6.1 |
-| [T-077](backlog/T-077-pm-view-progress.md) pm view progress | R1 | M | blocked (by T-073) | FR-6.2, FR-6.7, AC-13 |
-| [T-078](backlog/T-078-gantt-view.md) gantt view | R1 | M | blocked (by T-073) | FR-5.13 |
+| [T-076](backlog/T-076-developer-view.md) developer view | R3 | M | ready | FR-6.1 |
+| [T-077](backlog/T-077-pm-view-progress.md) pm view progress | R1 | M | ready | FR-6.2, FR-6.7, AC-13 |
+| [T-078](backlog/T-078-gantt-view.md) gantt view | R1 | M | ready | FR-5.13 |
+| [T-123](backlog/T-123-task-board-follow-ups.md) task board follow-ups | R1 | M | ready | FR-5.12, BR-012 |
 | [T-083](backlog/T-083-designer-interface.md) designer interface | R4 | L | blocked (by T-080) | FR-6.3, AC-21 |
 | [T-084](backlog/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | blocked (by T-080) | FR-6.4, FR-2.8, AC-22 |
 | [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | blocked (by T-080, T-084) | FR-5.10 |

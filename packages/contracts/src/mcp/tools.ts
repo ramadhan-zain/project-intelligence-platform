@@ -2,9 +2,10 @@
 // the read and write tools' names, descriptions and input schemas. Inputs are strict, so a misspelt argument is an error, not a silent default. A
 // change is a new contract version: additive → minor, anything else → major.
 import { z } from "zod";
+import { CommitSha } from "../adapter/canonical.js";
 import { CanonicalTaskStatus } from "../enums.js";
 
-export const MCP_TOOLS_CONTRACT_VERSION = "1.1";
+export const MCP_TOOLS_CONTRACT_VERSION = "1.2";
 
 /** Requirement statuses (FR-2.3), as the requirements table holds them. */
 export const MCP_REQUIREMENT_STATUSES = [
@@ -191,6 +192,8 @@ export const SubmitImplementationSummaryInput = z.strictObject({
   changed_files: z.array(z.string().min(1).max(1_000)).max(5_000),
   /** The pull request's number in the task's repository. */
   pull_request: z.int().min(1).optional(),
+  /** Shas of the commits that implement it (T-065, FR-8.7). */
+  commits: z.array(CommitSha).max(1_000).optional(),
 });
 
 /** Write tools (T-064, FR-8.2): a `write` token only; every write is audited and agent-generated (BR-012). */
@@ -222,7 +225,8 @@ export const MCP_WRITE_TOOLS = {
   submit_implementation_summary: {
     title: "Submit implementation summary",
     description:
-      "Report what was implemented for a task: summary, changed files and the pull request, if any.",
+      "Report what was implemented for a task: summary, changed files, and the pull request and commits, if any. " +
+      "The same summary sent again is stored once.",
     input: SubmitImplementationSummaryInput,
   },
 } as const;

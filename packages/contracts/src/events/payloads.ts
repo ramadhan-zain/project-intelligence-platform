@@ -47,6 +47,7 @@ export const ImplementationSummaryPayloadV1 = z.looseObject({
   pull_request: z.int().min(1).optional(),
   commits: z.array(CommitSha).max(1000),
 });
+export type ImplementationSummaryPayloadV1 = z.infer<typeof ImplementationSummaryPayloadV1>;
 
 const GitAuthor = z.looseObject({
   name: z.string().max(200).nullable(),

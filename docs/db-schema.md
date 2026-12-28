@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -488,6 +488,40 @@ Constraints:
 - check `documents_deleted_check`: `deleted_by is null or deleted_at is not null`
 - check `documents_accepted_check`: `accepted_at is null or origin = 'agent'`
 - index `documents_project_type_idx` (project_id, type)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## implementation_summaries
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| task_id | uuid | no |  |  |
+| repository_id | uuid | yes |  | → repositories.id |
+| summary | text | no |  |  |
+| changed_files | text[] | no | `'{}'::text[]` |  |
+| pull_request_number | integer | yes |  |  |
+| commit_shas | text[] | no | `'{}'::text[]` |  |
+| digest | text | no |  |  |
+| event_id | uuid | yes |  |  |
+| created_via | text | no |  |  |
+| created_by | uuid | yes |  | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `implementation_summaries_task_digest_key` (task_id, digest)
+- foreign key `implementation_summaries_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `implementation_summaries_created_via_check`: `created_via in ('user', 'agent')`
+- check `implementation_summaries_pull_request_check`: `pull_request_number is null or pull_request_number > 0`
+- index `implementation_summaries_project_idx` (project_id)
 
 Policies:
 

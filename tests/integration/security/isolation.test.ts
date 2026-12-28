@@ -289,6 +289,8 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "GET /api/tasks/:taskId/links": {},
     "POST /api/tasks/:taskId/links": { body: { type: "commit", repository_id: b.repository, ref: SHA } },
     "DELETE /api/tasks/:taskId/links/:type/:itemId": {},
+    "GET /api/tasks/:taskId/implementation-summaries": {},
+    "POST /api/tasks/:taskId/implementation-summaries": { body: { summary: "Hijacked" } },
     "GET /api/projects/:projectId/documents": {},
     "POST /api/projects/:projectId/documents": { body: { title: "Hijacked" } },
     "GET /api/documents/:documentId": {},

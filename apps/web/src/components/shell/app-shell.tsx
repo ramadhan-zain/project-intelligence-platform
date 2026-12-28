@@ -19,7 +19,7 @@ export const LAST_ORG_STORAGE = "pip.lastOrg";
 /** Project views; those whose screens come with later tasks are listed but not linked yet. */
 const PROJECT_NAV = [
   { segment: "overview", label: "Overview", ready: true },
-  { segment: "board", label: "Board", ready: false },
+  { segment: "board", label: "Board", ready: true },
   { segment: "gantt", label: "Gantt", ready: false },
   { segment: "docs", label: "Documents", ready: true },
   { segment: "activity", label: "Activity", ready: true },
