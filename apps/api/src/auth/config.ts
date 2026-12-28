@@ -20,6 +20,14 @@ export const SESSION_UPDATE_AGE_SECONDS = 24 * 60 * 60;
 export const PASSWORD_RESET_EXPIRES_IN_SECONDS = 60 * 60;
 const DEFAULT_RATE_LIMIT = { windowSeconds: 60, max: 10 };
 
+/** `AUTH_RATE_LIMIT_MAX`: requests per window, default 10 (OQ-058). Only the dev stack raises it, for e2e runs. */
+function rateLimitFromEnv(value: string | undefined): AuthConfig["rateLimit"] {
+  if (value === undefined || value === "") return DEFAULT_RATE_LIMIT;
+  const max = Number(value);
+  if (!Number.isInteger(max) || max < 1) throw new Error("AUTH_RATE_LIMIT_MAX must be a whole number ≥ 1");
+  return { ...DEFAULT_RATE_LIMIT, max };
+}
+
 export function authConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AuthConfig {
   const secret = env.SESSION_SECRET ?? "";
   if (secret.length < 32) throw new Error("SESSION_SECRET must be set, at least 32 characters");
@@ -34,6 +42,6 @@ export function authConfigFromEnv(env: NodeJS.ProcessEnv = process.env): AuthCon
     publicUrl: new URL(publicUrl).origin,
     secureCookies: env.NODE_ENV === "production",
     github,
-    rateLimit: DEFAULT_RATE_LIMIT,
+    rateLimit: rateLimitFromEnv(env.AUTH_RATE_LIMIT_MAX),
   };
 }

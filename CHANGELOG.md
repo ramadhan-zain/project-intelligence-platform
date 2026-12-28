@@ -361,6 +361,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - Apps now connect as `pip_app`; set `APP_DB_PASSWORD` and run migrations before starting them. Local:
   `make dev-env` adds the new keys to an existing `infra/.env` [T-020].
 - Migrations are forward-only: roll back by restoring the pre-deploy backup (D-007) [T-020].
+- New optional `AUTH_RATE_LIMIT_MAX` (auth requests per client address and route per minute): leave it empty in
+  production (10, OQ-058). `make dev-env` sets 1000 in `infra/.env`, so the dev stack's browser tests do not hit
+  the limit; run it once to add the key to an existing file [T-123].
 - New migration `0001_tenancy`: run `make db-migrate` before starting the apps [T-021].
 - New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
 - New migration `0004_documents`: run `make db-migrate` before starting the apps [T-023].
