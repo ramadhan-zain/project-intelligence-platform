@@ -16,6 +16,7 @@ line_for() {
     APP_DB_PASSWORD=*) echo "APP_DB_PASSWORD=$apw" ;;
     DATABASE_URL=*) echo "DATABASE_URL=postgres://pip_app:$apw@localhost:15432/pip" ;;
     DATABASE_MIGRATION_URL=*) echo "DATABASE_MIGRATION_URL=postgres://pip:$pw@localhost:15432/pip" ;;
+    AUTH_RATE_LIMIT_MAX=*) echo "AUTH_RATE_LIMIT_MAX=1000" ;;
     *=change-me) echo "${1%=change-me}=$(openssl rand -hex 32)" ;;
     *) echo "$1" ;;
   esac

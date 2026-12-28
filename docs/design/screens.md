@@ -321,11 +321,11 @@ default `limit`.
 
 | | |
 |---|---|
-| Roles | all project roles read; dragging bars: not in R1 (read-only chart; dates edited in task detail) |
+| Roles | all project roles read; M, D, Ds, Q drag the bar of a platform-native task to move its `start_date` / `due_date` (T-078); synchronized bars are locked with the reason, their dates edited in task detail |
 | Purpose | schedule: bars start → due, grouped by milestone, milestone markers, dependency links (FR-5.13, D-006) |
 | Data | per task: title, status, assignee, milestone, `start_date`, `due_date`, derived start + how derived (OQ-035: `start_date`, first move to `in_progress`, or none), source badge; per milestone: name, target date, status; dependency edges (blocking → blocked) |
-| Actions | zoom week / month / quarter; today; collapse milestone group; click bar → task sheet; toggle "Show unscheduled" lane |
-| Filters / sort / pagination | milestone, assignee, repository, status (default hides `cancelled`); groups ordered by milestone `position`, tasks by start date; loads all tasks of the project in pages of 100 (cap 1000; beyond that the chart asks for a milestone filter) |
+| Actions | zoom day / week / month (T-078); today; collapse milestone group; click bar → task sheet; drag a platform bar; "Unscheduled" lane below the chart |
+| Filters / sort / pagination | the board's filters, same query string (T-078): search, repository, status (default hides `cancelled`), assignee, milestone, priority, type, label, blocked, Agent only; groups ordered by milestone `position`, tasks by start date; loads all tasks of the project in pages of 100 (cap 1000; beyond that the chart asks for a milestone filter) |
 | SSE | `task.changed`, `milestone.changed` → refetch affected rows |
 
 ## 6. REST needs

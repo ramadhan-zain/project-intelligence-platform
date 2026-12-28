@@ -13,6 +13,8 @@ interface ScheduleTask {
   start: string | null;
   due: string | null;
   start_derivation: string;
+  is_blocked: boolean;
+  version: number;
   source: { type: string };
 }
 interface Schedule {
@@ -66,6 +68,10 @@ describe("schedule", () => {
     // Milestone groups first, then tasks without a milestone.
     expect(s.items.slice(0, 2).map((t) => t.milestone_id)).toEqual([m.id, m.id]);
     expect(s.dependencies).toEqual([{ blocking_task_id: planned.id, blocked_task_id: started.id }]);
+    // Held by an open blocker; the version is the task's, for a dragged bar's If-Match (T-078).
+    expect(by.Started?.is_blocked).toBe(true);
+    expect(by.Planned?.is_blocked).toBe(false);
+    expect(by.Started?.version).toBeGreaterThanOrEqual(3);
     expect(s.total).toBe(4);
 
     const withCancelled = await ok<Schedule>(
@@ -80,6 +86,25 @@ describe("schedule", () => {
       call("GET", `${w.base}/schedule?milestone_id=${m.id}`, w.viewer.cookie),
     );
     expect(inMilestone.total).toBe(2);
+  });
+
+  it("takes the board's filters: search, priority, type, label, blocked, agent (T-078)", async () => {
+    const w = await world();
+    const urgent = await task(w, { title: "Urgent bug", priority: "urgent", type: "bug", labels: ["api"] });
+    const calm = await task(w, { title: "Calm chore", priority: "low" });
+    await ok(
+      call("POST", `/api/tasks/${calm.id}/dependencies`, w.dev.cookie, { blocking_task_id: urgent.id }),
+    );
+    const titles = async (query: string) =>
+      (await ok<Schedule>(call("GET", `${w.base}/schedule?${query}`, w.viewer.cookie))).items.map(
+        (t) => t.title,
+      );
+    expect(await titles("q=urgent")).toEqual(["Urgent bug"]);
+    expect(await titles("priority=low")).toEqual(["Calm chore"]);
+    expect(await titles("type=bug")).toEqual(["Urgent bug"]);
+    expect(await titles("label=api")).toEqual(["Urgent bug"]);
+    expect(await titles("blocked=true")).toEqual(["Calm chore"]);
+    expect(await titles("agent=true")).toEqual([]);
   });
 
   it("filters by assignee and pages", async () => {

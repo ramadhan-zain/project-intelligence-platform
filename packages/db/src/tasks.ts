@@ -288,6 +288,8 @@ export interface TaskFilter {
   milestoneIds?: readonly string[];
   /** Only tasks with status `blocked` or an open blocking task. */
   blocked?: boolean;
+  /** Only tasks whose last agent change waits for a person (BR-012, OQ-050). */
+  agent?: boolean;
   sort?: { field: TaskSortField; direction: "asc" | "desc" };
   offset?: number;
   limit?: number;
@@ -297,18 +299,34 @@ function escapeLike(q: string): string {
   return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
-function taskWhere(projectId: string, filter: TaskFilter): SQL | undefined {
-  const conditions: (SQL | undefined)[] = [eq(tasks.projectId, projectId)];
+/** The filters on a task's own fields, shared by the task list and the schedule (T-078: same filters as the board). */
+export type TaskAttributeFilter = Pick<
+  TaskFilter,
+  "q" | "priorities" | "types" | "labels" | "blocked" | "agent"
+>;
+
+export function taskAttributeConditions(filter: TaskAttributeFilter): (SQL | undefined)[] {
+  const conditions: (SQL | undefined)[] = [];
   if (filter.q) {
     const pattern = escapeLike(filter.q);
     conditions.push(or(sql`${tasks.title} ilike ${pattern}`, sql`${tasks.externalId} ilike ${pattern}`));
   }
-  if (filter.statuses?.length) conditions.push(inArray(tasks.status, [...filter.statuses]));
   if (filter.priorities?.length) conditions.push(inArray(tasks.priority, [...filter.priorities]));
   if (filter.types?.length) conditions.push(inArray(tasks.type, [...filter.types]));
   if (filter.labels?.length) {
     conditions.push(sql`${tasks.labels} && ${sql.param([...filter.labels])}::text[]`);
   }
+  if (filter.blocked) conditions.push(or(eq(tasks.status, "blocked"), sql`${openBlockers} > 0`));
+  if (filter.agent) conditions.push(and(isNotNull(tasks.agentChangedAt), isNull(tasks.acceptedAt)));
+  return conditions;
+}
+
+function taskWhere(projectId: string, filter: TaskFilter): SQL | undefined {
+  const conditions: (SQL | undefined)[] = [
+    eq(tasks.projectId, projectId),
+    ...taskAttributeConditions(filter),
+  ];
+  if (filter.statuses?.length) conditions.push(inArray(tasks.status, [...filter.statuses]));
   if (filter.assigneeIds?.length || filter.unassigned) {
     conditions.push(
       or(
@@ -332,7 +350,6 @@ function taskWhere(projectId: string, filter: TaskFilter): SQL | undefined {
     );
   }
   if (filter.milestoneIds?.length) conditions.push(inArray(tasks.milestoneId, [...filter.milestoneIds]));
-  if (filter.blocked) conditions.push(or(eq(tasks.status, "blocked"), sql`${openBlockers} > 0`));
   return and(...conditions);
 }
 

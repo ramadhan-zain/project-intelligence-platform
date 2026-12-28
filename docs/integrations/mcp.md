@@ -1,6 +1,6 @@
 # Connecting an agent over MCP
 
-**Version:** 1.1 (2026-12-25, T-063, T-064) · FR-8.1, FR-8.2, OQ-020, OQ-137, OQ-143, OQ-146 · contract
+**Version:** 1.2 (2026-12-28, T-063, T-064, T-076) · FR-8.1, FR-8.2, OQ-020, OQ-137, OQ-143, OQ-146 · contract
 [`../fsd/mcp-tools-contract.md`](../fsd/mcp-tools-contract.md)
 
 The platform's MCP server gives an agent such as Claude Code read access to the projects its user can read:
@@ -11,8 +11,10 @@ accepts it.
 
 ## 1. Create an API token
 
-The dashboard has no token screen yet: create the token through the REST API, signed in. Copy the value of the
-`pip_session` cookie from your browser after signing in, and the organization id from the dashboard URL, then:
+In the dashboard, open a project's **Developer** view and use **Connect Claude Code**: it creates the token and
+shows it once with the command and `.mcp.json` below. Or create the token through the REST API, signed in. Copy
+the value of the `pip_session` cookie from your browser after signing in, and the organization id from the
+dashboard URL, then:
 
 ```sh
 curl -s https://pip.example.org/api/tokens \

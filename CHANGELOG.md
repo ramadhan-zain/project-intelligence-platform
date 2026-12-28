@@ -322,6 +322,24 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   cannot. Task detail edits platform-owned fields in place, shows locked fields with their reason, provenance,
   dependencies, Git links with manual linking, implementation summaries, sync conflicts for managers, comments
   with _Accept_ for agent ones, and history (FR-5.2, FR-5.12, FR-4.7, AC-9, AC-10, AC-20) [T-073].
+- **Task board follow-ups:** a row or card opens the task as a side sheet over the board (_Expand_ opens the full
+  page); an _Agent only_ filter (`agent=true` on the task list and counts, REST contract 1.22); assignee and
+  priority change in list rows where the task allows it; a change that arrives while a field is being edited
+  shows "Updated by <actor>" with _Reload_ / _Keep mine_ instead of overwriting the input (FR-5.12, BR-012)
+  [T-123].
+- **PM overview:** progress with the rule and inputs that produced it in "How this is counted", with the counted
+  tasks on demand; tiles, a summary sentence, distribution by status, assignee and repository that opens the board
+  filtered, milestones with late flags, blocked tasks and the weekly done trend; a milestone filter scopes the page
+  (FR-6.2, FR-6.7, AC-13) [T-077].
+- **Gantt view:** tasks as bars from start to due date grouped by milestone, milestone targets, a today line and
+  dependency arrows; derived starts hatched, due-only tasks as markers, an Unscheduled lane; blocked and overdue
+  tasks marked; the board's filters, day / week / month zoom, a bar opens the task sheet, dragging a platform
+  task's bar moves its dates while synchronized bars are locked with the reason, live over SSE. The schedule API
+  takes the board's filters and returns `is_blocked` and `version` (FR-5.13, D-006) [T-078].
+- **Developer view:** assigned tasks with pull requests and delivery state, technical context, architecture
+  documents, recent development activity, related requirements and technical decisions from the same context
+  routes as MCP, and _Connect Claude Code_, which creates an API token and shows it with the MCP config once
+  (FR-6.1) [T-076].
 
 ### Changed
 
@@ -343,6 +361,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - Apps now connect as `pip_app`; set `APP_DB_PASSWORD` and run migrations before starting them. Local:
   `make dev-env` adds the new keys to an existing `infra/.env` [T-020].
 - Migrations are forward-only: roll back by restoring the pre-deploy backup (D-007) [T-020].
+- New optional `AUTH_RATE_LIMIT_MAX` (auth requests per client address and route per minute): leave it empty in
+  production (10, OQ-058). `make dev-env` sets 1000 in `infra/.env`, so the dev stack's browser tests do not hit
+  the limit; run it once to add the key to an existing file [T-123].
 - New migration `0001_tenancy`: run `make db-migrate` before starting the apps [T-021].
 - New migration `0002_tasks`: run `make db-migrate` before starting the apps [T-022].
 - New migration `0004_documents`: run `make db-migrate` before starting the apps [T-023].

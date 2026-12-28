@@ -82,10 +82,10 @@ test("board: list filters, Kanban with filters kept, drag a platform card, a sec
   await expect(page.getByRole("link", { name: `Ledger fix ${id}` })).toBeVisible();
   await page.getByLabel("Status").selectOption("");
   await expect(page).not.toHaveURL(/status=/);
-  await page.getByLabel("Assignee").selectOption("me");
+  await page.getByLabel("Assignee", { exact: true }).selectOption("me");
   await expect(page).toHaveURL(/assignee=me/);
   await expect(rows).toHaveCount(2);
-  await page.getByLabel("Assignee").selectOption("");
+  await page.getByLabel("Assignee", { exact: true }).selectOption("");
   await expect(page).not.toHaveURL(/assignee=/);
   await page.getByLabel("Label").fill("payments");
   await expect(page).toHaveURL(/label=payments/);
@@ -242,4 +242,109 @@ test("source-owned tasks are locked with the reason; a PM without GitHub access 
     await pm.close();
     await sql.end({ timeout: 5 });
   }
+});
+
+test("board follow-ups: Agent only, inline row edits, the task sheet and the Updated-by banner (T-123)", async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID().slice(0, 8);
+  const session = await signUp(page, "Fay Follow", `follow-${id}@example.test`, `Follow ${id}`);
+  const orgId = session.memberships[0]?.organization.id as string;
+  const slug = session.memberships[0]?.organization.slug as string;
+  const project = await (
+    await page.request.post("/api/projects", { data: { organization_id: orgId, name: `Sheet ${id}` } })
+  ).json();
+  const base = `/${slug}/p/${project.id}`;
+  const person = await createTask(page.request, project.id, { title: `Person task ${id}`, status: "todo" });
+  const agentTask = await createTask(page.request, project.id, { title: `Agent task ${id}`, status: "todo" });
+
+  // An agent's change: a write with an API token (BR-012, OQ-050).
+  const token = (
+    await (
+      await page.request.post("/api/tokens", {
+        data: { organization_id: orgId, name: "Agent", scopes: ["read", "write"] },
+      })
+    ).json()
+  ).token as string;
+  const agentWrite = await request.patch(`/api/tasks/${agentTask.id}`, {
+    headers: { authorization: `Bearer ${token}`, "if-match": "1" },
+    data: { priority: "low" },
+  });
+  expect(agentWrite.status()).toBe(200);
+
+  // Agent only: the agent's task alone, the filter in the URL.
+  await page.goto(`${base}/board`);
+  const rows = page.getByRole("table", { name: "Tasks" }).getByRole("row");
+  await expect(rows).toHaveCount(3);
+  await page.getByLabel("Agent only").click();
+  await expect(page.getByLabel("Agent only")).toBeChecked();
+  await expect(page).toHaveURL(/agent=true/);
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByRole("link", { name: `Agent task ${id}` })).toBeVisible();
+  await page.getByLabel("Agent only").click();
+  await expect(rows).toHaveCount(3);
+
+  // Inline edits on a list row: priority and assignee.
+  await page.getByLabel(`Priority of Person task ${id}`).selectOption("urgent");
+  await expect(page.getByLabel(`Priority of Person task ${id}`)).toHaveValue("urgent");
+  await page.getByLabel(`Assignee of Person task ${id}`).selectOption({ label: "Fay Follow" });
+  await page.reload();
+  await expect(page.getByLabel(`Priority of Person task ${id}`)).toHaveValue("urgent");
+  await expect(page.getByLabel(`Assignee of Person task ${id}`)).toHaveValue(session.user.id);
+
+  // A row opens the sheet over the board; Expand points at the full page; Close keeps the board.
+  await rows
+    .filter({ hasText: `Person task ${id}` })
+    .getByText("Platform")
+    .click();
+  await expect(page).toHaveURL(new RegExp(`task=${person.id}`));
+  const sheet = page.getByRole("dialog", { name: "Task" });
+  await expect(sheet.getByRole("heading", { name: `Person task ${id}` })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Expand ↗" })).toHaveAttribute(
+    "href",
+    `${base}/tasks/${person.id}`,
+  );
+
+  // Someone else changes the task while the title is being edited: a banner, not an overwrite.
+  await sheet.getByRole("button", { name: `Person task ${id}` }).click();
+  await sheet.getByLabel("Title").fill(`My title ${id}`);
+  const current = await (await page.request.get(`/api/tasks/${person.id}`)).json();
+  await request.patch(`/api/tasks/${person.id}`, {
+    headers: { authorization: `Bearer ${token}`, "if-match": String(current.version) },
+    data: { description: "Changed elsewhere." },
+  });
+  await expect(sheet.getByText(/Updated by .* while you were editing\./)).toBeVisible();
+  await expect(sheet.getByLabel("Title")).toHaveValue(`My title ${id}`);
+  await sheet.getByRole("button", { name: "Keep mine" }).click();
+  await expect(sheet.getByText(/while you were editing/)).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByRole("heading", { name: `My title ${id}` })).toBeVisible();
+
+  // Reload drops the edit and shows the current value.
+  await sheet.getByRole("button", { name: `My title ${id}` }).click();
+  await sheet.getByLabel("Title").fill("Discarded");
+  const again = await (await page.request.get(`/api/tasks/${person.id}`)).json();
+  await request.patch(`/api/tasks/${person.id}`, {
+    headers: { authorization: `Bearer ${token}`, "if-match": String(again.version) },
+    data: { title: `Agent title ${id}` },
+  });
+  await expect(sheet.getByText(/Updated by .* while you were editing\./)).toBeVisible();
+  await sheet.getByRole("button", { name: "Reload" }).click();
+  await expect(sheet.getByRole("heading", { name: `Agent title ${id}` })).toBeVisible();
+  await expect(sheet.getByLabel("Title")).toHaveCount(0);
+
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).not.toHaveURL(/task=/);
+
+  // A Kanban card opens the sheet too.
+  await page.goto(`${base}/board?view=kanban`);
+  await page
+    .getByRole("listitem", { name: `Agent task ${id}` })
+    .getByText("low")
+    .click();
+  await expect(
+    page.getByRole("dialog", { name: "Task" }).getByRole("heading", { name: `Agent task ${id}` }),
+  ).toBeVisible();
 });

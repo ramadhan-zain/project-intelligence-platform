@@ -1,5 +1,10 @@
+import { Suspense } from "react";
 import { ProjectOverview } from "@/components/projects/project-overview";
 
 export default function OverviewPage() {
-  return <ProjectOverview />;
+  return (
+    <Suspense>
+      <ProjectOverview />
+    </Suspense>
+  );
 }

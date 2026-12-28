@@ -10,12 +10,14 @@ import { KanbanView } from "./kanban";
 import { NewTask } from "./new-task";
 import { hasFilters, readFilters } from "./shared";
 import { TaskListView } from "./task-list";
+import { TaskSheet, useSheetHref } from "./task-sheet";
 import { useProject } from "./use-project-data";
 
 /**
  * S-08 task board (AC-9, AC-10, AC-20, FR-5.12, D-006): every task of the project across its repositories, as a
  * list or a Kanban board. View, filters and sort live in the query string; writers create platform tasks here.
- * Reading it needs no Git access: everything comes from the platform's REST API.
+ * Reading it needs no Git access: everything comes from the platform's REST API. A row or card opens the task as a
+ * side sheet over the board (`?task=<id>`, T-123).
  */
 export function TaskBoard() {
   const { orgSlug, projectId } = useParams<{ orgSlug: string; projectId: string }>();
@@ -27,6 +29,7 @@ export function TaskBoard() {
   const filters = readFilters(search);
   const base = `/${orgSlug}/p/${projectId}`;
   const { can } = useProject(projectId);
+  const taskHref = useSheetHref();
   const canWrite = can("task.write");
   // Remounts the filter bar so its text inputs empty when the filters are cleared.
   const [generation, setGeneration] = useState(0);
@@ -105,15 +108,16 @@ export function TaskBoard() {
       {view === "list" ? (
         <TaskListView
           projectId={projectId}
-          base={base}
+          taskHref={taskHref}
           filters={filters}
           sort={sort}
           setSort={(s) => set("sort", s === "-updated_at" ? null : s)}
           empty={empty}
         />
       ) : (
-        <KanbanView projectId={projectId} base={base} filters={filters} canWrite={canWrite} />
+        <KanbanView projectId={projectId} taskHref={taskHref} filters={filters} canWrite={canWrite} />
       )}
+      <TaskSheet />
     </section>
   );
 }

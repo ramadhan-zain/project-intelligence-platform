@@ -3,6 +3,7 @@
 import {
   acceptTaskRoute,
   getTaskRoute,
+  listTaskHistoryRoute,
   type TaskDetail,
   type TaskEditableField,
   type UpdateTaskBody,
@@ -29,22 +30,66 @@ import { useProject, useProjectChoices } from "./use-project-data";
 
 type Problem = { kind: "conflict" | "error"; text: string } | null;
 
+/** Fields being edited in place, and the task version the edits started from (S-09 SSE note). */
+interface Editing {
+  fields: string[];
+  baseVersion: number;
+}
+
+/** Who made a version, for the "Updated by" banner. */
+function actorName(actor: { type: string; name: string | null } | undefined): string {
+  if (!actor) return "someone";
+  if (actor.name) return actor.type === "agent" ? `${actor.name} (agent)` : actor.name;
+  return actor.type === "agent" ? "an agent" : actor.type === "system" ? "a synchronization" : "someone";
+}
+
 /**
  * S-09 task detail (FR-5.1 – FR-5.5, FR-2.14, FR-4.7, AC-20): every field with its owner, provenance, dependencies
  * and blocked state, Git activity with manual linking, implementation summaries, comments and history. A field the
  * source owns is read-only with the reason (FR-8.3); a stale edit (409) offers a reload. Needs no Git access.
+ * A change that arrives over the project stream while a field is being edited shows "Updated by <actor>" with
+ * *Reload* / *Keep mine* instead of overwriting the input (T-123). As a side sheet over the board (`taskId` and
+ * `onClose` given) it links to the full page with *Expand*.
  */
-export function TaskDetailView() {
-  const { orgSlug, projectId, taskId } = useParams<{ orgSlug: string; projectId: string; taskId: string }>();
+export function TaskDetailView({
+  taskId: sheetTaskId,
+  onClose,
+}: {
+  taskId?: string;
+  onClose?: () => void;
+} = {}) {
+  const params = useParams<{ orgSlug: string; projectId: string; taskId?: string }>();
+  const { orgSlug, projectId } = params;
+  const taskId = (sheetTaskId ?? params.taskId) as string;
+  const sheet = sheetTaskId !== undefined;
   const queryClient = useQueryClient();
   const { can } = useProject(projectId);
   const [problem, setProblem] = useState<Problem>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  // Remounts the in-place editors, so *Reload* drops what was typed and shows the current values.
+  const [generation, setGeneration] = useState(0);
   const task = useQuery<TaskDetail>({
     queryKey: taskKey(projectId, taskId),
     queryFn: () => api.call(getTaskRoute, { params: { taskId } }),
     retry: (count, err) => errorCode(err) !== "not_found" && count < 2,
   });
   const base = `/${orgSlug}/p/${projectId}`;
+  const staleVersion =
+    editing && task.data && task.data.version > editing.baseVersion ? task.data.version : null;
+  const latest = useQuery({
+    queryKey: [...taskKey(projectId, taskId), "history", "latest", staleVersion],
+    queryFn: () => api.call(listTaskHistoryRoute, { params: { taskId }, query: { limit: 1 } }),
+    enabled: staleVersion !== null,
+  });
+
+  function editingChange(field: string, on: boolean) {
+    setEditing((prev) => {
+      const fields = (prev?.fields ?? []).filter((f) => f !== field);
+      if (on) fields.push(field);
+      if (fields.length === 0) return null;
+      return { fields, baseVersion: prev?.baseVersion ?? task.data?.version ?? 0 };
+    });
+  }
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: projectKey(projectId) });
@@ -61,6 +106,8 @@ export function TaskDetailView() {
         { ifMatch: current.version },
       );
       queryClient.setQueryData(taskKey(projectId, taskId), updated);
+      // The caller's own save is no "update by someone else".
+      setEditing((prev) => (prev ? { ...prev, baseVersion: updated.version } : prev));
       await refresh();
     } catch (err) {
       const code = errorCode(err);
@@ -120,11 +167,22 @@ export function TaskDetailView() {
 
   return (
     <section className="grid gap-4">
-      <nav className="text-sm">
-        <Link href={`${base}/board`} className="text-muted-foreground hover:text-foreground">
-          ← Board
-        </Link>
-      </nav>
+      {sheet ? (
+        <nav className="flex items-center justify-between text-sm">
+          <Link href={`${base}/tasks/${taskId}`} className="text-primary hover:underline">
+            Expand ↗
+          </Link>
+          <Button size="sm" variant="ghost" onClick={onClose}>
+            Close
+          </Button>
+        </nav>
+      ) : (
+        <nav className="text-sm">
+          <Link href={`${base}/board`} className="text-muted-foreground hover:text-foreground">
+            ← Board
+          </Link>
+        </nav>
+      )}
       <header className="grid gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {t.external_id ? <span className="font-mono text-muted-foreground">{t.external_id}</span> : null}
@@ -156,13 +214,46 @@ export function TaskDetailView() {
             ) : null}
           </span>
         </div>
-        <EditableTitle task={t} onSave={(title) => save({ title })} />
+        <EditableTitle
+          key={`title-${generation}`}
+          task={t}
+          onSave={(title) => save({ title })}
+          onEditing={(on) => editingChange("title", on)}
+        />
         {t.agent && !t.agent.accepted_at ? (
           <p className="text-xs text-muted-foreground">
             Changed by an agent and not yet accepted: shown as agent-generated until a person accepts it.
           </p>
         ) : null}
       </header>
+
+      {staleVersion !== null ? (
+        <Alert role="status" className="flex items-center justify-between gap-2">
+          <span>
+            Updated by {latest.isPending ? "…" : actorName(latest.data?.items[0]?.actor)} while you were
+            editing.
+          </span>
+          <span className="flex gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setEditing(null);
+                setGeneration((g) => g + 1);
+              }}
+            >
+              Reload
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setEditing((prev) => (prev ? { ...prev, baseVersion: t.version } : prev))}
+            >
+              Keep mine
+            </Button>
+          </span>
+        </Alert>
+      ) : null}
 
       {problem ? (
         <Alert variant="destructive" className="flex items-center justify-between">
@@ -186,12 +277,14 @@ export function TaskDetailView() {
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className={sheet ? "grid gap-6" : "grid gap-6 lg:grid-cols-[1fr_20rem]"}>
         <div className="grid content-start gap-6">
           <Description
+            key={`description-${generation}`}
             task={t}
             editable={editable("description")}
             onSave={(description) => save({ description })}
+            onEditing={(on) => editingChange("description", on)}
           />
           <DependenciesPanel task={t} projectId={projectId} base={base} canWrite={canWrite} />
           <GitPanel task={t} projectId={projectId} canWrite={canWrite} />
@@ -204,8 +297,14 @@ export function TaskDetailView() {
             canAccept={canWrite}
           />
         </div>
-        <aside className="grid content-start gap-4">
-          <FieldsPanel task={t} projectId={projectId} onSave={save} />
+        <aside className={sheet ? "order-first grid content-start gap-4" : "grid content-start gap-4"}>
+          <FieldsPanel
+            key={`fields-${generation}`}
+            task={t}
+            projectId={projectId}
+            onSave={save}
+            onEditing={editingChange}
+          />
           {isSourceTask(t) ? (
             <Provenance task={t} />
           ) : (
@@ -217,9 +316,21 @@ export function TaskDetailView() {
   );
 }
 
-function EditableTitle({ task, onSave }: { task: TaskDetail; onSave: (title: string) => Promise<void> }) {
-  const [editing, setEditing] = useState(false);
+function EditableTitle({
+  task,
+  onSave,
+  onEditing,
+}: {
+  task: TaskDetail;
+  onSave: (title: string) => Promise<void>;
+  onEditing: (on: boolean) => void;
+}) {
+  const [editing, setEditingState] = useState(false);
   const [value, setValue] = useState(task.title);
+  const setEditing = (on: boolean) => {
+    setEditingState(on);
+    onEditing(on);
+  };
   if (!task.editable_fields.includes("title")) {
     return (
       <h1 className="text-2xl" title={task.lock_reason.title}>
@@ -267,12 +378,18 @@ function Description({
   task,
   editable,
   onSave,
+  onEditing,
 }: {
   task: TaskDetail;
   editable: boolean;
   onSave: (description: string | null) => Promise<void>;
+  onEditing: (on: boolean) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditingState] = useState(false);
+  const setEditing = (on: boolean) => {
+    setEditingState(on);
+    onEditing(on);
+  };
   const [value, setValue] = useState(task.description ?? "");
   return (
     <Panel
@@ -332,10 +449,12 @@ function FieldsPanel({
   task,
   projectId,
   onSave,
+  onEditing,
 }: {
   task: TaskDetail;
   projectId: string;
   onSave: (patch: UpdateTaskBody) => Promise<void>;
+  onEditing: (field: string, on: boolean) => void;
 }) {
   const { people, milestones } = useProjectChoices(projectId);
   const editable = (f: TaskEditableField) => task.editable_fields.includes(f);
@@ -420,7 +539,11 @@ function FieldsPanel({
         "labels",
         "Labels",
         task.labels.join(", ") || "—",
-        <LabelsInput labels={task.labels} onSave={(labels) => onSave({ labels })} />,
+        <LabelsInput
+          labels={task.labels}
+          onSave={(labels) => onSave({ labels })}
+          onEditing={(on) => onEditing("labels", on)}
+        />,
       )}
       {row(
         "milestone_id",
@@ -482,14 +605,24 @@ function FieldsPanel({
   );
 }
 
-function LabelsInput({ labels, onSave }: { labels: string[]; onSave: (labels: string[]) => Promise<void> }) {
+function LabelsInput({
+  labels,
+  onSave,
+  onEditing,
+}: {
+  labels: string[];
+  onSave: (labels: string[]) => Promise<void>;
+  onEditing: (on: boolean) => void;
+}) {
   const [value, setValue] = useState(labels.join(", "));
   return (
     <Input
       aria-label="Labels"
       value={value}
+      onFocus={() => onEditing(true)}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => {
+        onEditing(false);
         const next = value
           .split(",")
           .map((l) => l.trim())

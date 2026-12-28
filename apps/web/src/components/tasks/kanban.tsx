@@ -3,6 +3,7 @@
 import { type CanonicalTaskStatus, listTasksRoute, type Task, updateTaskRoute } from "@pip/contracts";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type DragEvent, type KeyboardEvent, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -28,12 +29,12 @@ interface PendingMove {
  */
 export function KanbanView({
   projectId,
-  base,
+  taskHref,
   filters,
   canWrite,
 }: {
   projectId: string;
-  base: string;
+  taskHref: (taskId: string) => string;
   filters: BoardFilters;
   canWrite: boolean;
 }) {
@@ -139,7 +140,7 @@ export function KanbanView({
             key={status}
             status={status}
             projectId={projectId}
-            base={base}
+            taskHref={taskHref}
             filters={filters}
             canWrite={canWrite}
             dragging={dragging}
@@ -164,7 +165,7 @@ export function KanbanView({
 function Column({
   status,
   projectId,
-  base,
+  taskHref,
   filters,
   canWrite,
   dragging,
@@ -179,7 +180,7 @@ function Column({
 }: {
   status: CanonicalTaskStatus;
   projectId: string;
-  base: string;
+  taskHref: (taskId: string) => string;
   filters: BoardFilters;
   canWrite: boolean;
   dragging: Task | null;
@@ -264,7 +265,7 @@ function Column({
           <Card
             key={t.id}
             task={t}
-            href={`${base}/tasks/${t.id}`}
+            href={taskHref(t.id)}
             lock={statusLock(t, canWrite)}
             picked={pickedId === t.id}
             moving={pending?.task.id === t.id}
@@ -305,7 +306,9 @@ function Card({
   onHandle: (task: Task) => void;
   onKeyDown: (event: KeyboardEvent, task: Task) => void;
 }) {
+  const router = useRouter();
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the card's link and move handle are its keyboard paths
     <li
       draggable
       aria-label={task.title}
@@ -320,6 +323,10 @@ function Card({
       )}
       onDragStart={(e) => onDragStart(e, task)}
       onDragEnd={onDragEnd}
+      onClick={(e) => {
+        // The card opens the sheet; its link and move handle keep their own click.
+        if (!(e.target as HTMLElement).closest("a, button")) router.push(href);
+      }}
     >
       <span className="flex items-start justify-between gap-2">
         <Link href={href} className="font-medium hover:underline">

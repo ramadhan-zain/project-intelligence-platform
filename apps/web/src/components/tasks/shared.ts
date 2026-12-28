@@ -44,6 +44,8 @@ export interface BoardFilters {
   label: string[];
   type: TaskType[];
   blocked: boolean;
+  /** Only agent changes not yet accepted (BR-012). */
+  agent: boolean;
 }
 
 export function readFilters(search: URLSearchParams): BoardFilters {
@@ -59,6 +61,7 @@ export function readFilters(search: URLSearchParams): BoardFilters {
     label: pick("label"),
     type: pick("type", TASK_TYPES),
     blocked: search.get("blocked") === "true",
+    agent: search.get("agent") === "true",
   };
 }
 
@@ -76,12 +79,14 @@ export function filterQuery(f: BoardFilters, withStatus: boolean): Partial<ListT
     label: some(f.label),
     type: some(f.type),
     blocked: f.blocked ? "true" : undefined,
+    agent: f.agent ? "true" : undefined,
   };
 }
 
 export const hasFilters = (f: BoardFilters) =>
   Boolean(f.q.trim()) ||
   f.blocked ||
+  f.agent ||
   [f.status, f.assignee, f.source, f.milestone, f.priority, f.label, f.type].some((v) => v.length > 0);
 
 const dateFormat = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric" });
