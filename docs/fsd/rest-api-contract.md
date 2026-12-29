@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.24 (2026-12-29) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.25 (2026-12-29) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -93,6 +93,9 @@ rate-limited per client address.
 | `version_superseded` | 409 | deciding on a requirement version that is not the latest one (OQ-154) |
 | `not_approved` | 409 | setting a requirement `implemented` or `verified` while its latest version is not approved (OQ-155) |
 | `not_in_review` | 409 | approving or rejecting a design reference nobody asked to review (OQ-157) |
+| `already_completed` | 409 | editing a QA result that is completed; retest by recording a new one (OQ-163) |
+| `not_failed` | 409 | filing a bug from a QA result that did not fail (OQ-163) |
+| `bug_filed` | 409 | filing a second bug from the same failed QA result (OQ-163) |
 | `ambiguous` | 409 | a context document asked for by a path several repositories of the project hold; pass `repository_id` (OQ-148) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
@@ -173,7 +176,11 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/PATCH | `/api/design-references/:designReferenceId` | one reference with its review history (`approvals`, newest first); `PATCH` with `If-Match` (`title`, `url`, `requirement_id`, `task_id`): a new URL withdraws a pending review and sets `not_requested` (OQ-157) | R4 |
 | POST | `/api/design-references/:designReferenceId/review`, `…/decision` | ask for a review (`pending`; again while pending: unchanged; approved: `409 already_decided`) with `design_reference.write`; `{ decision: approved \| rejected, comment? }` on the pending review, once (`409 already_decided`, `409 not_in_review`) with `approval.decide` on a design reference; audited (OQ-053, OQ-157) | R4 |
 | GET/POST | `/api/design-references/:designReferenceId/comments` | design feedback oldest first; `comment.write` to add (OQ-158) | R4 |
-| GET/POST | `/api/projects/:projectId/approvals`, `/qa-results`, `/shares` | collaboration | R4 |
+| GET | `/api/projects/:projectId/qa/queue` | tasks ready for testing (T-084, FR-6.4, OQ-162): not cancelled, `in_review` or with a merged pull request linked, until their latest completed result passes; each with its requirements' acceptance criteria (latest approved version, else the draft, with `criteria_version` and `criteria_approved`), pull requests, latest result (with `regression`) and open bugs; latest change first, with the total; `requirement.read` | R4 |
+| GET/POST | `/api/projects/:projectId/qa-results` | QA results latest test first (`task_id`, `requirement_id`, `bug_task_id`, `result` repeated, `regression=true`, with the total) with `requirement.read`; record one against a task and/or requirement (`test_status` default `completed`, `result` exactly when completed, `notes`) with `qa_result.write`: the tester is the caller, a completed one is tested now; sends `qa.completed` (FR-2.8, AC-22) | R4 |
+| GET/PATCH | `/api/qa-results/:qaResultId` | one result with its task, requirement, bug and `regression` (OQ-165); `PATCH` with `If-Match` (`title`, `notes`, `test_status`, `result`) only while not completed (`409 already_completed`); completing sets tester and time (OQ-163) | R4 |
+| POST | `/api/qa-results/:qaResultId/bug` | file a bug from a failed result, once (`409 not_failed`, `409 bug_filed`): a task `type = bug`, status `todo`, linked to the result's requirement and the tested task's requirements; `{ title?, description? }`; `qa_result.write`; sends `task.changed` and `qa.completed` (OQ-013, OQ-163) | R4 |
+| GET/POST | `/api/projects/:projectId/approvals`, `/shares` | collaboration | R4 |
 | GET | `/api/reports/*` | reports | R4 |
 
 ## SSE

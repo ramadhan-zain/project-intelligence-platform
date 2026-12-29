@@ -143,9 +143,10 @@ on every request, no long-lived cached grants (NFR-17). A token is resolved befo
 `app.resolve_integration_token` / `app.resolve_api_token` (OQ-046); an invitation link likewise through
 `app.find_invitation` (exact token hash → invitation and organization id, OQ-064), a project route through
 `app.find_project_organization` (project id → organization id, only for an active member of it, OQ-070), and
-a task, document, requirement or design reference route through `app.find_task_scope` /
-`app.find_document_scope` / `app.find_requirement_scope` / `app.find_design_reference_scope` (OQ-091, T-035, T-080,
-T-083). These are the only SECURITY DEFINER paths past RLS.
+a task, document, requirement, design reference or QA result route through `app.find_task_scope` /
+`app.find_document_scope` / `app.find_requirement_scope` / `app.find_design_reference_scope` /
+`app.find_qa_result_scope` (OQ-091, T-035, T-080, T-083, T-084). These are the only SECURITY DEFINER paths past
+RLS.
 
 ## 7. Decisions and positions
 

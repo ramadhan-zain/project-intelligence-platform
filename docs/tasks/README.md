@@ -116,7 +116,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-087](backlog/T-087-structured-reports.md) structured reports | R4 | L | ready | FR-12.3, FR-12.4, FR-11.6 |
 | [T-090](backlog/T-090-llm-provider-and-ai-summaries.md) llm provider and ai summaries | R5 | L | gated (by OQ-019) | FR-7.5, FR-7.6, FR-7.7, NFR-4, NFR-5, BR-013, AC-17 |
 | [T-092](backlog/T-092-change-impact-analysis.md) change impact analysis | R5 | L | blocked (by T-081, T-090) | FR-7.10 |
-| [T-093](backlog/T-093-qa-scenario-generation.md) qa scenario generation | R5 | L | blocked (by T-084, T-090) | FR-7.11 |
+| [T-093](backlog/T-093-qa-scenario-generation.md) qa scenario generation | R5 | L | blocked (by T-090) | FR-7.11 |
 
 ## Phase 8 — UI
 
@@ -134,8 +134,8 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-078](done/T-078-gantt-view.md) gantt view | R1 | M | done 2026-12-28 | FR-5.13 |
 | [T-123](done/T-123-task-board-follow-ups.md) task board follow-ups | R1 | M | done 2026-12-28 | FR-5.12, BR-012 |
 | [T-083](done/T-083-designer-interface.md) designer interface | R4 | L | done 2026-12-29 | FR-6.3, AC-21 |
-| [T-084](backlog/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | ready | FR-6.4, FR-2.8, AC-22 |
-| [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | blocked (by T-084) | FR-5.10 |
+| [T-084](done/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | done 2026-12-29 | FR-6.4, FR-2.8, AC-22 |
+| [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | ready | FR-5.10 |
 | [T-088](backlog/T-088-management-view-risks-allocation.md) management view risks allocation | R4 | L | gated (by OQ-015) | FR-6.6, FR-6.2 |
 | [T-094](backlog/T-094-cross-project-reporting.md) cross project reporting | R5 | L | blocked (by T-087, T-088) | FR-12.5, AC-25 |
 

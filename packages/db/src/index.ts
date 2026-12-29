@@ -287,6 +287,25 @@ export {
   updateProject,
   updateProjectMember,
 } from "./projects.js";
+export {
+  createQaResult,
+  fileQaBug,
+  findQaResultScope,
+  getQaResultView,
+  listQaQueue,
+  listQaResults,
+  type NewQaResult,
+  type QaOutcome,
+  type QaQueueItem,
+  type QaResult,
+  type QaResultFilter,
+  QaResultLinkError,
+  type QaResultPatch,
+  QaResultStateError,
+  type QaResultView,
+  type QaTestStatus,
+  updateQaResult,
+} from "./qa-results.js";
 export { notifyProjectChange, PROJECT_CHANGES_CHANNEL } from "./realtime.js";
 export {
   listStalledInitialSyncs,

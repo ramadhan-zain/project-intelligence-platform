@@ -44,6 +44,12 @@ export const API_ERROR_STATUS = {
   not_approved: 409,
   /** Approving or rejecting a design reference nobody asked to review (T-083, OQ-157). */
   not_in_review: 409,
+  /** Editing a QA result that is completed: retest by recording a new one (T-084, OQ-163). */
+  already_completed: 409,
+  /** Filing a bug from a QA result that did not fail (T-084, OQ-163). */
+  not_failed: 409,
+  /** Filing a second bug from the same failed QA result (T-084, OQ-163). */
+  bug_filed: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
   /** Starting a sync of a repository that has no integration yet (OQ-130). */
   no_integration: 409,

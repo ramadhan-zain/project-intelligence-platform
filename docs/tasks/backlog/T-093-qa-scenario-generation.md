@@ -1,6 +1,6 @@
 # T-093 — Qa scenario generation
 
-**Phase:** 6 — Workers / background · **Release:** R5 · **Status:** blocked (by T-084, T-090) · **Size:** L
+**Phase:** 6 — Workers / background · **Release:** R5 · **Status:** blocked (by T-090) · **Size:** L
 **Satisfies:** FR-7.11 · **Depends on:** T-084, T-090 · **Gated by:** —
 **Files:** `apps/worker/src/jobs/qa-scenarios.ts`
 

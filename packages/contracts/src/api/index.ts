@@ -14,6 +14,7 @@ export * from "./list.js";
 export * from "./organizations.js";
 export * from "./planning.js";
 export * from "./projects.js";
+export * from "./qa-results.js";
 export * from "./repositories.js";
 export * from "./requirements.js";
 export * from "./route.js";

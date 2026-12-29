@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { Markdown } from "@/components/documents/markdown";
+import { TaskQa } from "@/components/qa/task-qa";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -296,6 +297,7 @@ export function TaskDetailView({
           <GitPanel task={t} projectId={projectId} canWrite={canWrite} />
           <SummariesPanel task={t} projectId={projectId} />
           {can("requirement.read") ? <RequirementsPanel task={t} projectId={projectId} base={base} /> : null}
+          {can("requirement.read") ? <TaskQa task={t} projectId={projectId} base={base} /> : null}
           {can("project.manage") ? <ConflictsPanel task={t} projectId={projectId} /> : null}
           <TaskActivity
             task={t}

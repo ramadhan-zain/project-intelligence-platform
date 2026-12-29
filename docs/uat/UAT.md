@@ -255,11 +255,16 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-22 — QA can access acceptance criteria and record test results
 
-* **Setup:** data set. Delivered by T-084 (R4).
-* **Steps:** as Quinn open `REQ-1`'s acceptance criteria; record a result *passed* for it on `TASK-1`.
-* **Expected:** Quinn sees the criteria of the approved version 2; the result is stored with its time and
-  author and shows on `REQ-1` and `TASK-1`.
-* **Result:** not run — waits for T-084
+* **Setup:** data set. Screens: the project's *QA* (T-084, R4).
+* **Steps:** as Paul create the task *Card payment* with status *in review* and link it to `REQ-1` from the
+  requirement's *Tasks*; as Quinn open *QA*, find *Card payment* under *Ready for testing*, read `REQ-1`'s
+  acceptance criteria and *Record result* *passed* against `REQ-1`; from the task's *QA results* record a second result
+  *failed* and *File bug* on it; as Vic open *QA*.
+* **Expected:** Quinn sees the criteria of the approved version 2, marked approved; the passed result takes the
+  task off the queue and the failed one puts it back; each result is stored with its time and tester and shows on
+  `REQ-1` and the task; the failure is marked *regression*, and the bug is a task of type `bug` linked to `REQ-1`
+  whose *Found by* names the failed result; Vic sees it all but has no *Record result* or *File bug*.
+* **Result:** not run
 
 ## AC-23 — Clients can view explicitly shared project information
 

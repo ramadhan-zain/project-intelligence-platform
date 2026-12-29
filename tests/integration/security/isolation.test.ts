@@ -122,6 +122,15 @@ async function seed(name: string, text: string) {
       requirement_id: requirement.id,
     }),
   );
+  const qaResult = await ok(
+    send("POST", `${p}/qa-results`, as, {
+      title: `${text} test`,
+      task_id: task.id,
+      requirement_id: requirement.id,
+      result: "failed",
+      notes: text,
+    }),
+  );
   const invitation = await ok(
     send("POST", `/api/organizations/${who.org}/invitations`, as, {
       email: `invitee-${randomUUID()}@example.test`,
@@ -166,6 +175,7 @@ async function seed(name: string, text: string) {
     document: document.id as string,
     requirement: requirement.id as string,
     design: design.id as string,
+    qaResult: qaResult.id as string,
     invitation: invitation.id as string,
     integration: integration?.id as string,
     event: event?.id as string,
@@ -335,6 +345,14 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "POST /api/design-references/:designReferenceId/decision": { body: { decision: "approved" } },
     "GET /api/design-references/:designReferenceId/comments": {},
     "POST /api/design-references/:designReferenceId/comments": { body: { body: "Hijacked" } },
+    "GET /api/projects/:projectId/qa/queue": {},
+    "GET /api/projects/:projectId/qa-results": {},
+    "POST /api/projects/:projectId/qa-results": {
+      body: { title: "Hijacked", task_id: b.task, result: "passed" },
+    },
+    "GET /api/qa-results/:qaResultId": {},
+    "PATCH /api/qa-results/:qaResultId": { body: { notes: "Hijacked" } },
+    "POST /api/qa-results/:qaResultId/bug": { body: {} },
     "GET /api/projects/:projectId/milestones": {},
     "POST /api/projects/:projectId/milestones": { body: { name: "Hijacked" } },
     "PATCH /api/projects/:projectId/milestones/:milestoneId": { body: { name: "Hijacked" } },
@@ -376,6 +394,7 @@ function bravoUrl(path: string, query?: string): string {
     documentId: b.document,
     requirementId: b.requirement,
     designReferenceId: b.design,
+    qaResultId: b.qaResult,
     version: "1",
     milestoneId: b.milestone,
     conflictId: b.conflict,

@@ -15,6 +15,7 @@ import { type EnqueueSync, registerIntegrationHealthRoutes } from "./routes/inte
 import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
+import { registerQaResultRoutes } from "./routes/qa-results.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerRequirementRoutes } from "./routes/requirements.js";
 import { registerTaskLinkRoutes } from "./routes/task-links.js";
@@ -71,6 +72,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerRequirementRoutes(app, { db: deps.auth.db });
     registerDesignReferenceRoutes(app, { db: deps.auth.db });
+    registerQaResultRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });
     registerConflictRoutes(app, { db: deps.auth.db });

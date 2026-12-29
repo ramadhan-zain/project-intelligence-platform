@@ -354,6 +354,13 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   review. Each reference shows implementation progress over its task and its requirement's tasks, and is flagged
   as an outstanding design dependency when work started before approval; design feedback is a comment thread; a
   requirement lists its designs with their author. REST contract 1.24 (FR-6.3, AC-21; OQ-156 – OQ-161) [T-083].
+- **QA view:** the project's _QA_ screen: tasks ready for testing (in review, or with a merged pull request, until
+  their latest result passes) with the acceptance criteria of their requirements' approved version and their pull
+  requests, regressions (a failure after an earlier pass) and every test result. Owners, admins, managers and QA
+  record results against a task and/or requirement, with tester and time; a completed result is final, and a
+  retest is a new one. Filing a bug from a failed result creates a task of type `bug` linked to the result and
+  its requirements, once. Tasks, bugs and requirements list their QA results. REST contract 1.25 (FR-2.8, FR-6.4,
+  AC-22; OQ-013, OQ-162 – OQ-165) [T-084].
 
 ### Changed
 
@@ -411,6 +418,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   the `migrate` service, or `make db-migrate` locally, before starting the apps and the MCP server [T-080].
 - New migration `0028_design_reference_feedback` (one table, a `version` column on `design_references`, a lookup
   function): applied by the `migrate` service, or `make db-migrate` locally, before starting the apps [T-083].
+- New migration `0029_qa_result_bugs` (`bug_task_id` and `version` columns on `qa_results`, a lookup function):
+  applied by the `migrate` service, or `make db-migrate` locally, before starting the apps [T-084].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].
