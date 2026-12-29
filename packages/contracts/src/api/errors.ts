@@ -42,6 +42,8 @@ export const API_ERROR_STATUS = {
   version_superseded: 409,
   /** Setting a requirement `implemented` or `verified` while its latest version is not approved (T-080, OQ-155). */
   not_approved: 409,
+  /** Approving or rejecting a design reference nobody asked to review (T-083, OQ-157). */
+  not_in_review: 409,
   /** Invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064). */
   /** Starting a sync of a repository that has no integration yet (OQ-130). */
   no_integration: 409,

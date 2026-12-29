@@ -6,6 +6,7 @@ import { registerActivityRoutes } from "./routes/activity.js";
 import { registerAuditRoutes } from "./routes/audit.js";
 import { registerConflictRoutes } from "./routes/conflicts.js";
 import { registerContextRoutes } from "./routes/context.js";
+import { registerDesignReferenceRoutes } from "./routes/design-references.js";
 import { registerDocumentRoutes } from "./routes/documents.js";
 import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
 import { registerImplementationSummaryRoutes } from "./routes/implementation-summaries.js";
@@ -69,6 +70,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerImplementationSummaryRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerRequirementRoutes(app, { db: deps.auth.db });
+    registerDesignReferenceRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerActivityRoutes(app, { db: deps.auth.db });
     registerConflictRoutes(app, { db: deps.auth.db });

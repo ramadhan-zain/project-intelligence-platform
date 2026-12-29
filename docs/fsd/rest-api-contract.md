@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.23 (2026-12-28) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.24 (2026-12-29) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -92,6 +92,7 @@ rate-limited per client address.
 | `already_decided` | 409 | deciding on a requirement version that was approved or rejected already (OQ-154) |
 | `version_superseded` | 409 | deciding on a requirement version that is not the latest one (OQ-154) |
 | `not_approved` | 409 | setting a requirement `implemented` or `verified` while its latest version is not approved (OQ-155) |
+| `not_in_review` | 409 | approving or rejecting a design reference nobody asked to review (OQ-157) |
 | `ambiguous` | 409 | a context document asked for by a path several repositories of the project hold; pass `repository_id` (OQ-148) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
@@ -168,7 +169,11 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | PUT/DELETE | `/api/requirements/:requirementId/tasks/:taskId` | link a task of the same project (again: unchanged), unlink (`204`; none: `404`); `task.write` (FR-5.11, OQ-152) | R4 |
 | GET | `/api/tasks/:taskId/requirements` | the requirements linked to the task and `can_link`; empty without `requirement.read` (AC-12) | R4 |
 | POST | `/api/projects/:projectId/change-requests` | change requests | R4 |
-| GET/POST | `/api/projects/:projectId/approvals`, `/qa-results`, `/design-references`, `/shares` | collaboration | R4 |
+| GET/POST | `/api/projects/:projectId/design-references` | design references (T-083, FR-6.3): list latest change first (`q` on title, `requirement_id`, `task_id`, `approval_status` repeated, `outstanding=true`, with the total) with `requirement.read`; publish (`title`, `url` http(s), `requirement_id?`, `task_id?` of the project, else `404` with the issue) with `design_reference.write`; entry = reference with `requirement`, `task`, `progress { total, done, started }`, `outstanding`, `comments`, `version`, `created_by`, `can_edit` / `can_decide` / `can_comment` (OQ-156, OQ-159, OQ-160) | R4 |
+| GET/PATCH | `/api/design-references/:designReferenceId` | one reference with its review history (`approvals`, newest first); `PATCH` with `If-Match` (`title`, `url`, `requirement_id`, `task_id`): a new URL withdraws a pending review and sets `not_requested` (OQ-157) | R4 |
+| POST | `/api/design-references/:designReferenceId/review`, `…/decision` | ask for a review (`pending`; again while pending: unchanged; approved: `409 already_decided`) with `design_reference.write`; `{ decision: approved \| rejected, comment? }` on the pending review, once (`409 already_decided`, `409 not_in_review`) with `approval.decide` on a design reference; audited (OQ-053, OQ-157) | R4 |
+| GET/POST | `/api/design-references/:designReferenceId/comments` | design feedback oldest first; `comment.write` to add (OQ-158) | R4 |
+| GET/POST | `/api/projects/:projectId/approvals`, `/qa-results`, `/shares` | collaboration | R4 |
 | GET | `/api/reports/*` | reports | R4 |
 
 ## SSE

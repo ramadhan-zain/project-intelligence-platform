@@ -95,6 +95,7 @@ const MATRIX: [string, Action, Resource, string][] = [
     "YYY-Y--Y",
   ],
   ["record QA results", "qa_result.write", project(), "YYY--Y--"],
+  ["publish design references (T-083)", "design_reference.write", project(), "YYY-Y---"],
 ];
 
 const cells = MATRIX.flatMap(([row, action, resource, expected]) =>

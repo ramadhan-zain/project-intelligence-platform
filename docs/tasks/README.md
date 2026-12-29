@@ -133,7 +133,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-077](done/T-077-pm-view-progress.md) pm view progress | R1 | M | done 2026-12-28 | FR-6.2, FR-6.7, AC-13 |
 | [T-078](done/T-078-gantt-view.md) gantt view | R1 | M | done 2026-12-28 | FR-5.13 |
 | [T-123](done/T-123-task-board-follow-ups.md) task board follow-ups | R1 | M | done 2026-12-28 | FR-5.12, BR-012 |
-| [T-083](backlog/T-083-designer-interface.md) designer interface | R4 | L | ready | FR-6.3, AC-21 |
+| [T-083](done/T-083-designer-interface.md) designer interface | R4 | L | done 2026-12-29 | FR-6.3, AC-21 |
 | [T-084](backlog/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | ready | FR-6.4, FR-2.8, AC-22 |
 | [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | blocked (by T-084) | FR-5.10 |
 | [T-088](backlog/T-088-management-view-risks-allocation.md) management view risks allocation | R4 | L | gated (by OQ-015) | FR-6.6, FR-6.2 |

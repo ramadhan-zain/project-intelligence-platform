@@ -244,11 +244,14 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-21 — Designers can publish and review design references
 
-* **Setup:** data set. Delivered by T-083 (R4).
-* **Steps:** as Desi add a design reference (a Figma URL) to `REQ-1`; as Paul open it and leave a comment.
-* **Expected:** the reference is listed on `REQ-1` with its author; Paul's comment shows; Vic can see but not edit
-  it.
-* **Result:** not run — waits for T-083
+* **Setup:** data set; signed in as Desi. Delivered by T-083 (R4).
+* **Steps:** as Desi open *Design*, *New design reference* with a Figma URL for `REQ-1`, then *Ask for review*; as
+  Paul open `REQ-1`, follow the reference under *Design references*, leave feedback and *Approve design* with a
+  comment; as Vic open the same reference.
+* **Expected:** the reference is listed on `REQ-1` with its author; Paul's feedback and decision show in
+  *Feedback* and *Review history*, and the audit log has `design_reference.approved`; Vic sees it all but has no
+  *Edit*, *Ask for review* or feedback box.
+* **Result:** not run
 
 ## AC-22 — QA can access acceptance criteria and record test results
 

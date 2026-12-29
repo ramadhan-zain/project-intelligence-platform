@@ -4,6 +4,7 @@ import { AUDIT_ROUTES } from "./audit.js";
 import { AUTH_ROUTES } from "./auth.js";
 import { CONFLICT_ROUTES } from "./conflicts.js";
 import { CONTEXT_ROUTES } from "./context.js";
+import { DESIGN_REFERENCE_ROUTES } from "./design-references.js";
 import { DOCUMENT_ROUTES } from "./documents.js";
 import { EVENT_ROUTES } from "./events.js";
 import { IMPLEMENTATION_SUMMARY_ROUTES } from "./implementation-summaries.js";
@@ -20,7 +21,7 @@ import { TASK_ROUTES } from "./tasks.js";
 import { TOKEN_ROUTES } from "./tokens.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.23.0";
+export const REST_API_CONTRACT_VERSION = "1.24.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
@@ -47,6 +48,7 @@ export const ROUTES = [
   ...IMPLEMENTATION_SUMMARY_ROUTES,
   ...DOCUMENT_ROUTES,
   ...REQUIREMENT_ROUTES,
+  ...DESIGN_REFERENCE_ROUTES,
   ...PLANNING_ROUTES,
   ...ACTIVITY_ROUTES,
   ...CONFLICT_ROUTES,

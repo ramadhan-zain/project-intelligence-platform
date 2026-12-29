@@ -347,6 +347,13 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   compares any two versions field by field. Tasks are linked from the requirement and listed on the task, and the
   context engine and MCP report the link (`related_by: link`). REST contract 1.23, MCP tools contract 1.3
   (FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12; OQ-152 – OQ-155) [T-080].
+- **Designer view:** the project's _Design_ screen and design references: a title and a link to the design (Figma or
+  any URL) for a requirement and/or task. Owners, admins, managers and designers publish and edit them and ask for a
+  review; owners, admins, managers and designers approve or request changes once per review, recorded as an
+  approval and in the audit log (`design_reference.approved`, `design_reference.rejected`); a new link withdraws the
+  review. Each reference shows implementation progress over its task and its requirement's tasks, and is flagged
+  as an outstanding design dependency when work started before approval; design feedback is a comment thread; a
+  requirement lists its designs with their author. REST contract 1.24 (FR-6.3, AC-21; OQ-156 – OQ-161) [T-083].
 
 ### Changed
 
@@ -402,6 +409,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   service, or `make db-migrate` locally, before starting the apps, the worker and the MCP server [T-065].
 - New migration `0027_requirement_task_links` (one table, a lookup function, context-cache triggers): applied by
   the `migrate` service, or `make db-migrate` locally, before starting the apps and the MCP server [T-080].
+- New migration `0028_design_reference_feedback` (one table, a `version` column on `design_references`, a lookup
+  function): applied by the `migrate` service, or `make db-migrate` locally, before starting the apps [T-083].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].

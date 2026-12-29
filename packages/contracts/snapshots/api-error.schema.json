@@ -26,6 +26,7 @@
         "already_decided",
         "version_superseded",
         "not_approved",
+        "not_in_review",
         "no_integration",
         "integration_paused",
         "invitation_unavailable",

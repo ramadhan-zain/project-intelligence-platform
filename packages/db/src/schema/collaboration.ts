@@ -216,7 +216,10 @@ export const changeRequests = pgTable(
   ],
 );
 
-/** A link to a design (Figma or any URL) for a requirement or task; no design-tool API (OQ-012). */
+/**
+ * A link to a design (Figma or any URL) for a requirement or task; no design-tool API (OQ-012). `version` counts
+ * edits for `If-Match` (T-083, OQ-157).
+ */
 export const designReferences = pgTable(
   "design_references",
   {
@@ -228,12 +231,14 @@ export const designReferences = pgTable(
     requirementId: uuid("requirement_id"),
     taskId: uuid("task_id"),
     approvalStatus: text("approval_status").notNull().default("not_requested"),
+    version: integer("version").notNull().default(1),
     createdBy: uuid("created_by")
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
     ...timestamps,
   },
   (t) => [
+    unique("design_references_id_project_organization_key").on(t.id, t.projectId, t.organizationId),
     foreignKey({
       name: "design_references_project_fk",
       columns: [t.projectId, t.organizationId],
@@ -252,6 +257,32 @@ export const designReferences = pgTable(
     index("design_references_project_idx").on(t.projectId),
     check("design_references_url_check", sql`url ~ '^https?://'`),
     check("design_references_approval_status_check", oneOf("approval_status", APPROVAL_STATES)),
+    check("design_references_version_check", sql`version >= 1`),
+    tenantIsolation(),
+  ],
+);
+
+/** Design feedback: a comment on a design reference, oldest first (T-083, FR-6.3, OQ-158). */
+export const designReferenceComments = pgTable(
+  "design_reference_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    designReferenceId: uuid("design_reference_id").notNull(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      name: "design_reference_comments_reference_fk",
+      columns: [t.designReferenceId, t.projectId, t.organizationId],
+      foreignColumns: [designReferences.id, designReferences.projectId, designReferences.organizationId],
+    }).onDelete("cascade"),
+    index("design_reference_comments_reference_idx").on(t.designReferenceId),
     tenantIsolation(),
   ],
 );

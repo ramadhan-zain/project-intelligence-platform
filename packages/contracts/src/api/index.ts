@@ -3,6 +3,7 @@ export * from "./audit.js";
 export * from "./auth.js";
 export * from "./conflicts.js";
 export * from "./context.js";
+export * from "./design-references.js";
 export * from "./documents.js";
 export * from "./errors.js";
 export * from "./events.js";

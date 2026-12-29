@@ -269,6 +269,8 @@ describe("invalidated by the changes of its inputs only", () => {
       "context_versions",
       // Not part of any context answer yet (T-065).
       "implementation_summaries",
+      // Design feedback (T-083): not part of any context answer yet.
+      "design_reference_comments",
     ];
     expect(
       projectTables

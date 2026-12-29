@@ -304,6 +304,19 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       }),
     );
 
+    // Design reference decisions (T-083, OQ-157): reject the first review, approve the second.
+    const design = await ok(
+      call("POST", `${projectUrl}/design-references`, o.cookie, {
+        title: "Checkout",
+        url: "https://www.figma.com/file/abc",
+      }),
+    );
+    const designUrl = `/api/design-references/${design.id}`;
+    await ok(call("POST", `${designUrl}/review`, o.cookie));
+    await ok(call("POST", `${designUrl}/decision`, o.cookie, { decision: "rejected" }));
+    await ok(call("POST", `${designUrl}/review`, o.cookie));
+    await ok(call("POST", `${designUrl}/decision`, o.cookie, { decision: "approved", comment: "Agreed" }));
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -392,6 +405,14 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     });
     expect(one("requirement.approved", requirement.id)).toMatchObject({
       after: { version: 2, approval_status: "approved", comment: "Agreed" },
+    });
+    expect(one("design_reference.rejected", design.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      before: { version: 2, approval_status: "pending" },
+      after: { version: 3, approval_status: "rejected", comment: null },
+    });
+    expect(one("design_reference.approved", design.id)).toMatchObject({
+      after: { version: 5, approval_status: "approved", comment: "Agreed" },
     });
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },

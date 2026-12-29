@@ -25,6 +25,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Dead-letter | Store of events that failed processing after all retries; inspectable and replayable | §11.2 | discarded event |
 | Deduplication | Ignoring an event already processed, identified by source and external event id | §11.2 | conflict resolution |
 | Delivery risk | Deterministic warning flag on a project (OQ-014) | §8.2 | project health score |
+| Design dependency (outstanding) | Design reference not approved while work on its tasks has started (OQ-160) | §8.3 | design reference |
 | Design reference | Link to a design artefact (e.g. Figma URL) with title, links and approval (OQ-012) | §8.3 | design specification |
 | Design specification | Project document of type `specification` linked to a requirement (OQ-031) | §7.4 | design reference |
 | Document category | Value of a document's `type`: `overview`, `architecture`, …, `custom` | §4.7 | document format (markdown, json) |

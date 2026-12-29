@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { RequirementDesigns } from "@/components/design/requirement-designs";
 import { StatusPill } from "@/components/projects/status-pill";
 import { Panel } from "@/components/tasks/panel";
 import { Alert } from "@/components/ui/alert";
@@ -176,6 +177,8 @@ export function RequirementDetailView() {
       ) : null}
 
       <LinkedTasks requirement={r} base={base} onChange={change} />
+
+      <RequirementDesigns projectId={projectId} requirementId={r.id} base={base} />
 
       <p className="text-xs text-muted-foreground">
         Created by {r.created_by?.name ?? "unknown"} on {new Date(r.created_at).toLocaleDateString("en")}
