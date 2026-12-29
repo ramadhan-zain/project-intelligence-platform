@@ -340,6 +340,13 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   documents, recent development activity, related requirements and technical decisions from the same context
   routes as MCP, and _Connect Claude Code_, which creates an API token and shows it with the MCP config once
   (FR-6.1) [T-076].
+- **Requirements:** the project's _Requirements_ list and screens: codes `REQ-<n>` by default, acceptance
+  criteria, priority, status and approval of the latest version. Every edit makes the next version, a draft; an
+  approved version never changes. Owners, admins and managers approve or reject the latest version with a comment,
+  recorded as an approval and in the audit log (`requirement.approved`, `requirement.rejected`); a history page
+  compares any two versions field by field. Tasks are linked from the requirement and listed on the task, and the
+  context engine and MCP report the link (`related_by: link`). REST contract 1.23, MCP tools contract 1.3
+  (FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12; OQ-152 – OQ-155) [T-080].
 
 ### Changed
 
@@ -393,6 +400,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0026_implementation_summaries` (one table; clears the `unsupported_event_type` results of
   `implementation.summary` events so sync recovery replays those of the last 7 days): applied by the `migrate`
   service, or `make db-migrate` locally, before starting the apps, the worker and the MCP server [T-065].
+- New migration `0027_requirement_task_links` (one table, a lookup function, context-cache triggers): applied by
+  the `migrate` service, or `make db-migrate` locally, before starting the apps and the MCP server [T-080].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].

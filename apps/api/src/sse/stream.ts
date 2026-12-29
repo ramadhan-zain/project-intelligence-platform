@@ -25,7 +25,7 @@ const READ_ACTION: Record<ChangeEntityType, Action> = {
   task: "task.read",
   document: "document.read",
   pull_request: "project.read",
-  requirement: "project.read",
+  requirement: "requirement.read",
   qa_result: "project.read",
   milestone: "project.read",
 };

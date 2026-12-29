@@ -111,6 +111,10 @@ async function seed(name: string, text: string) {
   const document = await ok(
     send("POST", `${p}/documents`, as, { title: `${text} document`, content: `# ${text}\n\nPrivate.` }),
   );
+  const requirement = await ok(
+    send("POST", `${p}/requirements`, as, { title: `${text} requirement`, description: text }),
+  );
+  await ok(send("PUT", `/api/requirements/${requirement.id}/tasks/${task.id}`, as));
   const invitation = await ok(
     send("POST", `/api/organizations/${who.org}/invitations`, as, {
       email: `invitee-${randomUUID()}@example.test`,
@@ -153,6 +157,7 @@ async function seed(name: string, text: string) {
     blocker: blocker.id as string,
     comment: comment.id as string,
     document: document.id as string,
+    requirement: requirement.id as string,
     invitation: invitation.id as string,
     integration: integration?.id as string,
     event: event?.id as string,
@@ -301,6 +306,17 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "GET /api/documents/:documentId/versions/:version": {},
     "GET /api/documents/:documentId/diff": { query: "from=1&to=1" },
     "POST /api/documents/:documentId/versions/:version/restore": {},
+    "GET /api/projects/:projectId/requirements": {},
+    "POST /api/projects/:projectId/requirements": { body: { title: "Hijacked" } },
+    "GET /api/requirements/:requirementId": {},
+    "PATCH /api/requirements/:requirementId": { body: { title: "Hijacked" } },
+    "GET /api/requirements/:requirementId/versions": {},
+    "GET /api/requirements/:requirementId/versions/:version": {},
+    "GET /api/requirements/:requirementId/diff": { query: "from=1&to=1" },
+    "POST /api/requirements/:requirementId/versions/:version/decision": { body: { decision: "approved" } },
+    "PUT /api/requirements/:requirementId/tasks/:taskId": {},
+    "DELETE /api/requirements/:requirementId/tasks/:taskId": {},
+    "GET /api/tasks/:taskId/requirements": {},
     "GET /api/projects/:projectId/milestones": {},
     "POST /api/projects/:projectId/milestones": { body: { name: "Hijacked" } },
     "PATCH /api/projects/:projectId/milestones/:milestoneId": { body: { name: "Hijacked" } },
@@ -340,6 +356,7 @@ function bravoUrl(path: string, query?: string): string {
     type: "commit",
     itemId: b.commit,
     documentId: b.document,
+    requirementId: b.requirement,
     version: "1",
     milestoneId: b.milestone,
     conflictId: b.conflict,

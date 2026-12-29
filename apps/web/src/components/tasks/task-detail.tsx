@@ -25,7 +25,13 @@ import { AgentBadge, BlockedMarker, SourceBadge, TaskStatus } from "./markers";
 import { LockNote, Panel } from "./panel";
 import { formatDate, isSourceTask, label, PRIORITIES, STATUSES, TYPES, taskKey } from "./shared";
 import { TaskActivity } from "./task-activity";
-import { ConflictsPanel, DependenciesPanel, GitPanel, SummariesPanel } from "./task-panels";
+import {
+  ConflictsPanel,
+  DependenciesPanel,
+  GitPanel,
+  RequirementsPanel,
+  SummariesPanel,
+} from "./task-panels";
 import { useProject, useProjectChoices } from "./use-project-data";
 
 type Problem = { kind: "conflict" | "error"; text: string } | null;
@@ -289,6 +295,7 @@ export function TaskDetailView({
           <DependenciesPanel task={t} projectId={projectId} base={base} canWrite={canWrite} />
           <GitPanel task={t} projectId={projectId} canWrite={canWrite} />
           <SummariesPanel task={t} projectId={projectId} />
+          {can("requirement.read") ? <RequirementsPanel task={t} projectId={projectId} base={base} /> : null}
           {can("project.manage") ? <ConflictsPanel task={t} projectId={projectId} /> : null}
           <TaskActivity
             task={t}

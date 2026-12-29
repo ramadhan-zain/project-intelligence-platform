@@ -94,7 +94,7 @@ export const ContextRequirement = z.object({
   approval_status: z.string(),
   version: z.number().int(),
   priority: z.string().nullable(),
-  related_by: z.array(z.enum(["qa_result", "design_reference", "document", "mention"])),
+  related_by: z.array(z.enum(["link", "qa_result", "design_reference", "document", "mention"])),
   approved: z
     .object({
       version: z.number().int(),

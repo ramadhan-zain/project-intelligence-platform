@@ -13,13 +13,14 @@ import { ORGANIZATION_ROUTES } from "./organizations.js";
 import { PLANNING_ROUTES } from "./planning.js";
 import { PROJECT_ROUTES } from "./projects.js";
 import { REPOSITORY_ROUTES } from "./repositories.js";
+import { REQUIREMENT_ROUTES } from "./requirements.js";
 import { defineRoute } from "./route.js";
 import { TASK_GIT_ROUTES } from "./task-links.js";
 import { TASK_ROUTES } from "./tasks.js";
 import { TOKEN_ROUTES } from "./tokens.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.21.0";
+export const REST_API_CONTRACT_VERSION = "1.23.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
@@ -45,6 +46,7 @@ export const ROUTES = [
   ...TASK_GIT_ROUTES,
   ...IMPLEMENTATION_SUMMARY_ROUTES,
   ...DOCUMENT_ROUTES,
+  ...REQUIREMENT_ROUTES,
   ...PLANNING_ROUTES,
   ...ACTIVITY_ROUTES,
   ...CONFLICT_ROUTES,

@@ -274,7 +274,12 @@ describe("permission matrix on every route (FR-1.5, OQ-051)", () => {
     const res = await call("GET", projectUrl(open.id), m.cookie);
     expect(res.statusCode).toBe(200);
     expect(res.json().my_role).toBeNull();
-    expect(res.json().permissions).toEqual(["project.read", "task.read", "activity.read"]);
+    expect(res.json().permissions).toEqual([
+      "project.read",
+      "task.read",
+      "activity.read",
+      "requirement.read",
+    ]);
     expect(
       (await call("PATCH", projectUrl(open.id), m.cookie, { name: "Mine" }, { "if-match": "1" })).statusCode,
     ).toBe(403);
@@ -292,8 +297,14 @@ describe("permission matrix on every route (FR-1.5, OQ-051)", () => {
       "task.write",
       "document.write",
       "comment.write",
+      "requirement.read",
     ]);
-    expect((await perms(viewer)).permissions).toEqual(["project.read", "task.read", "activity.read"]);
+    expect((await perms(viewer)).permissions).toEqual([
+      "project.read",
+      "task.read",
+      "activity.read",
+      "requirement.read",
+    ]);
   });
 
   it("answers 404 for an unknown project and once the caller's membership is suspended", async () => {

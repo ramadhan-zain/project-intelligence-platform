@@ -3,7 +3,7 @@
 // `make dev-deps`: `make uat-seed`. It drives the API in-process (sign-up, invitations accepted from the captured
 // mail, projects, members, repositories, tasks, documents, a token), connects the repositories through the GitHub
 // App's installation webhook and runs their initial syncs over the mock, then adds through the owner role what has
-// no API yet (requirements, the project share). It also writes the served repositories to `.uat/repos/`, which
+// no API yet (the project share). It also writes the served repositories to `.uat/repos/`, which
 // `make uat-mock` serves, so the running worker keeps reading the same repositories. Prints the logins and ids.
 import { randomBytes, randomUUID } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -98,10 +98,12 @@ async function call(
   method: "GET" | "POST" | "PATCH",
   url: string,
   payload?: object,
+  headers: Record<string, string> = {},
 ): Promise<Res> {
   const res = await app.inject({
     method,
     url,
+    headers,
     cookies: { pip_session: sessions[as] as string },
     ...(payload ? { payload } : {}),
   });
@@ -276,24 +278,32 @@ async function main() {
       content: "Try the sandbox card 4000 0000 0000 0002 for a decline.",
     });
 
-    // What has no API yet (R4): requirements with an approved version, and the project shared with Globex.
-    const [req1] =
-      await owner`insert into requirements (organization_id, project_id, code, title, description,
-        acceptance_criteria, status, version, priority, approval_status, created_by)
-      values (${ids.acme}, ${ids.checkout}, 'REQ-1', 'Pay by card', 'Visa and Mastercard, 3-D Secure.',
-        'A test card is charged and a receipt is mailed.', 'approved', 2, 'high', 'approved', ${userOf("manager")})
-      returning id`;
-    await owner`insert into requirement_versions (organization_id, project_id, requirement_id, version, title,
-        description, acceptance_criteria, priority, status, approval_status, approved_by, approved_at, changed_by)
-      values (${ids.acme}, ${ids.checkout}, ${req1?.id as string}, 1, 'Pay by card', 'Visa only.',
-          'A test card is charged.', 'high', 'draft', 'not_requested', null, null, ${userOf("manager")}),
-        (${ids.acme}, ${ids.checkout}, ${req1?.id as string}, 2, 'Pay by card', 'Visa and Mastercard, 3-D Secure.',
-          'A test card is charged and a receipt is mailed.', 'high', 'approved', 'approved', ${userOf("owner")},
-          now(), ${userOf("manager")})`;
-    await owner`insert into requirements (organization_id, project_id, code, title, description,
-        acceptance_criteria, status, version, approval_status, created_by)
-      values (${ids.acme}, ${ids.checkout}, 'REQ-2', 'Retry a declined card', 'Retry once, then give up.',
-        'A declined test card is retried exactly once.', 'draft', 1, 'not_requested', ${userOf("manager")})`;
+    // Requirements (T-080): REQ-1 edited once after version 1, version 2 approved by the owner; REQ-2 a draft.
+    const req1 = await json(
+      call("manager", "POST", `/api/projects/${ids.checkout}/requirements`, {
+        title: "Pay by card",
+        description: "Visa only.",
+        acceptance_criteria: "A test card is charged.",
+        priority: "high",
+      }),
+    );
+    await call(
+      "manager",
+      "PATCH",
+      `/api/requirements/${req1.id}`,
+      {
+        description: "Visa and Mastercard, 3-D Secure.",
+        acceptance_criteria: "A test card is charged and a receipt is mailed.",
+      },
+      { "if-match": "1" },
+    );
+    await call("owner", "POST", `/api/requirements/${req1.id}/versions/2/decision`, { decision: "approved" });
+    await call("manager", "POST", `/api/projects/${ids.checkout}/requirements`, {
+      title: "Retry a declined card",
+      description: "Retry once, then give up.",
+      acceptance_criteria: "A declined test card is retried exactly once.",
+    });
+    // What has no API yet (R4): the project shared with Globex.
     // A technical decision made on the platform, and a pull request for Dana's runbook task, for the developer view
     // (T-076, FR-6.1). PR #900 is the seed's own: AC-5's webhook pull request has another number.
     await owner`insert into technical_decisions (organization_id, project_id, external_id, title, decision,

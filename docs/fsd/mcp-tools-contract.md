@@ -1,8 +1,9 @@
 # MCP tools contract
 
-**Version:** 1.2 (2026-12-26) — read tools frozen by T-063, write tools added by T-064; a change is a new minor
+**Version:** 1.3 (2026-12-28) — read tools frozen by T-063, write tools added by T-064; a change is a new minor
 (additive) or major version.
-**Changelog:** 1.2 `submit_implementation_summary` takes `commits[]?` and answers the stored summary
+**Changelog:** 1.3 `related_by` and `linked_by` may be `link`, the explicit requirement ↔ task link (T-080,
+OQ-152) · 1.2 `submit_implementation_summary` takes `commits[]?` and answers the stored summary
 (`implementation_summary { id, created }`) (T-065, OQ-149) · 1.1 the five write tools, their inputs, results and errors `source_owned`, `unavailable` (T-064,
 OQ-146) · 1.0 the eight read tools, their inputs, results and errors, transport and auth (T-063, OQ-143) ·
 0.1 tool list from source §10.1 (FR-8.1, FR-8.2).
@@ -31,7 +32,7 @@ path?, url?, commit? } }`. The result is the JSON object as `structuredContent` 
 | `get_repository_context` | `repository_id`, `include_content?` | repository, its documents, conventions (agent instructions, with content when asked), active tasks, recent activity, decisions; `omitted` |
 | `get_project_tasks` | `project_id`, `status?` (one or up to 10), `assignee?` (user id), `repository_id?`, `query?`, `limit?` (≤ 100, default 25) | canonical tasks, most recently changed first |
 | `get_recent_activity` | `project_id`, `limit?` (≤ 50, default 20), `since?`, `repository_id?` | events, newest first |
-| `get_project_requirements` | `project_id`, `status?`, `task_id?`, `limit?` (≤ 50) | requirements with their latest approved version; with `task_id` only those related to the task, with `related_by` |
+| `get_project_requirements` | `project_id`, `status?`, `task_id?`, `limit?` (≤ 50) | requirements with their latest approved version; with `task_id` only those related to the task, with `related_by` (`link`, `qa_result`, `design_reference`, `document`, `mention`) |
 | `get_technical_decisions` | `project_id`, `query?`, `repository_id?`, `include_superseded?`, `limit?` (≤ 50) | decisions whose text matches every word (no vectors — BR-018) |
 | `get_document` | `document_id`, or `project_id` + `path` (+ `repository_id` when several repositories hold the path) | document reference with `content` (≤ 24 000 characters, `content_truncated`), version, provenance |
 | `get_related_entities` | `entity_type` (`task` · `requirement` · `pull_request` · `commit`), `entity_id` | the entity's label, and its tasks, requirements, pull requests, commits, QA results, decisions and documents, ≤ 20 each, with `linked_by`; `omitted` |

@@ -1,6 +1,6 @@
 # T-081 — Change requests and approvals
 
-**Phase:** 4 — Services / API · **Release:** R4 · **Status:** blocked (by T-080) · **Size:** L
+**Phase:** 4 — Services / API · **Release:** R4 · **Status:** ready · **Size:** L
 **Satisfies:** FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 · **Depends on:** T-080 · **Gated by:** —
 **Files:** `apps/api/src/routes/change-requests.ts`, `apps/api/src/routes/approvals.ts`
 

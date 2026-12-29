@@ -142,6 +142,40 @@ export const requirementVersions = pgTable(
   ],
 );
 
+/**
+ * An explicit link between a requirement and a task of the same project (T-080, FR-5.11, OQ-152). Removing the
+ * requirement or the task removes its links.
+ */
+export const requirementTaskLinks = pgTable(
+  "requirement_task_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    requirementId: uuid("requirement_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    createdBy: uuid("created_by")
+      .default(sql`app.current_user_id()`)
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "requirement_task_links_requirement_fk",
+      columns: [t.requirementId, t.projectId, t.organizationId],
+      foreignColumns: [requirements.id, requirements.projectId, requirements.organizationId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "requirement_task_links_task_fk",
+      columns: [t.taskId, t.projectId, t.organizationId],
+      foreignColumns: [tasks.id, tasks.projectId, tasks.organizationId],
+    }).onDelete("cascade"),
+    unique("requirement_task_links_requirement_task_key").on(t.requirementId, t.taskId),
+    index("requirement_task_links_task_idx").on(t.taskId),
+    tenantIsolation(),
+  ],
+);
+
 /** A change request against the agreed scope (OQ-011); code `CR-<n>` per project. */
 export const changeRequests = pgTable(
   "change_requests",

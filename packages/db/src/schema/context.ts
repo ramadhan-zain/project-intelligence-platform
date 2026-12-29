@@ -54,6 +54,7 @@ export const CONTEXT_KIND_TABLES: Record<(typeof CONTEXT_KINDS)[number], readonl
   requirements: [
     "requirements",
     "requirement_versions",
+    "requirement_task_links",
     "approvals",
     "change_requests",
     "qa_results",

@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.22 (2026-12-28) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.23 (2026-12-28) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -43,6 +43,10 @@ summary again answers the stored one (`200`) (T-065, FR-8.7, OQ-149).
 1.22 `agent=true` on the task list and counts: tasks whose last agent change is not yet accepted (T-123, BR-012);
 the schedule takes the board's other filters (`q`, `priority`, `type`, `label`, `blocked`, `agent`) and returns
 `is_blocked` and `version` per task, for a dragged bar's `If-Match` (T-078).
+1.23 requirements: list, create, read, `PATCH` (a content change is the next draft version, or a status), versions,
+diff, a decision on the latest version, task links from both sides; error codes `code_taken`, `already_decided`,
+`version_superseded`, `not_approved`; `requirement.read` in a project's `permissions`; `related_by` / `link_source`
+`link` in the context answers (T-080, OQ-152 – OQ-155).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -84,6 +88,10 @@ rate-limited per client address.
 | `dependency_cycle` | 409 | adding a task dependency that would close a cycle; the message names the path of task ids (OQ-092) |
 | `no_integration` | 409 | starting a sync of a repository that has no integration yet (OQ-130) |
 | `integration_paused` | 409 | starting a sync of a repository whose every integration is paused (OQ-130) |
+| `code_taken` | 409 | creating a requirement with a code another requirement of the project has (OQ-155) |
+| `already_decided` | 409 | deciding on a requirement version that was approved or rejected already (OQ-154) |
+| `version_superseded` | 409 | deciding on a requirement version that is not the latest one (OQ-154) |
+| `not_approved` | 409 | setting a requirement `implemented` or `verified` while its latest version is not approved (OQ-155) |
 | `ambiguous` | 409 | a context document asked for by a path several repositories of the project hold; pass `repository_id` (OQ-148) |
 | `invitation_unavailable` | 410 | invitation link expired, revoked, declined or already accepted; the message names the state (OQ-064) |
 | `source_owned` | 422 | write to a source-owned field (FR-8.3); `issues: [{ field, owner, source_path }]` |
@@ -153,7 +161,12 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/PATCH | `/api/repositories/:id/integration` | integration configuration | R2 |
 | GET | `/api/projects/:projectId/context/overview`, `…/context/repositories/:repositoryId`, `…/context/tasks`, `…/context/activity`, `…/context/requirements`, `…/context/decisions`, `…/context/documents/:documentId`, `…/context/documents?path=`, `…/context/related/:entityType/:entityId` | the context engine (T-060): each route is one MCP read tool (`get_project_overview`, `get_repository_context`, `get_project_tasks`, `get_recent_activity`, `get_project_requirements`, `get_technical_decisions`, `get_document` by id or path, `get_related_entities`), its arguments as query parameters (`status` repeated, `include_*` as `true`/`false`), the same payload through the same handler and cache (T-061); an entity of another project is `404`; a section the caller's grants do not reach `403` (OQ-140, OQ-148) | R3 |
 | GET/POST/DELETE | `/api/tokens`, `/api/tokens/:tokenId` | personal API tokens (FR-8.5): the caller's own in one organization (`organization_id`), newest first, revoked ones included; create (`name`, `scopes` `read` / `write`, default `read`, optional future `expires_at`) answers the plaintext once; revoke is refused from the next request on (REST, MCP, SSE); create and revoke audited; session only, any active member (OQ-137) | R3 |
-| GET/POST/PATCH | `/api/projects/:projectId/requirements`, `/api/requirements/:id/versions` | requirements | R4 |
+| GET/POST | `/api/projects/:projectId/requirements` | requirements (T-080): list (`q` on code or title, `status`, `approval_status` repeated, `sort` `code` by number or `updated_at`, with the total) with `requirement.read`; create (`code?`, else the next `REQ-<n>`; `title`, `description`, `acceptance_criteria`, `priority`) as version 1, a draft, with `requirement.create`; a taken code `409 code_taken` (OQ-155) | R4 |
+| GET/PATCH | `/api/requirements/:requirementId` | one requirement with its linked tasks, `approved_version` and `can_edit` / `can_decide` / `can_link`; `PATCH` with `If-Match`: a content change makes the next version, a draft; `status` alone (`implemented`, `verified`, `obsolete`) changes the requirement only, `409 not_approved` while the latest version is not approved (OQ-153, OQ-155) | R4 |
+| GET | `/api/requirements/:requirementId/versions`, `…/versions/:version`, `…/diff?from=&to=` | version history newest first with `changed_fields`, `changed_by`, `approved_by`, `approved_at`; one version; a line diff per field (FR-5.6, AC-11) | R4 |
+| POST | `/api/requirements/:requirementId/versions/:version/decision` | `{ decision: approved \| rejected, comment? }` on the latest version, once (`409 already_decided`, `409 version_superseded`); `approval.decide`; an `approvals` row and an audit row (OQ-154) | R4 |
+| PUT/DELETE | `/api/requirements/:requirementId/tasks/:taskId` | link a task of the same project (again: unchanged), unlink (`204`; none: `404`); `task.write` (FR-5.11, OQ-152) | R4 |
+| GET | `/api/tasks/:taskId/requirements` | the requirements linked to the task and `can_link`; empty without `requirement.read` (AC-12) | R4 |
 | POST | `/api/projects/:projectId/change-requests` | change requests | R4 |
 | GET/POST | `/api/projects/:projectId/approvals`, `/qa-results`, `/design-references`, `/shares` | collaboration | R4 |
 | GET | `/api/reports/*` | reports | R4 |

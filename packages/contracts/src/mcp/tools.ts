@@ -5,7 +5,7 @@ import { z } from "zod";
 import { CommitSha } from "../adapter/canonical.js";
 import { CanonicalTaskStatus } from "../enums.js";
 
-export const MCP_TOOLS_CONTRACT_VERSION = "1.2";
+export const MCP_TOOLS_CONTRACT_VERSION = "1.3";
 
 /** Requirement statuses (FR-2.3), as the requirements table holds them. */
 export const MCP_REQUIREMENT_STATUSES = [
