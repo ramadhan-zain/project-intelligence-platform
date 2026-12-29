@@ -16,6 +16,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Audit log | Append-only record of sensitive write operations: actor, action, target, before / after, time | §12.3 | activity timeline, project event |
 | Authoritative source | The system whose value wins for a given entity / field (BR-002) | §2.3 | latest update |
 | Branch state | One of four states of a capability: canonical, active branch, merged, released | §6.4 | PR status |
+| Bug | Task with `type = bug`, filed from a failed QA result and tied to it (OQ-013, OQ-163) | §8.4 | defect in a source tracker (an external task) |
 | Canonical data model | The platform's internal, standardized entity model that every source maps into | §2.1 | a repository's own file structure |
 | Canonical status | One of `backlog`, `todo`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled` | §4.6 | original status (the source's own value, kept as metadata) |
 | Change request (CR) | Traceable proposal to modify an approved requirement, code `CR-nnn` | §7.3 | pull request |
@@ -25,6 +26,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Dead-letter | Store of events that failed processing after all retries; inspectable and replayable | §11.2 | discarded event |
 | Deduplication | Ignoring an event already processed, identified by source and external event id | §11.2 | conflict resolution |
 | Delivery risk | Deterministic warning flag on a project (OQ-014) | §8.2 | project health score |
+| Design dependency (outstanding) | Design reference not approved while work on its tasks has started (OQ-160) | §8.3 | design reference |
 | Design reference | Link to a design artefact (e.g. Figma URL) with title, links and approval (OQ-012) | §8.3 | design specification |
 | Design specification | Project document of type `specification` linked to a requirement (OQ-031) | §7.4 | design reference |
 | Document category | Value of a document's `type`: `overview`, `architecture`, …, `custom` | §4.7 | document format (markdown, json) |
@@ -51,6 +53,9 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Provenance | Where a record came from: source type, location, external id, version / commit, generator | §2.3 | — |
 | Pull mode | Integration mode where the platform fetches repository information on a schedule | §4.5 | pull request |
 | Push mode | Integration mode where the repository side sends events | §4.5 | git push |
+| QA result | Record of one test of a task and/or requirement: status, result, notes, tester, time; final once completed (FR-2.8, OQ-163) | §5.1 | test scenario |
+| Ready for testing | Task not cancelled that is `in_review` or has a merged pull request, until its latest QA result passes (OQ-162) | §8.4 | `in_review` alone |
+| Regression | Failed QA result after an earlier pass on the same task or requirement (OQ-165) | §8.4 | failed result |
 | Requirement | Versioned business requirement record with code `REQ-nnn` inside the product | §7.2 | `FR-x.y` IDs of this repository's own spec |
 | Requirement version | One numbered state of a requirement's title, description, acceptance criteria and priority; every edit makes the next one, a draft; an approved version never changes (OQ-153) | §7.2 | document version |
 | Row-Level Security (RLS) | PostgreSQL feature that filters rows per session settings; used for tenant isolation | §12.3 | application-level authorization |

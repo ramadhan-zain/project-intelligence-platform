@@ -216,7 +216,10 @@ export const changeRequests = pgTable(
   ],
 );
 
-/** A link to a design (Figma or any URL) for a requirement or task; no design-tool API (OQ-012). */
+/**
+ * A link to a design (Figma or any URL) for a requirement or task; no design-tool API (OQ-012). `version` counts
+ * edits for `If-Match` (T-083, OQ-157).
+ */
 export const designReferences = pgTable(
   "design_references",
   {
@@ -228,12 +231,14 @@ export const designReferences = pgTable(
     requirementId: uuid("requirement_id"),
     taskId: uuid("task_id"),
     approvalStatus: text("approval_status").notNull().default("not_requested"),
+    version: integer("version").notNull().default(1),
     createdBy: uuid("created_by")
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
     ...timestamps,
   },
   (t) => [
+    unique("design_references_id_project_organization_key").on(t.id, t.projectId, t.organizationId),
     foreignKey({
       name: "design_references_project_fk",
       columns: [t.projectId, t.organizationId],
@@ -252,6 +257,32 @@ export const designReferences = pgTable(
     index("design_references_project_idx").on(t.projectId),
     check("design_references_url_check", sql`url ~ '^https?://'`),
     check("design_references_approval_status_check", oneOf("approval_status", APPROVAL_STATES)),
+    check("design_references_version_check", sql`version >= 1`),
+    tenantIsolation(),
+  ],
+);
+
+/** Design feedback: a comment on a design reference, oldest first (T-083, FR-6.3, OQ-158). */
+export const designReferenceComments = pgTable(
+  "design_reference_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    organizationId: uuid("organization_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    designReferenceId: uuid("design_reference_id").notNull(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    foreignKey({
+      name: "design_reference_comments_reference_fk",
+      columns: [t.designReferenceId, t.projectId, t.organizationId],
+      foreignColumns: [designReferences.id, designReferences.projectId, designReferences.organizationId],
+    }).onDelete("cascade"),
+    index("design_reference_comments_reference_idx").on(t.designReferenceId),
     tenantIsolation(),
   ],
 );
@@ -302,7 +333,10 @@ export const approvals = pgTable(
   ],
 );
 
-/** A QA test of a task and/or a requirement (FR-2.8); `result` is set once the test is completed. */
+/**
+ * A QA test of a task and/or a requirement (FR-2.8); `result` is set once the test is completed, and a completed
+ * result is final. `bug_task_id` is the bug filed from a failed result (T-084, OQ-163).
+ */
 export const qaResults = pgTable(
   "qa_results",
   {
@@ -320,6 +354,10 @@ export const qaResults = pgTable(
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
     testedAt: timestamp("tested_at", { withTimezone: true }),
+    /** The bug (a task `type = bug`) filed from this failed result (OQ-163). */
+    bugTaskId: uuid("bug_task_id"),
+    /** Counts every write, for `If-Match` (T-084). */
+    version: integer("version").notNull().default(1),
     ...timestamps,
   },
   (t) => [
@@ -338,8 +376,16 @@ export const qaResults = pgTable(
       columns: [t.requirementId, t.projectId, t.organizationId],
       foreignColumns: [requirements.id, requirements.projectId, requirements.organizationId],
     }),
+    foreignKey({
+      name: "qa_results_bug_task_fk",
+      columns: [t.bugTaskId, t.projectId, t.organizationId],
+      foreignColumns: [tasks.id, tasks.projectId, tasks.organizationId],
+    }),
     index("qa_results_task_idx").on(t.taskId),
     index("qa_results_requirement_idx").on(t.requirementId),
+    uniqueIndex("qa_results_bug_task_key").on(t.bugTaskId),
+    check("qa_results_bug_check", sql`bug_task_id is null or result = 'failed'`),
+    check("qa_results_version_check", sql`version >= 1`),
     check("qa_results_target_check", sql`task_id is not null or requirement_id is not null`),
     check("qa_results_test_status_check", oneOf("test_status", QA_TEST_STATUSES)),
     check("qa_results_result_check", oneOf("result", QA_RESULTS)),

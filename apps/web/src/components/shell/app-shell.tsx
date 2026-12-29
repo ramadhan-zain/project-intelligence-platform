@@ -24,6 +24,8 @@ const PROJECT_NAV = [
   { segment: "developer", label: "Developer", ready: true },
   { segment: "docs", label: "Documents", ready: true },
   { segment: "requirements", label: "Requirements", ready: true },
+  { segment: "design", label: "Design", ready: true },
+  { segment: "qa", label: "QA", ready: true },
   { segment: "activity", label: "Activity", ready: true },
   { segment: "settings", label: "Settings", ready: true },
 ] as const;

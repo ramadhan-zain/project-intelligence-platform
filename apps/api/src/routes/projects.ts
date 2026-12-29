@@ -59,6 +59,7 @@ const PROJECT_PERMISSIONS = [
   "requirement.create",
   "change_request.create",
   "qa_result.write",
+  "design_reference.write",
 ] as const satisfies readonly Action[];
 
 function toProjectBody(project: Project): ProjectBody {

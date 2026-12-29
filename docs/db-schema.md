@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`, `0028_design_reference_feedback.sql`, `0029_qa_result_bugs.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -348,6 +348,30 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## design_reference_comments
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| design_reference_id | uuid | no |  |  |
+| author_id | uuid | no |  | → users.id |
+| body | text | no |  |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- foreign key `design_reference_comments_reference_fk` (design_reference_id, project_id, organization_id) → design_references (id, project_id, organization_id)
+- index `design_reference_comments_reference_idx` (design_reference_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## design_references
 
 RLS: enabled
@@ -362,17 +386,20 @@ RLS: enabled
 | requirement_id | uuid | yes |  |  |
 | task_id | uuid | yes |  |  |
 | approval_status | text | no | `'not_requested'` |  |
+| version | integer | no | `1` |  |
 | created_by | uuid | yes | `app.current_user_id()` | → users.id |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
 
+- unique `design_references_id_project_organization_key` (id, project_id, organization_id)
 - foreign key `design_references_project_fk` (project_id, organization_id) → projects (id, organization_id)
 - foreign key `design_references_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
 - foreign key `design_references_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
 - check `design_references_url_check`: `url ~ '^https?://'`
 - check `design_references_approval_status_check`: `approval_status in ('not_requested', 'pending', 'approved', 'rejected')`
+- check `design_references_version_check`: `version >= 1`
 - index `design_references_project_idx` (project_id)
 
 Policies:
@@ -912,14 +939,20 @@ RLS: enabled
 | notes | text | no | `''` |  |
 | tester_id | uuid | yes | `app.current_user_id()` | → users.id |
 | tested_at | timestamp with time zone | yes |  |  |
+| bug_task_id | uuid | yes |  |  |
+| version | integer | no | `1` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
 
+- unique index `qa_results_bug_task_key` (bug_task_id)
 - foreign key `qa_results_project_fk` (project_id, organization_id) → projects (id, organization_id)
 - foreign key `qa_results_task_fk` (task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
 - foreign key `qa_results_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- foreign key `qa_results_bug_task_fk` (bug_task_id, project_id, organization_id) → tasks (id, project_id, organization_id)
+- check `qa_results_bug_check`: `bug_task_id is null or result = 'failed'`
+- check `qa_results_version_check`: `version >= 1`
 - check `qa_results_target_check`: `task_id is not null or requirement_id is not null`
 - check `qa_results_test_status_check`: `test_status in ('planned', 'in_progress', 'completed')`
 - check `qa_results_result_check`: `result in ('passed', 'failed', 'blocked', 'skipped')`

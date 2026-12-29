@@ -94,6 +94,29 @@ export {
   recordDeadLetter,
 } from "./dead-letters.js";
 export {
+  addDesignReferenceComment,
+  createDesignReference,
+  type DesignApprovalEntry,
+  type DesignComment,
+  type DesignDecision,
+  type DesignProgress,
+  type DesignReference,
+  type DesignReferenceFilter,
+  DesignReferenceLinkError,
+  type DesignReferencePatch,
+  DesignReferenceStateError,
+  type DesignReferenceView,
+  decideDesignReference,
+  findDesignReferenceScope,
+  getDesignReferenceView,
+  listDesignReferenceApprovals,
+  listDesignReferenceComments,
+  listDesignReferences,
+  type NewDesignReference,
+  requestDesignReview,
+  updateDesignReference,
+} from "./design-references.js";
+export {
   acceptAgentDocument,
   createDocument,
   type Document,
@@ -264,6 +287,25 @@ export {
   updateProject,
   updateProjectMember,
 } from "./projects.js";
+export {
+  createQaResult,
+  fileQaBug,
+  findQaResultScope,
+  getQaResultView,
+  listQaQueue,
+  listQaResults,
+  type NewQaResult,
+  type QaOutcome,
+  type QaQueueItem,
+  type QaResult,
+  type QaResultFilter,
+  QaResultLinkError,
+  type QaResultPatch,
+  QaResultStateError,
+  type QaResultView,
+  type QaTestStatus,
+  updateQaResult,
+} from "./qa-results.js";
 export { notifyProjectChange, PROJECT_CHANGES_CHANNEL } from "./realtime.js";
 export {
   listStalledInitialSyncs,

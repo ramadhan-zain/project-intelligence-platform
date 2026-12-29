@@ -33,7 +33,8 @@ export const CONTEXT_KINDS = [
 /**
  * The tables whose changes bump each kind (the triggers of migration 0025), plus `projects` itself for `project`.
  * Not watched: `task_versions` (written with its task), `audit_log`, `dead_letter_events`, `sync_runs`,
- * `integration_secrets`, `integration_tokens` (no context answer reads them).
+ * `integration_secrets`, `integration_tokens`, `implementation_summaries`, `design_reference_comments` (no context
+ * answer reads them).
  */
 export const CONTEXT_KIND_TABLES: Record<(typeof CONTEXT_KINDS)[number], readonly string[]> = {
   project: ["repositories", "repository_integrations", "milestones", "project_members", "project_shares"],

@@ -49,6 +49,7 @@ export const ACTIONS = [
   "change_request.create",
   "approval.decide",
   "qa_result.write",
+  "design_reference.write",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -116,6 +117,8 @@ const MATRIX: Record<Action, readonly InternalColumn[]> = {
   "change_request.create": ["admin", "manager"],
   "approval.decide": ["admin", "manager", "designer"],
   "qa_result.write": ["admin", "manager", "qa"],
+  /** Publish and edit design references and ask for their review (T-083, OQ-156); reading needs `requirement.read`. */
+  "design_reference.write": ["admin", "manager", "designer"],
 };
 
 /** Actions a live share can grant, with the flag each needs (OQ-052). Anything absent is never granted. */
