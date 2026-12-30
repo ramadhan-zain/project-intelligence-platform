@@ -1,6 +1,6 @@
 // Organization admin (T-071, FR-1.1, FR-1.2, S-04) against the dev stack: an owner invites by e-mail, the invitee
 // joins through the link, cannot see or open the admin screen as a member, and the owner changes their role,
-// suspends and reactivates them.
+// suspends and reactivates them; the owner sets the report time zone (T-126).
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
@@ -72,4 +72,20 @@ test("owner invites, the invitee joins, and the owner manages the member", async
   await member.reload();
   await expect(member.getByRole("heading", { name: "Organization settings" })).toBeVisible();
   await member.context().close();
+});
+
+test("owner sets the report time zone in general settings (T-126, OQ-183)", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  await signUpOwner(page, id);
+  await page.getByRole("link", { name: "Settings & members" }).click();
+  await expect(page.getByRole("heading", { name: "Organization settings" })).toBeVisible();
+
+  const timeZone = page.getByLabel("Time zone");
+  await expect(timeZone).toHaveValue("UTC");
+  await timeZone.selectOption("Asia/Jakarta");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Jakarta");
 });

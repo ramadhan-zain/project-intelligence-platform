@@ -3,6 +3,7 @@ import { createDatabase, keyringFromEnv } from "@pip/db";
 import { Redis } from "ioredis";
 import { DOCUMENTATION_JOB, DOCUMENTATION_SCHEDULE, runDocumentationSync } from "./jobs/documentation.js";
 import { NOTIFICATIONS_JOB, NOTIFICATIONS_SCHEDULE, runNotifications } from "./jobs/notifications.js";
+import { REPORTS_JOB, REPORTS_SCHEDULE, runReports } from "./jobs/reports/index.js";
 import { retentionConfig, startRetention } from "./jobs/retention.js";
 import { releaseVersion } from "./lib/version.js";
 import { createEventJobHandler } from "./processors/events.js";
@@ -61,7 +62,8 @@ const sync = startQueueWorker({
 // Sync recovery (T-055, OQ-144) hands unprocessed events and lost initial syncs back to the queues every 5 minutes.
 // In-app notifications (T-086, OQ-172) are made from what changed, every minute. External documentation sources
 // (T-097, OQ-175) are read every 15 minutes with their tokens, decrypted with SECRETS_ENCRYPTION_KEY; without the key
-// the job does not run.
+// the job does not run. Structured reports (T-087, OQ-029, OQ-180) are checked every 15 minutes and made from 08:00
+// in each organization's time zone.
 const keyring = process.env.SECRETS_ENCRYPTION_KEY ? keyringFromEnv() : null;
 const syncProducer = syncQueueProducer(connection);
 const eventProducer = eventQueueProducer(connection);
@@ -77,6 +79,7 @@ const retention = await startRetention(db, connection, retentionConfig(), [
     run: () => runRecovery(db, { events: eventProducer.enqueue, sync: syncProducer.enqueue }),
   },
   { name: NOTIFICATIONS_JOB, schedule: NOTIFICATIONS_SCHEDULE, run: () => runNotifications(db) },
+  { name: REPORTS_JOB, schedule: REPORTS_SCHEDULE, run: () => runReports(db) },
   ...(keyring
     ? [
         {

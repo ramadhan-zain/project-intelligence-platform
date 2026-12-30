@@ -2,6 +2,7 @@ import { HealthResponse } from "../health.js";
 import { ACTIVITY_ROUTES } from "./activity.js";
 import { AUDIT_ROUTES } from "./audit.js";
 import { AUTH_ROUTES } from "./auth.js";
+import { CHANGE_REQUEST_ROUTES } from "./change-requests.js";
 import { CONFLICT_ROUTES } from "./conflicts.js";
 import { CONTEXT_ROUTES } from "./context.js";
 import { DESIGN_REFERENCE_ROUTES } from "./design-references.js";
@@ -23,9 +24,10 @@ import { SHARE_ROUTES } from "./shares.js";
 import { TASK_GIT_ROUTES } from "./task-links.js";
 import { TASK_ROUTES } from "./tasks.js";
 import { TOKEN_ROUTES } from "./tokens.js";
+import { TRACEABILITY_ROUTES } from "./traceability.js";
 
 /** REST contract version (docs/fsd/rest-api-contract.md); grows by minor versions as tasks add routes. */
-export const REST_API_CONTRACT_VERSION = "1.28.0";
+export const REST_API_CONTRACT_VERSION = "1.31.0";
 
 export const healthRoute = defineRoute({
   method: "GET",
@@ -52,6 +54,8 @@ export const ROUTES = [
   ...IMPLEMENTATION_SUMMARY_ROUTES,
   ...DOCUMENT_ROUTES,
   ...REQUIREMENT_ROUTES,
+  ...TRACEABILITY_ROUTES,
+  ...CHANGE_REQUEST_ROUTES,
   ...DESIGN_REFERENCE_ROUTES,
   ...QA_ROUTES,
   ...PLANNING_ROUTES,

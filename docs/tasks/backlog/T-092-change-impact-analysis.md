@@ -1,6 +1,6 @@
 # T-092 — Change impact analysis
 
-**Phase:** 6 — Workers / background · **Release:** R5 · **Status:** blocked (by T-081, T-090) · **Size:** L
+**Phase:** 6 — Workers / background · **Release:** R5 · **Status:** blocked (by T-090) · **Size:** L
 **Satisfies:** FR-7.10 · **Depends on:** T-081, T-090 · **Gated by:** —
 **Files:** `apps/worker/src/jobs/impact.ts`
 

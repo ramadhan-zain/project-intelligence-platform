@@ -68,6 +68,8 @@ const STATE_MESSAGES: Record<RequirementStateError["reason"], string> = {
   already_decided: "This version was approved or rejected already",
   version_superseded: "A newer version exists: decide on the latest one",
   not_approved: "Approve the latest version before marking the requirement implemented or verified",
+  change_request_required:
+    "A version of this requirement is approved: raise a change request to change its content (BR-011)",
 };
 
 function rightsOf(s: ProjectStanding) {
@@ -75,6 +77,8 @@ function rightsOf(s: ProjectStanding) {
     edit: can(s.actor, "requirement.create", s.resource),
     decide: can(s.actor, "approval.decide", { ...s.resource, approvalTarget: "requirement" }),
     link: can(s.actor, "task.write", s.resource),
+    propose: can(s.actor, "change_request.create", s.resource),
+    requestApproval: can(s.actor, "project.manage", s.resource),
   };
 }
 
@@ -98,6 +102,9 @@ function toRequirementBody(view: RequirementView, s: ProjectStanding): Requireme
     can_edit: rights.edit,
     can_decide: rights.decide && open,
     can_link: rights.link,
+    change_request_required: view.approvedVersion !== null,
+    can_propose_change: rights.propose && view.approvedVersion !== null,
+    can_request_approval: rights.requestApproval,
     created_at: iso(r.createdAt),
     updated_at: iso(r.updatedAt),
   };
@@ -141,7 +148,7 @@ function toVersionBody(v: RequirementVersionEntry): RequirementVersionBody {
   };
 }
 
-function notifyRequirement(
+export function notifyRequirement(
   tx: TenantTransaction,
   r: { id: string; projectId: string },
   change: "created" | "updated" | "deleted",
@@ -157,7 +164,7 @@ function notifyRequirement(
 }
 
 /** The caller's standing on a requirement they may read; else `404`. */
-async function requireRequirement(db: Database, principal: Principal, requirementId: string) {
+export async function requireRequirement(db: Database, principal: Principal, requirementId: string) {
   const scope = await findRequirementScope(db, principal.userId, requirementId);
   if (!scope) throw requirementNotFound();
   let standing: ProjectStanding;

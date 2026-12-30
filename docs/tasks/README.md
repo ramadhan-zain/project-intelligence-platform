@@ -77,7 +77,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-065](done/T-065-implementation-summary-publishing.md) implementation summary publishing | R3 | S | done 2026-12-28 | FR-8.7 |
 | [T-066](done/T-066-context-rest-endpoints-parity.md) context rest endpoints parity | R3 | S | done 2026-12-25 | FR-8.4, NFR-11 |
 | [T-080](done/T-080-requirements-management.md) requirements management | R4 | L | done 2026-12-29 | FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12 |
-| [T-081](backlog/T-081-change-requests-and-approvals.md) change requests and approvals | R4 | L | ready | FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 |
+| [T-081](done/T-081-change-requests-and-approvals.md) change requests and approvals | R4 | L | done 2026-12-30 | FR-5.8, FR-5.9, FR-2.9, BR-011, AC-24 |
 | [T-082](done/T-082-cross-org-sharing-and-client-portal.md) cross org sharing and client portal | R4 | L | done 2026-12-30 | FR-10.3, FR-10.4, FR-6.5, BR-014, BR-015, AC-23, AC-27, AC-28 |
 | [T-089](backlog/T-089-uploaded-files.md) uploaded files | R4 | M | gated (by OQ-025) | FR-11.3 |
 | [T-091](backlog/T-091-semantic-search.md) semantic search | R5 | L | blocked (by T-090) | FR-7.9, BR-018 |
@@ -114,9 +114,9 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-056](done/T-056-retention-job.md) retention job | R2 | S | done 2026-12-23 | NFR-14 |
 | [T-057](done/T-057-schema-version-compatibility.md) schema version compatibility | R2 | S | done 2026-12-22 | FR-3.21, FR-9.15 |
 | [T-086](done/T-086-notifications.md) notifications | R4 | L | done 2026-12-30 | FR-12.1, FR-12.2 |
-| [T-087](backlog/T-087-structured-reports.md) structured reports | R4 | L | ready | FR-12.3, FR-12.4, FR-11.6 |
+| [T-087](done/T-087-structured-reports.md) structured reports | R4 | L | done 2026-12-30 | FR-12.3, FR-12.4, FR-11.6 |
 | [T-090](backlog/T-090-llm-provider-and-ai-summaries.md) llm provider and ai summaries | R5 | L | gated (by OQ-019) | FR-7.5, FR-7.6, FR-7.7, NFR-4, NFR-5, BR-013, AC-17 |
-| [T-092](backlog/T-092-change-impact-analysis.md) change impact analysis | R5 | L | blocked (by T-081, T-090) | FR-7.10 |
+| [T-092](backlog/T-092-change-impact-analysis.md) change impact analysis | R5 | L | blocked (by T-090) | FR-7.10 |
 | [T-093](backlog/T-093-qa-scenario-generation.md) qa scenario generation | R5 | L | blocked (by T-090) | FR-7.11 |
 
 ## Phase 8 — UI
@@ -137,9 +137,10 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-083](done/T-083-designer-interface.md) designer interface | R4 | L | done 2026-12-29 | FR-6.3, AC-21 |
 | [T-084](done/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | done 2026-12-29 | FR-6.4, FR-2.8, AC-22 |
 | [T-125](backlog/T-125-documentation-sources-screen.md) documentation sources screen | R5 | S | ready | FR-11.7 |
-| [T-085](backlog/T-085-traceability-chain-view.md) traceability chain view | R4 | L | ready | FR-5.10 |
+| [T-126](done/T-126-report-time-zone-setting.md) report time zone setting | R4 | S | done 2026-12-30 | FR-12.3 |
+| [T-085](done/T-085-traceability-chain-view.md) traceability chain view | R4 | L | done 2026-12-30 | FR-5.10 |
 | [T-088](backlog/T-088-management-view-risks-allocation.md) management view risks allocation | R4 | L | gated (by OQ-015) | FR-6.6, FR-6.2 |
-| [T-094](backlog/T-094-cross-project-reporting.md) cross project reporting | R5 | L | blocked (by T-087, T-088) | FR-12.5, AC-25 |
+| [T-094](backlog/T-094-cross-project-reporting.md) cross project reporting | R5 | L | blocked (by T-088) | FR-12.5, AC-25 |
 
 ## Phase 9 — Testing
 

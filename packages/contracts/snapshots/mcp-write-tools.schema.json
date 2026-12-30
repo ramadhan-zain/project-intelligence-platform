@@ -104,6 +104,11 @@
           "format": "uuid",
           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
         },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
         "description": {
           "type": "string",
           "minLength": 1,
@@ -140,6 +145,41 @@
             ],
             "additionalProperties": false
           }
+        },
+        "proposed": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "description": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "acceptance_criteria": {
+              "type": "string",
+              "maxLength": 100000
+            },
+            "priority": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "urgent"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [

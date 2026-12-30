@@ -8,3 +8,4 @@ export * from "./risks.js";
 export * from "./schedule.js";
 export * from "./status-mapping.js";
 export * from "./task-links.js";
+export * from "./traceability.js";

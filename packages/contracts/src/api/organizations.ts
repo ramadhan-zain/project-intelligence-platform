@@ -17,7 +17,7 @@ export const Organization = z.object({
   id: z.uuid(),
   name: z.string(),
   slug: z.string(),
-  /** Read-only until a task defines its keys (OQ-069). */
+  /** Known key: `time_zone`, the reports' IANA time zone, absent meaning UTC (OQ-180, OQ-183). */
   settings: z.record(z.string(), z.unknown()),
   created_at: z.iso.datetime({ offset: true }),
   version: z.number().int().positive(),
@@ -31,10 +31,35 @@ export const CreateOrganizationBody = z.object({
 });
 export type CreateOrganizationBody = z.infer<typeof CreateOrganizationBody>;
 
-/** Send with `If-Match: <version>` (OQ-069). */
+/** A time zone name the runtime knows (IANA, or `UTC`); the reports job reads it the same way (OQ-180). */
+export function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const TimeZone = z.string().trim().min(1).max(64).refine(isTimeZone, { message: "Unknown time zone" });
+
+/**
+ * Keys merged into `settings`; a key left out keeps its value, `null` removes it (OQ-183). `time_zone` absent
+ * means UTC.
+ */
+export const OrganizationSettingsPatch = z.strictObject({ time_zone: TimeZone.nullable().optional() });
+export type OrganizationSettingsPatch = z.infer<typeof OrganizationSettingsPatch>;
+
+/** Send with `If-Match: <version>` (OQ-069, OQ-183). */
 export const UpdateOrganizationBody = z
-  .object({ name: z.string().trim().min(1).max(100).optional(), slug: OrganizationSlug.optional() })
-  .refine((b) => b.name !== undefined || b.slug !== undefined, { message: "Give name or slug" });
+  .object({
+    name: z.string().trim().min(1).max(100).optional(),
+    slug: OrganizationSlug.optional(),
+    settings: OrganizationSettingsPatch.optional(),
+  })
+  .refine((b) => b.name !== undefined || b.slug !== undefined || b.settings?.time_zone !== undefined, {
+    message: "Give name, slug or settings",
+  });
 export type UpdateOrganizationBody = z.infer<typeof UpdateOrganizationBody>;
 
 export const OrganizationMember = z.object({
@@ -95,7 +120,7 @@ export const updateOrganizationRoute = defineRoute({
   method: "PATCH",
   path: "/api/organizations/:orgId",
   operationId: "updateOrganization",
-  summary: "Rename the organization or change its slug; needs If-Match (owner, admin)",
+  summary: "Rename the organization, change its slug or its report time zone; needs If-Match (owner, admin)",
   tag: "organizations",
   auth: "member",
   params: OrgParams,

@@ -10,6 +10,7 @@ import {
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
@@ -81,6 +82,15 @@ export const contextVersions = pgTable(
     unique("context_versions_project_kind_key").on(t.projectId, t.kind),
     check("context_versions_kind_check", oneOf("kind", CONTEXT_KINDS)),
     tenantIsolation(),
+    // A client's change request or decision (T-081, OQ-178) bumps the shared project's `requirements` version:
+    // the version trigger runs as the caller, in the shared-with organization's transaction.
+    pgPolicy("share_bump", {
+      for: "all",
+      using: sql`organization_id = app.share_organization_id() and project_id = app.current_share_project_id()
+        and kind = 'requirements'`,
+      withCheck: sql`organization_id = app.share_organization_id() and project_id = app.current_share_project_id()
+        and kind = 'requirements'`,
+    }),
   ],
 );
 

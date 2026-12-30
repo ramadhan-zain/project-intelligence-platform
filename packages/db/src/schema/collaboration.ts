@@ -39,6 +39,8 @@ export const CHANGE_REQUEST_STATUSES = [
   "implemented",
   "withdrawn",
 ] as const;
+/** Who raised a change request (T-081, OQ-177). */
+export const CHANGE_REQUEST_ORIGINS = ["user", "agent", "share"] as const;
 /** What an approval decides on (OQ-037); same values as `APPROVAL_TARGETS` in @pip/domain. */
 export const APPROVAL_ENTITY_TYPES = [
   "requirement",
@@ -95,6 +97,17 @@ export const requirements = pgTable(
     check("requirements_approval_status_check", oneOf("approval_status", APPROVAL_STATES)),
     check("requirements_version_check", sql`version >= 1`),
     tenantIsolation(),
+    // A share with `approval` reads a requirement once it has an approved version or a client approval is asked
+    // of its latest version: what a client approves or asks to change (T-081, OQ-178).
+    pgPolicy("share_read", {
+      for: "select",
+      using: sql`app.share_allows(project_id, 'approval') and (
+        exists (select 1 from requirement_versions v
+          where v.requirement_id = requirements.id and v.approval_status = 'approved')
+        or exists (select 1 from approvals a
+          where a.entity_type = 'requirement' and a.entity_id = requirements.id
+            and a.entity_version = requirements.version and a.approval_type = 'client' and a.status = 'pending'))`,
+    }),
   ],
 );
 
@@ -121,6 +134,8 @@ export const requirementVersions = pgTable(
     changedBy: uuid("changed_by")
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
+    /** The approved change request this version came from (T-081, FR-5.9); null for a direct edit. */
+    changeRequestId: uuid("change_request_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -128,6 +143,11 @@ export const requirementVersions = pgTable(
       name: "requirement_versions_requirement_fk",
       columns: [t.requirementId, t.projectId, t.organizationId],
       foreignColumns: [requirements.id, requirements.projectId, requirements.organizationId],
+    }),
+    foreignKey({
+      name: "requirement_versions_change_request_fk",
+      columns: [t.changeRequestId, t.projectId, t.organizationId],
+      foreignColumns: [changeRequests.id, changeRequests.projectId, changeRequests.organizationId],
     }),
     unique("requirement_versions_requirement_version_key").on(t.requirementId, t.version),
     check("requirement_versions_version_check", sql`version >= 1`),
@@ -139,6 +159,14 @@ export const requirementVersions = pgTable(
       sql`(approval_status = 'approved') = (approved_at is not null)`,
     ),
     tenantIsolation(),
+    // A share with `approval` reads approved versions and the version a client approval is asked of (OQ-178).
+    pgPolicy("share_read", {
+      for: "select",
+      using: sql`app.share_allows(project_id, 'approval') and (approval_status = 'approved'
+        or exists (select 1 from approvals a
+          where a.entity_type = 'requirement' and a.entity_id = requirement_versions.requirement_id
+            and a.entity_version = requirement_versions.version and a.approval_type = 'client'))`,
+    }),
   ],
 );
 
@@ -190,10 +218,19 @@ export const changeRequests = pgTable(
     reason: text("reason").notNull().default(""),
     /** What the change affects: a list of `{ entity_type, entity_id?, note? }` (OQ-011). */
     impact: jsonb("impact").notNull().default([]),
+    /**
+     * The requirement content the change asks for: any of `title`, `description`, `acceptance_criteria`,
+     * `priority` (T-081, OQ-176). Approving the change request makes it the requirement's next version.
+     */
+    proposed: jsonb("proposed"),
+    /** The requirement version the proposal starts from; approval needs it to be the latest still. */
+    baseVersion: integer("base_version"),
     status: text("status").notNull().default("draft"),
     createdBy: uuid("created_by")
       .default(sql`app.current_user_id()`)
       .references(() => users.id),
+    /** `user` (REST), `agent` (MCP, agent-generated until a person submits it, BR-012) or `share` (a client). */
+    createdVia: text("created_via").notNull().default("user"),
     ...timestamps,
   },
   (t) => [
@@ -212,9 +249,18 @@ export const changeRequests = pgTable(
     check("change_requests_code_check", sql`code ~ '^CR-[1-9][0-9]*$'`),
     check("change_requests_status_check", oneOf("status", CHANGE_REQUEST_STATUSES)),
     check("change_requests_impact_check", sql`jsonb_typeof(impact) = 'array'`),
+    check("change_requests_proposed_check", sql`proposed is null or jsonb_typeof(proposed) = 'object'`),
+    check("change_requests_base_version_check", sql`base_version is null or base_version >= 1`),
+    check("change_requests_created_via_check", oneOf("created_via", CHANGE_REQUEST_ORIGINS)),
     tenantIsolation(),
     // Drafts stay internal (T-082).
     shareRead(null, "status <> 'draft'"),
+    // A client with `approval` (not `read_only`) raises a change request, submitted at once (T-081, OQ-178).
+    pgPolicy("share_insert", {
+      for: "insert",
+      withCheck: sql`app.share_writes(project_id, 'approval') and organization_id = app.share_organization_id()
+        and status = 'submitted' and created_by = app.current_user_id() and created_via = 'share'`,
+    }),
   ],
 );
 
@@ -334,6 +380,20 @@ export const approvals = pgTable(
     tenantIsolation(),
     // Approvals asked of the client only (T-082).
     shareRead(null, "approval_type = 'client'"),
+    // A client's change request asks the project's organization for its decision (T-081, OQ-178).
+    pgPolicy("share_insert", {
+      for: "insert",
+      withCheck: sql`app.share_writes(project_id, 'approval') and organization_id = app.share_organization_id()
+        and approval_type = 'internal' and entity_type = 'change_request' and status = 'pending'
+        and requested_by = app.current_user_id() and approver_id is null`,
+    }),
+    // A client decides an approval asked of it, once (T-081, OQ-178).
+    pgPolicy("share_update", {
+      for: "update",
+      using: sql`app.share_writes(project_id, 'approval') and approval_type = 'client' and status = 'pending'`,
+      withCheck: sql`app.share_writes(project_id, 'approval') and approval_type = 'client'
+        and status in ('approved', 'rejected') and approver_id = app.current_user_id()`,
+    }),
   ],
 );
 

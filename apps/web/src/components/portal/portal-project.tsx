@@ -4,6 +4,8 @@
 // Overview, milestones, completed deliverables, upcoming work, approvals asked of the client, change requests,
 // release notes and shared documents, each only as far as the share carries it. Nothing internal is ever fetched:
 // the portal routes answer from the share alone, and a revoked share answers 404 on the next request (AC-28).
+// With `approval` the client also reviews and decides approvals asked of it, reads the approved requirements and
+// requests changes to them (T-081, AC-24).
 import {
   getPortalProjectRoute,
   listPortalDocumentsRoute,
@@ -14,11 +16,19 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import {
+  ApprovalDialog,
+  approvalSubject,
+  canApprove,
+  RequestChangeForm,
+  usePortalRequirements,
+} from "@/components/portal/portal-approvals";
 import { StatusPill } from "@/components/projects/status-pill";
 import { PERMISSION_LABELS } from "@/components/sharing/project-shares";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, errorCode, errorMessage } from "@/lib/api";
@@ -59,6 +69,11 @@ export function PortalProject() {
     queryFn: async () => (await api.call(listPortalDocumentsRoute, { params: { projectId } })).items,
     enabled: showDocs,
   });
+  const showRequirements = portal.data?.permissions.includes("approval") ?? false;
+  const requirements = usePortalRequirements(projectId, showRequirements);
+  const [reviewing, setReviewing] = useState<PortalProjectBody["pending_approvals"][number] | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (portal.isPending) return <Skeleton className="h-64" />;
   if (portal.isError) {
@@ -73,6 +88,7 @@ export function PortalProject() {
   const completedMilestones = p.milestones.filter((m) => m.status === "completed");
   const openMilestones = p.milestones.filter((m) => m.status !== "completed" && m.status !== "cancelled");
   const milestoneName = new Map(p.milestones.map((m) => [m.id, m.name]));
+  const writable = canApprove(p.permissions);
 
   return (
     <section className="grid gap-4" aria-label="Client portal">
@@ -100,6 +116,7 @@ export function PortalProject() {
           ))}
         </p>
       </header>
+      {notice ? <Alert>{notice}</Alert> : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title="Milestones" empty="No milestones yet." count={p.milestones.length}>
@@ -133,13 +150,14 @@ export function PortalProject() {
         >
           <ul className="grid gap-2 text-sm">
             {p.pending_approvals.map((a) => (
-              <li key={a.id}>
-                <span className="font-medium">
-                  {a.change_request
-                    ? `${a.change_request.code} ${a.change_request.title}`
-                    : label(a.entity_type)}
+              <li key={a.id} className="flex items-start justify-between gap-3">
+                <span>
+                  <span className="font-medium">{approvalSubject(a)}</span>
+                  <span className="block text-muted-foreground">Asked {day(a.created_at)}</span>
                 </span>
-                <span className="block text-muted-foreground">Asked {day(a.created_at)}</span>
+                <Button size="sm" variant={writable ? "default" : "outline"} onClick={() => setReviewing(a)}>
+                  {writable ? "Review" : "View"}
+                </Button>
               </li>
             ))}
           </ul>
@@ -185,7 +203,28 @@ export function PortalProject() {
           {showTasks ? null : <TasksNotShared />}
         </Section>
 
-        <Section title="Change requests" empty="No change requests." count={p.change_requests.length}>
+        <Section
+          title="Change requests"
+          empty="No change requests."
+          count={p.change_requests.length}
+          aside={
+            writable && !requesting ? (
+              <Button size="sm" variant="ghost" onClick={() => setRequesting(true)}>
+                + Request a change
+              </Button>
+            ) : null
+          }
+        >
+          {requesting ? (
+            <RequestChangeForm
+              projectId={projectId}
+              onCancel={() => setRequesting(false)}
+              onDone={(text) => {
+                setRequesting(false);
+                setNotice(text);
+              }}
+            />
+          ) : null}
           <ul className="grid gap-2 text-sm">
             {p.change_requests.map((c) => (
               <li key={c.id}>
@@ -198,6 +237,33 @@ export function PortalProject() {
             ))}
           </ul>
         </Section>
+
+        {showRequirements ? (
+          <Section
+            title="Approved requirements"
+            empty="No requirements are approved yet."
+            count={requirements.data?.length ?? 0}
+          >
+            {requirements.isError ? (
+              <Alert variant="destructive">Requirements could not be loaded.</Alert>
+            ) : (
+              <ul className="grid gap-2 text-sm">
+                {(requirements.data ?? []).map((r) => (
+                  <li key={r.id}>
+                    <span className="font-mono text-xs text-muted-foreground">{r.code}</span>{" "}
+                    <span className="font-medium">{r.title}</span>{" "}
+                    <span className="text-muted-foreground">v{r.version}</span>
+                    {r.acceptance_criteria ? (
+                      <span className="block whitespace-pre-wrap text-muted-foreground">
+                        {r.acceptance_criteria}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        ) : null}
 
         <Section title="Release notes" empty="No releases yet." count={p.releases.length}>
           <ul className="grid gap-2 text-sm">
@@ -243,6 +309,17 @@ export function PortalProject() {
           </ul>
         )}
       </Section>
+
+      <ApprovalDialog
+        projectId={projectId}
+        approval={reviewing}
+        writable={writable}
+        onClose={() => setReviewing(null)}
+        onDone={(text) => {
+          setReviewing(null);
+          setNotice(text);
+        }}
+      />
     </section>
   );
 }
@@ -268,17 +345,20 @@ function Section({
   title,
   empty,
   count,
+  aside,
   children,
 }: {
   title: string;
   empty: string;
   count: number;
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle className="text-base">{title}</CardTitle>
+        {aside}
       </CardHeader>
       <CardContent className="grid gap-2">
         {count === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : null}

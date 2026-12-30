@@ -7,6 +7,7 @@ import {
   linkRequirementTaskRoute,
   listTasksRoute,
   REQUIREMENT_SET_STATUSES,
+  requestApprovalRoute,
   TASK_PRIORITIES,
   unlinkRequirementTaskRoute,
   updateRequirementRoute,
@@ -15,6 +16,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { RequirementChangeRequests } from "@/components/change-requests/requirement-change-requests";
 import { RequirementDesigns } from "@/components/design/requirement-designs";
 import { StatusPill } from "@/components/projects/status-pill";
 import { RequirementQa } from "@/components/qa/requirement-qa";
@@ -38,9 +40,10 @@ export function useRequirement(projectId: string, requirementId: string) {
 }
 
 /**
- * One requirement (T-080): its latest version, approval, status and linked tasks. Managers edit it (each edit the
- * next version, a draft: the approved one stays as it was, AC-11), approve or reject the latest version, and set
- * it implemented, verified or obsolete; task writers link tasks (AC-12).
+ * One requirement (T-080): its latest version, approval, status and linked tasks. Managers edit it until a version
+ * is approved (each edit the next version, a draft, AC-11), then change it only through a change request (T-081,
+ * BR-011); they approve or reject the latest version, ask for an approval of it (internal or of the client), and
+ * set it implemented, verified or obsolete; task writers link tasks (AC-12).
  */
 export function RequirementDetailView() {
   const { orgSlug, projectId, requirementId } = useParams<{
@@ -85,9 +88,12 @@ export function RequirementDetailView() {
         {r.priority ? <Badge className="bg-card">priority {r.priority}</Badge> : null}
         <span className="ml-auto flex gap-2">
           <Button asChild variant="ghost">
+            <Link href={`${base}/requirements/${r.id}/trace`}>Traceability</Link>
+          </Button>
+          <Button asChild variant="ghost">
             <Link href={`${base}/requirements/${r.id}/versions`}>History · v{r.version}</Link>
           </Button>
-          {r.can_edit && !editing ? (
+          {r.can_edit && !r.change_request_required && !editing ? (
             <Button variant="outline" onClick={() => setEditing(true)}>
               Edit
             </Button>
@@ -122,7 +128,7 @@ export function RequirementDetailView() {
                   },
                   { ifMatch: r.version },
                 ),
-              r.approval_status === "approved" ? `Saved as v${r.version + 1}, a draft.` : "Saved.",
+              "Saved.",
             );
             if (saved) setEditing(false);
           }}
@@ -134,8 +140,40 @@ export function RequirementDetailView() {
         </div>
       )}
 
-      {r.can_decide || r.can_edit ? (
+      {r.can_decide || r.can_edit || r.can_request_approval ? (
         <div className="flex flex-wrap items-center gap-2">
+          {r.can_request_approval && r.approval_status === "not_requested" ? (
+            <Button
+              variant="outline"
+              onClick={() =>
+                change(async () => {
+                  await api.call(requestApprovalRoute, {
+                    params: { projectId },
+                    body: { entity_type: "requirement", entity_id: r.id, approval_type: "internal" },
+                  });
+                  return api.call(getRequirementRoute, { params: { requirementId: r.id } });
+                }, `Approval of v${r.version} requested.`)
+              }
+            >
+              Ask for approval
+            </Button>
+          ) : null}
+          {r.can_request_approval ? (
+            <Button
+              variant="outline"
+              onClick={() =>
+                change(async () => {
+                  await api.call(requestApprovalRoute, {
+                    params: { projectId },
+                    body: { entity_type: "requirement", entity_id: r.id, approval_type: "client" },
+                  });
+                  return api.call(getRequirementRoute, { params: { requirementId: r.id } });
+                }, `The client is asked to approve v${r.version}.`)
+              }
+            >
+              Ask client to approve
+            </Button>
+          ) : null}
           {r.can_decide ? (
             <>
               <Button onClick={() => setDeciding("approved")}>Approve v{r.version}</Button>
@@ -176,6 +214,8 @@ export function RequirementDetailView() {
           ) : null}
         </div>
       ) : null}
+
+      <RequirementChangeRequests projectId={projectId} requirement={r} base={base} />
 
       <LinkedTasks requirement={r} base={base} onChange={change} />
 
@@ -248,12 +288,6 @@ function EditForm({
 
   return (
     <form onSubmit={submit} className="grid gap-3 rounded-md border p-3" aria-label="Edit requirement">
-      {r.approval_status === "approved" ? (
-        <Alert>
-          v{r.version} is approved and stays as it is: saving makes v{r.version + 1}, a draft to approve
-          again.
-        </Alert>
-      ) : null}
       <label htmlFor="req-title" className="text-sm font-medium">
         Title
       </label>
@@ -318,7 +352,7 @@ function DecisionDialog({
       title={`${verb} ${r.code} v${r.version}?`}
       description={
         decision === "approved"
-          ? "The approved version can no longer change; later edits make a new version."
+          ? "The approved version can no longer change; later changes need an approved change request."
           : "The version stays in history as rejected; an edit makes a new version."
       }
     >

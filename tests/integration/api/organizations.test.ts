@@ -284,6 +284,80 @@ describe("GET/PATCH /api/organizations/:orgId (R-03)", () => {
     const { m, orgId } = await team();
     const res = await call("PATCH", org(orgId), m.cookie, { name: "Mine" }, { "if-match": "1" });
     expect(res.statusCode).toBe(403);
+    const zone = await call(
+      "PATCH",
+      org(orgId),
+      m.cookie,
+      { settings: { time_zone: "Asia/Jakarta" } },
+      { "if-match": "1" },
+    );
+    expect(zone.statusCode).toBe(403);
+  });
+});
+
+describe("PATCH /api/organizations/:orgId settings.time_zone (T-126, OQ-180, OQ-183)", () => {
+  it("sets, changes and clears the report time zone with If-Match, keeping other settings keys", async () => {
+    const { o, a, orgId } = await team();
+    await owner`update organizations set settings = '{"other": 1}'::jsonb where id = ${orgId}`;
+
+    const set = await call(
+      "PATCH",
+      org(orgId),
+      o.cookie,
+      { settings: { time_zone: "Asia/Kolkata" } },
+      { "if-match": "1" },
+    );
+    expect(set.statusCode).toBe(200);
+    expect(set.json()).toMatchObject({ settings: { other: 1, time_zone: "Asia/Kolkata" }, version: 2 });
+
+    const same = await call(
+      "PATCH",
+      org(orgId),
+      a.cookie,
+      { settings: { time_zone: "Asia/Kolkata" } },
+      { "if-match": "2" },
+    );
+    expect(same.json().version).toBe(2);
+
+    const utc = await call(
+      "PATCH",
+      org(orgId),
+      a.cookie,
+      { settings: { time_zone: "UTC" } },
+      { "if-match": "2" },
+    );
+    expect(utc.json()).toMatchObject({ settings: { other: 1, time_zone: "UTC" }, version: 3 });
+
+    const cleared = await call(
+      "PATCH",
+      org(orgId),
+      o.cookie,
+      { settings: { time_zone: null } },
+      { "if-match": "3" },
+    );
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json().settings).toEqual({ other: 1 });
+    expect(cleared.json().version).toBe(4);
+
+    const [row] = await owner`select settings from organizations where id = ${orgId}`;
+    expect(row?.settings).toEqual({ other: 1 });
+  });
+
+  it("refuses an unknown time zone or settings key (400 validation_failed) and changes nothing", async () => {
+    const { o, orgId } = await team();
+    for (const settings of [
+      { time_zone: "Mars/Olympus_Mons" },
+      { time_zone: "" },
+      { time_zone: 7 },
+      { other: "x" },
+      {},
+    ]) {
+      const res = await call("PATCH", org(orgId), o.cookie, { settings }, { "if-match": "1" });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toBe("validation_failed");
+    }
+    const after = await call("GET", org(orgId), o.cookie);
+    expect(after.json()).toMatchObject({ settings: {}, version: 1 });
   });
 });
 

@@ -24,7 +24,7 @@ const dev = randomUUID();
 const viewer = randomUUID();
 const repo = randomUUID();
 const ids = { source: "", native: "", elsewhere: "" };
-const tokens = { write: "", read: "", viewer: "" };
+const tokens = { write: "", read: "", viewer: "", personWrite: "" };
 
 let mcp: ReturnType<typeof buildMcpServer>;
 let mcpUrl: URL;
@@ -142,12 +142,19 @@ beforeAll(async () => {
   };
   await owner`insert into organization_members (organization_id, user_id, role, status)
     values (${org}, ${person.userId}, 'owner', 'active')`;
+  tokens.personWrite = await issue(person.userId, ["read", "write"]);
 });
 
 afterAll(async () => {
   for (const client of clients) await client.close().catch(() => {});
   if (mcp) await new Promise((resolve) => mcp.close(resolve));
   await api?.close();
+  // An approved requirement version is frozen by a trigger, the owner included: skip triggers for this one
+  // transaction-local delete.
+  await owner.begin(async (t) => {
+    await t`set local session_replication_role = replica`;
+    await t`delete from requirement_versions where organization_id = ${org}`;
+  });
   for (const table of [
     "sync_results",
     "project_events",
@@ -156,6 +163,9 @@ afterAll(async () => {
     "task_comments",
     "task_versions",
     "tasks",
+    "approvals",
+    "change_requests",
+    "requirements",
     "repository_integrations",
     "repositories",
     "project_members",
@@ -335,14 +345,66 @@ describe("agent writes are stored as the agent's and audited (BR-012, AC-16, AC-
     ]);
   });
 
-  it("create_change_request is not available before release 4", async () => {
-    const result = await call(tokens.write as string, "create_change_request", {
-      requirement_id: randomUUID(),
-      description: "Retry twice",
+  it("create_change_request stores a draft change request, the agent's, audited (T-081, OQ-176)", async () => {
+    const [approved] = await owner`insert into requirements (organization_id, project_id, code, title,
+        acceptance_criteria, status, approval_status)
+      values (${org}, ${project}, 'REQ-1', 'Pay by card', 'Retried once', 'approved', 'approved') returning id`;
+    await owner`insert into requirement_versions (organization_id, project_id, requirement_id, version, title,
+        description, acceptance_criteria, status, approval_status, approved_at)
+      values (${org}, ${project}, ${approved?.id}, 1, 'Pay by card', '', 'Retried once', 'approved', 'approved',
+        now())`;
+    const [draft] = await owner`insert into requirements (organization_id, project_id, code, title)
+      values (${org}, ${project}, 'REQ-2', 'Receipts') returning id`;
+    const args = {
+      requirement_id: approved?.id as string,
+      description: "Retry declined cards twice\n\nBanks decline the first try.",
       reason: "Fewer lost sales",
-      impact: [],
+      impact: [{ entity_type: "task", entity_id: ids.source, note: "Retry job" }],
+      proposed: { acceptance_criteria: "Retried twice" },
+    };
+
+    // A developer's token: the role may not raise change requests.
+    expect(await call(tokens.write as string, "create_change_request", args)).toMatchObject({
+      isError: true,
+      body: { error: "forbidden" },
     });
-    expect(result).toMatchObject({ isError: true, body: { error: "unavailable" } });
+    expect(
+      await call(tokens.personWrite as string, "create_change_request", {
+        ...args,
+        requirement_id: randomUUID(),
+      }),
+    ).toMatchObject({ isError: true, body: { error: "not_found" } });
+    expect(
+      await call(tokens.personWrite as string, "create_change_request", {
+        ...args,
+        requirement_id: draft?.id,
+      }),
+    ).toMatchObject({ isError: true, body: { error: "invalid_arguments" } });
+
+    const result = await call(tokens.personWrite as string, "create_change_request", args);
+    expect(result).toMatchObject({
+      body: {
+        change_request: { code: "CR-1", status: "draft", requirement_id: approved?.id, base_version: 1 },
+      },
+    });
+    const [stored] = await owner`select title, created_via, created_by, proposed, status from change_requests
+      where requirement_id = ${approved?.id as string}`;
+    expect({ ...stored }).toEqual({
+      title: "Retry declined cards twice",
+      created_via: "agent",
+      created_by: person.userId,
+      proposed: { acceptance_criteria: "Retried twice" },
+      status: "draft",
+    });
+    const [entry] = await audit("change_request.created");
+    expect(entry).toMatchObject({
+      actor_type: "agent",
+      actor_id: person.userId,
+      target_type: "change_request",
+    });
+    // The requirement is unchanged until a person submits it and it is approved.
+    const [req] = await owner`select version from requirements where id = ${approved?.id as string}`;
+    expect(req?.version).toBe(1);
   });
 });
 

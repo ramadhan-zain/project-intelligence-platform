@@ -3,9 +3,10 @@
 // change is a new contract version: additive → minor, anything else → major.
 import { z } from "zod";
 import { CommitSha } from "../adapter/canonical.js";
+import { TASK_PRIORITIES } from "../api/tasks.js";
 import { CanonicalTaskStatus } from "../enums.js";
 
-export const MCP_TOOLS_CONTRACT_VERSION = "1.3";
+export const MCP_TOOLS_CONTRACT_VERSION = "1.4";
 
 /** Requirement statuses (FR-2.3), as the requirements table holds them. */
 export const MCP_REQUIREMENT_STATUSES = [
@@ -173,6 +174,8 @@ export const PublishProgressInput = z.strictObject({
 
 export const CreateChangeRequestInput = z.strictObject({
   requirement_id: Id,
+  /** Default: the description's first line. */
+  title: z.string().trim().min(1).max(500).optional(),
   description: Text(20_000),
   reason: Text(5_000),
   impact: z
@@ -184,6 +187,15 @@ export const CreateChangeRequestInput = z.strictObject({
       }),
     )
     .max(100),
+  /** The requirement content asked for (T-081, OQ-176); absent fields stay as they are. */
+  proposed: z
+    .strictObject({
+      title: z.string().trim().min(1).max(500).optional(),
+      description: z.string().max(100_000).optional(),
+      acceptance_criteria: z.string().max(100_000).optional(),
+      priority: z.enum(TASK_PRIORITIES).nullable().optional(),
+    })
+    .optional(),
 });
 
 export const SubmitImplementationSummaryInput = z.strictObject({
@@ -219,7 +231,8 @@ export const MCP_WRITE_TOOLS = {
   create_change_request: {
     title: "Create change request",
     description:
-      "Propose a change to an approved requirement. Not available before release 4: answers `unavailable`.",
+      "Propose a change to a requirement with an approved version: description, reason, impact and the content " +
+      "asked for. Stored as a draft change request, agent-generated, until a person submits it.",
     input: CreateChangeRequestInput,
   },
   submit_implementation_summary: {

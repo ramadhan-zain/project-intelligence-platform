@@ -30,6 +30,8 @@ export interface Organization {
 export interface OrganizationPatch {
   name?: string;
   slug?: string;
+  /** `settings.time_zone`: a name sets it, null removes it (UTC), undefined keeps it (OQ-183). */
+  timeZone?: string | null;
 }
 
 export interface Member {
@@ -162,8 +164,9 @@ export async function createOrganization(
 }
 
 /**
- * Renames the current organization or changes its slug if `expectedVersion` is current; bumps the version. A
- * patch that changes nothing writes nothing. Throws `VersionConflictError` or `SlugTakenError`.
+ * Renames the current organization, changes its slug or its `settings.time_zone` (other settings keys kept) if
+ * `expectedVersion` is current; bumps the version. A patch that changes nothing writes nothing. Throws
+ * `VersionConflictError` or `SlugTakenError`.
  */
 export async function updateOrganization(
   tx: TenantTransaction,
@@ -178,9 +181,13 @@ export async function updateOrganization(
   if (!current) return null;
   if (current.version !== expectedVersion) throw new VersionConflictError(current);
 
-  const changes: OrganizationPatch = {};
+  const changes: { name?: string; slug?: string; settings?: Record<string, unknown> } = {};
   if (patch.name !== undefined && patch.name !== current.name) changes.name = patch.name;
   if (patch.slug !== undefined && patch.slug !== current.slug) changes.slug = patch.slug;
+  if (patch.timeZone !== undefined && patch.timeZone !== (current.settings.time_zone ?? null)) {
+    const { time_zone: _, ...rest } = current.settings;
+    changes.settings = patch.timeZone === null ? rest : { ...rest, time_zone: patch.timeZone };
+  }
   if (Object.keys(changes).length === 0) return current;
 
   try {

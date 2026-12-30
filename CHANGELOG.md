@@ -381,6 +381,26 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   Markdown with a category and the page as source, owned by Notion, a change being the next version. The token is
   stored encrypted and never answered. REST contract 1.28 (`docs/integrations/notion.md`; FR-11.7, FR-11.1,
   OQ-151, OQ-175) [T-097].
+- **Change requests and approvals:** a change request against an approved requirement carries a reason, its
+  impact and the proposed content; submitted, it is approved or rejected by an owner, admin or manager, and
+  approving makes the requirement's next version, approved, with every version before kept. Managers ask for an
+  approval inside the organization or of the client; a client whose share has _Approvals_ decides those in the
+  portal and raises change requests there, audited in the project's organization. MCP `create_change_request`
+  now stores a draft change request. REST contract 1.29, MCP tools contract 1.4 (FR-5.8, FR-5.9, FR-2.9, BR-011,
+  AC-24; OQ-176 – OQ-178) [T-081].
+- **Structured reports:** every project that is not archived gets a daily development summary, milestone,
+  requirement change, outstanding approval and QA status report each morning at 08:00, and a weekly project
+  summary on Monday, in the organization's time zone (`settings.time_zone`, default UTC). The worker also keeps
+  generated documents up to date: project overview, repository overview, current development state, release notes
+  and technical summary. All are `generated` documents built from the platform's records, with no LLM call
+  (FR-12.3, FR-12.4, FR-11.6; OQ-029, OQ-179 – OQ-182) [T-087].
+- **Report time zone:** owners and admins pick the organization's report time zone in general settings;
+  `PATCH /api/organizations/:orgId` takes `settings.time_zone` (an IANA name, `null` for UTC) with `If-Match` and
+  refuses an unknown name with `400 validation_failed`; REST contract 1.30 (FR-12.3, OQ-180, OQ-183) [T-126].
+- **Traceability chain:** each requirement's _Traceability_ page shows its chain, design specification → tasks →
+  branch / pull request → merged → QA result → client acceptance, every step done, in progress, failed or a gap,
+  with each linked task's own delivery and QA; a missing link is shown as a gap, never hidden. Document writers
+  link specification documents to a requirement there. REST contract 1.31 (FR-5.10; OQ-184 – OQ-187) [T-085].
 
 ### Changed
 
@@ -391,6 +411,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   behind); the release workflow refuses a tag that differs from the manifests [T-115].
 - Repository names in lists, activity and context are the part after the last `/`, for GitLab's nested groups
   [T-095].
+- A requirement with an approved version no longer takes content edits (`409 change_request_required`): it
+  changes through an approved change request (BR-011, OQ-176) [T-081].
 
 ### Fixed
 
@@ -446,6 +468,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   `0031_notifications` (three tables), `0032_gitlab_provider` (a lookup function, `gitlab` allowed as provider)
   and `0033_documentation_sources` (one table): applied by the `migrate` service, or `make db-migrate` locally,
   before starting the apps, the worker and the MCP server [T-082, T-086, T-095, T-097].
+- New migration `0034_change_requests` (columns on `change_requests` and `requirement_versions`, share write
+  policies, a trigger, lookup functions): applied by the `migrate` service, or `make db-migrate` locally, before
+  starting the apps and the MCP server [T-081].
 - GitLab: set `GITLAB_WEBHOOK_SECRET` for the API (`/api/webhooks/gitlab` is served only with it) and
   `GITLAB_TOKEN` (and `GITLAB_API_URL` for self-managed) for the worker (`docs/integrations/gitlab.md`) [T-095].
 - GitHub App: subscribe to the **Issues** event for issue-sourced tasks [T-096].

@@ -38,6 +38,10 @@
       "source": "./src/jobs/notifications.ts",
       "default": "./dist/jobs/notifications.js"
     },
+    "./jobs/reports": {
+      "source": "./src/jobs/reports/index.ts",
+      "default": "./dist/jobs/reports/index.js"
+    },
     "./jobs/retention": {
       "source": "./src/jobs/retention.ts",
       "default": "./dist/jobs/retention.js"

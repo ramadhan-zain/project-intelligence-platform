@@ -145,10 +145,12 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 ## AC-11 — Requirement changes preserve their history
 
 * **Setup:** data set (`REQ-1` versions 1 and 2). Screens: the project's *Requirements* (T-080).
-* **Steps:** open `REQ-1`'s *History*; as Paul *Edit* its description and save; open the history again.
-* **Expected:** version 1 (*Visa only*), version 2 (approved) and the new version 3, each with its author and
-  time; the approved version stays version 2 until version 3 is approved (the requirement says so, with
-  *Compare*); the diff of 2 → 3 shows the description lines removed and added.
+* **Steps:** open `REQ-1`'s *History*; as Paul, on `REQ-1` (approved, so *Edit* is gone, T-081), *+ Propose change*
+  with a new description and *Submit for decision*; *Approve* the change request; open the history again.
+* **Expected:** version 1 (*Visa only*), version 2 (approved) and the new version 3, approved through the change
+  request, each with its author and time; version 2 is unchanged and stays the requirement until the change
+  request is approved; *made v3* on the change request opens the diff of 2 → 3, the description lines removed and
+  added.
 * **Result:** not run
 
 ## AC-12 — Requirements can be linked to implementation tasks
@@ -279,11 +281,17 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-24 — Clients can submit approvals and change requests
 
-* **Setup:** data set; the share extended with approval rights. Delivered by T-081 (R4).
-* **Steps:** as Cleo approve `REQ-2`; submit a change request "Retry twice" against `REQ-1`.
-* **Expected:** the approval and the change request are stored with Cleo as author, audited, and shown to Paul
-  for decision; `REQ-1` does not change until the request is accepted.
-* **Result:** not run — waits for T-081
+* **Setup:** data set; as Paul add *Approvals* to the *Checkout* share with Globex (project settings, *Sharing*).
+  Delivered by T-081 (R4).
+* **Steps:** as Paul open `REQ-2` and *Ask client to approve*; as Cleo open *Checkout* in the portal, *Review*
+  `REQ-2` under *Pending approvals* and *Approve* it with a comment; as Cleo *+ Request a change* "Retry twice"
+  against `REQ-1` with new acceptance criteria and send it; as Paul open `REQ-1`.
+* **Expected:** the approval is stored with Cleo as approver and the change request (`CR-n`, *raised by the
+  client*, submitted) with Cleo as author, both in Acme's audit log with Cleo as actor (`approval.approved`,
+  `change_request.created`, `change_request.submitted`); Paul sees the change request on `REQ-1` with *Approve* and
+  *Reject*; `REQ-1` does not change until Paul approves it, which makes its next version, approved. With the share
+  back to *Tasks* only, Cleo has no *Review* decision and no *Request a change*, and the API answers `403`.
+* **Result:** not run
 
 ## AC-25 — Management can view authorized cross-project reports
 

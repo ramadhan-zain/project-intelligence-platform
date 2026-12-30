@@ -213,6 +213,8 @@ export function registerShareRoutes(app: FastifyInstance, { db }: ShareDeps): vo
         id: a.id,
         entity_type: a.entityType,
         change_request: a.changeRequest,
+        requirement: a.requirement,
+        milestone: a.milestone,
         created_at: iso(a.createdAt),
       })),
       change_requests: overview.changeRequests.map((c) => ({

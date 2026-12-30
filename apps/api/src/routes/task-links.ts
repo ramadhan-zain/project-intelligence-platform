@@ -40,7 +40,10 @@ const taskNotFound = () => new HttpError("not_found", "Task not found");
 const DEFAULT_BRANCH = "\u0000default";
 
 /** The task's links and delivery state (OQ-103). */
-export async function readTaskGit(tx: TenantTransaction, task: Task): Promise<TaskGitActivity> {
+export async function readTaskGit(
+  tx: TenantTransaction,
+  task: Pick<Task, "id" | "status">,
+): Promise<TaskGitActivity> {
   const links = await listTaskGitLinks(tx, task.id);
   const inputs = await taskDeliveryInputs(tx, task.id);
   const state = deriveBranchState({

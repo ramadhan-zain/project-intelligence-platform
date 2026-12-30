@@ -64,14 +64,14 @@ const tenant = (principal: Principal, orgId: string) => ({ orgId, userId: princi
 const documentNotFound = () => new HttpError("not_found", "Document not found");
 const iso = (d: Date) => d.toISOString();
 
-const readable = (s: ProjectStanding, visibility: string, createdBy: string | null) =>
+export const readable = (s: ProjectStanding, visibility: string, createdBy: string | null) =>
   can(s.actor, "document.read", {
     ...s.resource,
     document: { visibility: visibility as DocumentVisibility, createdBy },
   });
 
 /** The visibilities the caller reads in the project, through the same evaluator as one document. */
-function reachOf(s: ProjectStanding): DocumentReach {
+export function reachOf(s: ProjectStanding): DocumentReach {
   return {
     visibilities: DOCUMENT_VISIBILITIES.filter((v) => v !== "private" && readable(s, v, null)),
     privateOf: readable(s, "private", s.actor.userId) ? s.actor.userId : null,

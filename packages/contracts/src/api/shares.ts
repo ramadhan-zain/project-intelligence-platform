@@ -110,6 +110,12 @@ export const PortalProject = z.object({
       id: z.uuid(),
       entity_type: z.string(),
       change_request: z.object({ id: z.uuid(), code: z.string(), title: z.string() }).nullable(),
+      /** The requirement version asked about (T-081). */
+      requirement: z
+        .object({ id: z.uuid(), code: z.string(), title: z.string(), version: z.number().int().positive() })
+        .nullable(),
+      /** The milestone asked about, for a deliverable (T-081). */
+      milestone: z.object({ id: z.uuid(), name: z.string() }).nullable(),
       created_at: Iso,
     }),
   ),
