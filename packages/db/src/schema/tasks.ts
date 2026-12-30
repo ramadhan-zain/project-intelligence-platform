@@ -16,7 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { projectEvents } from "./events.js";
-import { oneOf, tenantIsolation, timestamps } from "./shared.js";
+import { oneOf, shareRead, tenantIsolation, timestamps } from "./shared.js";
 import { organizationMembers, projects, repositoryIntegrations, users } from "./tenancy.js";
 
 // Values of the canonical task (docs/fsd/adapter-contract.md), owned by `@pip/contracts` (T-011).
@@ -50,6 +50,7 @@ export const milestones = pgTable(
     index("milestones_project_idx").on(t.projectId),
     check("milestones_status_check", oneOf("status", MILESTONE_STATUSES)),
     tenantIsolation(),
+    shareRead(null),
   ],
 );
 
@@ -132,6 +133,7 @@ export const tasks = pgTable(
     unique("tasks_project_source_external_key").on(t.projectId, t.source, t.externalId),
     check("tasks_type_check", oneOf("type", TASK_TYPES)),
     check("tasks_status_check", oneOf("status", CANONICAL_TASK_STATUSES)),
+    shareRead("task_visibility"),
     check("tasks_priority_check", oneOf("priority", TASK_PRIORITIES)),
     check(
       "tasks_source_type_check",

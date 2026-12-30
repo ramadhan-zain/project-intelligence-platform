@@ -15,6 +15,33 @@ const GITHUB_FULL_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/(?!\.{
 /** The URL a GitHub repository is stored under (OQ-076). */
 export const githubRepositoryUrl = (externalId: string) => `https://github.com/${externalId}`;
 
+/**
+ * GitLab `group[/subgroup…]/project` (FR-4.10, OQ-173): two to twenty segments of letters, digits, `_`, `.`, `-`,
+ * none starting or ending with `.` or `-`.
+ */
+const GITLAB_PATH =
+  /^(?:[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_])?\/){1,19}[A-Za-z0-9_](?:[A-Za-z0-9_.-]{0,253}[A-Za-z0-9_])?$/;
+
+/** The URL a repository is stored under when none is given: `https://github.com/…` or `https://gitlab.com/…`. */
+export function repositoryUrl(provider: RepositoryProvider, externalId: string): string {
+  return provider === "gitlab" ? `https://gitlab.com/${externalId}` : githubRepositoryUrl(externalId);
+}
+
+/**
+ * Whether `url` names the repository: GitHub `https://github.com/<external_id>`; GitLab any `https://` host
+ * (self-managed instances) whose path is `/<external_id>`. Case-insensitive, optional trailing `/` or `.git`.
+ */
+export function repositoryUrlMatches(provider: RepositoryProvider, url: string, externalId: string): boolean {
+  if (provider === "github") return githubUrlMatches(url, externalId);
+  const bare = url.replace(/(?:\.git|\/)$/, "");
+  try {
+    const parsed = new URL(bare);
+    return parsed.protocol === "https:" && parsed.pathname.toLowerCase() === `/${externalId.toLowerCase()}`;
+  } catch {
+    return false;
+  }
+}
+
 /** A GitHub URL names the repository when it is `https://github.com/<external_id>`, case-insensitive, with an
  * optional trailing `/` or `.git` (OQ-076). */
 export function githubUrlMatches(url: string, externalId: string): boolean {
@@ -33,9 +60,9 @@ export const Repository = z.object({
   id: z.uuid(),
   project_id: z.uuid(),
   provider: RepositoryProvider,
-  /** The provider's repository id; GitHub `owner/name`. */
+  /** The provider's repository id; GitHub `owner/name`, GitLab `group[/subgroup…]/project`. */
   external_id: z.string(),
-  /** The part of `external_id` after `/`, shown where a screen names the repository (OQ-076). */
+  /** The part of `external_id` after the last `/`, shown where a screen names the repository (OQ-076). */
   name: z.string(),
   url: z.url(),
   default_branch: z.string(),
@@ -58,11 +85,15 @@ export type ListRepositoriesQuery = z.infer<typeof ListRepositoriesQuery>;
 export const RegisterRepositoryBody = z
   .object({
     provider: RepositoryProvider,
-    external_id: z.string().trim().regex(GITHUB_FULL_NAME, "Expected owner/name"),
+    external_id: z.string().trim().max(1000),
     url: z.url({ protocol: /^https$/ }).optional(),
     default_branch: BranchName.default("main"),
   })
-  .refine((b) => b.url === undefined || githubUrlMatches(b.url, b.external_id), {
+  .refine((b) => (b.provider === "gitlab" ? GITLAB_PATH : GITHUB_FULL_NAME).test(b.external_id), {
+    message: "Expected owner/name (GitHub) or group/project (GitLab)",
+    path: ["external_id"],
+  })
+  .refine((b) => b.url === undefined || repositoryUrlMatches(b.provider, b.url, b.external_id), {
     message: "url does not name the repository in external_id",
     path: ["url"],
   });

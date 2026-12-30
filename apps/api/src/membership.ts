@@ -3,6 +3,7 @@
 import {
   type Database,
   findProjectOrganization,
+  findProjectShares,
   findRepositoryScope,
   findTaskScope,
   getProject,
@@ -17,6 +18,7 @@ import {
   type MembershipStatus,
   type OrganizationRole,
   type Resource,
+  type SharePermission,
 } from "@pip/domain";
 import { HttpError } from "./errors.js";
 import type { Principal } from "./principal.js";
@@ -168,4 +170,58 @@ export async function requireRepository(
       throw new HttpError("not_found", "Repository not found");
     throw err;
   }
+}
+
+/** A member of an organization a project is shared with, reaching it through that live share (T-082). */
+export interface ShareStanding {
+  shareId: string;
+  /** The caller's own organization, which holds the share: the tenant of every portal read (BR-015). */
+  orgId: string;
+  /** The project's organization. */
+  projectOrgId: string;
+  projectId: string;
+  permissions: SharePermission[];
+  /** The caller's grants with this share; `can` decides through its flags (OQ-052). */
+  actor: Actor;
+  resource: Resource;
+}
+
+/**
+ * The live share through which the caller reaches `projectId`, read again on every request so a revoked share or
+ * an ended membership answers `404 not_found` at once (AC-28, NFR-17). An API token reaches only shares held by
+ * its own organization (OQ-137). Members of the project's own organization use `requireProject` instead.
+ */
+export async function requireShare(
+  db: Database,
+  principal: Caller,
+  projectId: string,
+): Promise<ShareStanding> {
+  const grants = await findProjectShares(db, principal.userId, projectId);
+  const grant = principal.token
+    ? grants.find((g) => g.sharedWithOrganizationId === principal.token?.organizationId)
+    : grants[0];
+  if (!grant) throw new HttpError("not_found", "Project not found");
+  const { actor } = await loadActor(db, principal);
+  const withShare: Actor = {
+    ...actor,
+    shares: [
+      {
+        projectId,
+        organizationId: grant.sharedWithOrganizationId,
+        permissions: grant.permissions,
+        revokedAt: null,
+      },
+    ],
+  };
+  const resource: Resource = { organizationId: grant.organizationId, projectId };
+  if (!can(withShare, "project.read", resource)) throw new HttpError("not_found", "Project not found");
+  return {
+    shareId: grant.shareId,
+    orgId: grant.sharedWithOrganizationId,
+    projectOrgId: grant.organizationId,
+    projectId,
+    permissions: grant.permissions,
+    actor: withShare,
+    resource,
+  };
 }

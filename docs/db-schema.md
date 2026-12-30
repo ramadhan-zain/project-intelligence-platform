@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`, `0028_design_reference_feedback.sql`, `0029_qa_result_bugs.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`, `0028_design_reference_feedback.sql`, `0029_qa_result_bugs.sql`, `0030_client_portal.sql`, `0031_notifications.sql`, `0032_gitlab_provider.sql`, `0033_documentation_sources.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -94,6 +94,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, null) and approval_type = 'client'`
 
 ## audit_log
 
@@ -202,6 +203,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, null) and status <> 'draft'`
 
 ## commits
 
@@ -461,6 +463,41 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
+## documentation_sources
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| provider | text | no |  |  |
+| name | text | no |  |  |
+| configuration | jsonb | no | `'{}'::jsonb` |  |
+| token_key_id | text | no |  |  |
+| token_ciphertext | bytea | no |  |  |
+| status | text | no | `'pending'` |  |
+| last_synced_at | timestamp with time zone | yes |  |  |
+| last_error | text | yes |  |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `documentation_sources_id_project_organization_key` (id, project_id, organization_id)
+- foreign key `documentation_sources_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `documentation_sources_provider_check`: `provider in ('notion')`
+- check `documentation_sources_status_check`: `status in ('pending', 'active', 'error', 'removed')`
+- check `documentation_sources_token_key_id_check`: `token_key_id ~ '^[0-9a-f]{16}$'`
+- index `documentation_sources_project_idx` (project_id)
+- index `documentation_sources_token_key_idx` (token_key_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
 ## documents
 
 RLS: enabled
@@ -519,6 +556,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, 'document_visibility') and visibility = 'shared' and deleted_at is null`
 
 ## implementation_summaries
 
@@ -671,6 +709,80 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, null)`
+
+## notification_cursors
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| organization_id | uuid | no |  | PK → organizations.id |
+| scanned_until | timestamp with time zone | no |  |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## notification_preferences
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| user_id | uuid | no |  | → users.id |
+| project_id | uuid | yes |  |  |
+| muted | boolean | no | `false` |  |
+| disabled_kinds | text[] | no | `'{}'::text[]` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique index `notification_preferences_scope_key` (organization_id, user_id, coalesce("project_id", '00000000-0000-0000-0000-000000000000'::uuid))
+- foreign key `notification_preferences_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `notification_preferences_kinds_check`: `disabled_kinds <@ array['task_assigned', 'task_completed', 'task_blocked', 'pull_request_merged', 'qa_failed', 'requirement_changed', 'approval_pending', 'milestone_changed']::text[]`
+- check `notification_preferences_muted_check`: `not muted or project_id is not null`
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## notifications
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| user_id | uuid | no |  | → users.id |
+| kind | text | no |  |  |
+| entity_type | text | no |  |  |
+| entity_id | uuid | no |  |  |
+| title | text | no |  |  |
+| detail | jsonb | no | `'{}'::jsonb` |  |
+| actor_id | uuid | yes |  | → users.id |
+| source_key | text | no |  |  |
+| occurred_at | timestamp with time zone | no |  |  |
+| read_at | timestamp with time zone | yes |  |  |
+| suppressed | boolean | no | `false` |  |
+| created_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `notifications_user_source_key` (user_id, source_key)
+- foreign key `notifications_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `notifications_kind_check`: `kind in ('task_assigned', 'task_completed', 'task_blocked', 'pull_request_merged', 'qa_failed', 'requirement_changed', 'approval_pending', 'milestone_changed')`
+- index `notifications_user_idx` (organization_id, user_id, occurred_at)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## organization_members
 
@@ -719,6 +831,8 @@ Policies:
 
 - `tenant_isolation` (all): using `id = app.current_org_id()`; check `id = app.current_org_id()`
 - `member_read` (select): using `exists (select 1 from organization_members m where m.organization_id = organizations.id and m.user_id = app.current_user_id())`
+- `share_partner_read` (select): using `exists (select 1 from project_shares s where s.shared_with_organization_id = organizations.id and s.organization_id = app.current_org_id())`
+- `share_read` (select): using `id = app.share_organization_id()`
 
 ## project_events
 
@@ -852,6 +966,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(id, null)`
 
 ## pull_request_status_history
 
@@ -1019,6 +1134,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, null)`
 
 ## repositories
 
@@ -1045,7 +1161,7 @@ Constraints:
 - unique `repositories_id_project_organization_key` (id, project_id, organization_id)
 - unique `repositories_project_provider_external_key` (project_id, provider, external_id)
 - foreign key `repositories_project_fk` (project_id, organization_id) → projects (id, organization_id)
-- check `repositories_provider_check`: `provider in ('github')`
+- check `repositories_provider_check`: `provider in ('github', 'gitlab')`
 - check `repositories_integration_status_check`: `integration_status in ('pending', 'active', 'paused', 'error')`
 
 Policies:
@@ -1525,6 +1641,7 @@ Constraints:
 
 Policies:
 
+- `share_read` (select): using `app.share_allows(project_id, 'task_visibility')`
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 
 ## technical_decisions

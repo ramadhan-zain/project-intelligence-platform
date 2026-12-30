@@ -56,6 +56,8 @@ export const API_ERROR_STATUS = {
   /** Starting a sync of a repository whose every integration is paused (OQ-130). */
   integration_paused: 409,
   invitation_unavailable: 410,
+  /** Sharing a project with an organization that holds a live share of it already (T-082, OQ-166). */
+  already_shared: 409,
   source_owned: 422,
   /** Too many auth requests from one client; `Retry-After` says when to retry (OQ-058). */
   /** A path held by several repositories of the project: name the repository (T-066, as MCP's `ambiguous`). */

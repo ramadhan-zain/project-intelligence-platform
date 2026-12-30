@@ -1,0 +1,43 @@
+{
+  "object_kind": "release",
+  "id": 1,
+  "created_at": "2026-12-01 16:00:00 UTC",
+  "description": "Audit log export (TASK-3).",
+  "name": "v1.0.0",
+  "released_at": "2026-12-01 16:00:00 UTC",
+  "tag": "v1.0.0",
+  "project": {
+    "id": 800001,
+    "name": "repo-a",
+    "description": "Sample repository A",
+    "web_url": "https://gitlab.example.com/pip-sample/repo-a",
+    "git_ssh_url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "git_http_url": "https://gitlab.example.com/pip-sample/repo-a.git",
+    "namespace": "pip-sample",
+    "visibility_level": 0,
+    "path_with_namespace": "pip-sample/repo-a",
+    "default_branch": "main",
+    "homepage": "https://gitlab.example.com/pip-sample/repo-a",
+    "url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "ssh_url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "http_url": "https://gitlab.example.com/pip-sample/repo-a.git"
+  },
+  "url": "https://gitlab.example.com/pip-sample/repo-a/-/releases/v1.0.0",
+  "action": "create",
+  "assets": {
+    "count": 0,
+    "links": [],
+    "sources": []
+  },
+  "commit": {
+    "id": "3bada7302aeca9384bda42580f08e2837eff35c1",
+    "message": "",
+    "title": "",
+    "timestamp": "",
+    "url": "",
+    "author": {
+      "name": "Sample Dev",
+      "email": "sample-dev@example.com"
+    }
+  }
+}

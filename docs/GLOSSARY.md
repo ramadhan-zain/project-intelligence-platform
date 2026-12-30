@@ -21,6 +21,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Canonical status | One of `backlog`, `todo`, `in_progress`, `in_review`, `blocked`, `done`, `cancelled` | §4.6 | original status (the source's own value, kept as metadata) |
 | Change request (CR) | Traceable proposal to modify an approved requirement, code `CR-nnn` | §7.3 | pull request |
 | Client | User role of a person from an organization a project is shared with; sees only shared information | §8.5, §12.2 | the product's customer — this is an internal product (D-004) |
+| Client portal | The screens a member of an organization a project is shared with uses to follow it: only what the share shows (FR-6.5, OQ-167) | §8.5 | project view |
 | Conflict | Two sources updating the same entity / field with no clear authority; flagged for human review | §4.8 | duplicate event |
 | Context engine | Service that assembles minimal project context for agents from structured records | §9.1 | LLM |
 | Dead-letter | Store of events that failed processing after all retries; inspectable and replayable | §11.2 | discarded event |
@@ -44,6 +45,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Management | User role with organization-wide, cross-project read access | §8.6 | project manager |
 | MCP | Model Context Protocol; the platform exposes tools to AI agents through an MCP server | §10.1 | REST API |
 | Milestone | Named project target with a date that tasks and requirements belong to (OQ-008) | §8.2 | release |
+| Notification | In-app message to one user about one change they should hear of (FR-12.1, OQ-150), made by the notifications job from stored records; muting a project or turning a kind off stops new ones (FR-12.2, OQ-171) | §14.1 | audit log, activity timeline |
 | Organization | Tenant: a company or organizational unit; owns projects | §5.1 | GitHub organization |
 | Original status | A task's status value as written in its source, stored next to the canonical status | §4.6 | canonical status |
 | Platform task | Work item tracked by the product (canonical Task entity) | §5.1 | bootstrap task `T-nnn` in `docs/tasks/` |

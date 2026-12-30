@@ -1,12 +1,23 @@
 // `GET /api/events/stream?project_id=` (T-038, FR-9.13, FR-9.14, NFR-17; rest-api-contract.md §SSE). Opening
 // needs `project.read`; every message is checked again against the session and the caller's current grants,
-// with the read action of its entity (OQ-083, OQ-085).
+// with the read action of its entity (OQ-083, OQ-085). A member of an organization the project is shared with
+// opens it through the live share and gets only what the share shows: tasks with `task_visibility`, shared
+// documents with `document_visibility`, milestones; never pull requests, requirements or QA results (BR-014,
+// OQ-169). A revoked share ends the stream at the next message (AC-28).
 import { type ChangeEntityType, type ProjectChangeNotice, streamProjectChangesRoute } from "@pip/contracts";
-import { type Database, getDocumentAccess, isApiTokenLive, isSessionActive, withTenant } from "@pip/db";
+import {
+  type Database,
+  getDocumentAccess,
+  isApiTokenLive,
+  isSessionActive,
+  portalDocumentVisible,
+  withShare,
+  withTenant,
+} from "@pip/db";
 import { type Action, can, type DocumentVisibility } from "@pip/domain";
 import type { FastifyInstance } from "fastify";
 import { HttpError } from "../errors.js";
-import { requireProject } from "../membership.js";
+import { requireProject, requireShare } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
 import { ChangeHub, type Sql } from "./hub.js";
@@ -46,8 +57,44 @@ async function isPrincipalLive(db: Database, principal: Principal): Promise<bool
   return sessionId !== null && isSessionActive(db, sessionId);
 }
 
-async function verdictFor(db: Database, principal: Principal, notice: ProjectChangeNotice): Promise<Verdict> {
+/** What a share member is sent (OQ-169): entities the portal shows, nothing internal. */
+const SHARE_READ_ACTION: Partial<Record<ChangeEntityType, Action>> = {
+  task: "task.read",
+  document: "document.read",
+  milestone: "project.read",
+};
+
+async function shareVerdict(
+  db: Database,
+  principal: Principal,
+  notice: ProjectChangeNotice,
+): Promise<Verdict> {
+  let standing: Awaited<ReturnType<typeof requireShare>>;
+  try {
+    standing = await requireShare(db, principal, notice.project_id);
+  } catch (err) {
+    if (err instanceof HttpError) return "end";
+    throw err;
+  }
+  const action = SHARE_READ_ACTION[notice.entity_type];
+  if (!action) return "skip";
+  if (action !== "document.read") return can(standing.actor, action, standing.resource) ? "send" : "skip";
+  if (!UUID.test(notice.entity_id)) return "skip";
+  const tenant = { orgId: standing.orgId, userId: principal.userId, projectId: notice.project_id };
+  const projectId = await withShare(db, tenant, (tx) => portalDocumentVisible(tx, notice.entity_id));
+  if (projectId !== notice.project_id) return "skip";
+  const resource = { ...standing.resource, document: { visibility: "shared" as const, createdBy: null } };
+  return can(standing.actor, "document.read", resource) ? "send" : "skip";
+}
+
+async function verdictFor(
+  db: Database,
+  principal: Principal,
+  notice: ProjectChangeNotice,
+  viaShare: boolean,
+): Promise<Verdict> {
   if (!(await isPrincipalLive(db, principal))) return "end";
+  if (viaShare) return shareVerdict(db, principal, notice);
   let standing: Awaited<ReturnType<typeof requireProject>>;
   try {
     standing = await requireProject(db, principal, notice.project_id);
@@ -90,7 +137,14 @@ export function registerStreamRoutes(app: FastifyInstance, deps: StreamDeps): vo
   registerRoute(app, streamProjectChangesRoute, async ({ query, req, reply }) => {
     const principal = req.principal as Principal;
     const projectId = query.project_id;
-    await requireProject(db, principal, projectId);
+    let viaShare = false;
+    try {
+      await requireProject(db, principal, projectId);
+    } catch (err) {
+      if (!(err instanceof HttpError && err.code === "not_found")) throw err;
+      await requireShare(db, principal, projectId);
+      viaShare = true;
+    }
     await hub.start();
 
     reply.hijack();
@@ -113,7 +167,7 @@ export function registerStreamRoutes(app: FastifyInstance, deps: StreamDeps): vo
       queue = queue
         .then(async () => {
           if (ended) return;
-          const verdict = await verdictFor(db, principal, notice);
+          const verdict = await verdictFor(db, principal, notice, viaShare);
           if (ended) return;
           if (verdict === "end") end();
           else if (verdict === "send") res.write(message(notice));

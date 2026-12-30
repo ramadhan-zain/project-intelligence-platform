@@ -3,7 +3,6 @@
 // `failed` run and sets the integration to `error`.
 import { BUILT_IN_ADAPTER_VERSION, SyncRunKind } from "@pip/contracts";
 import {
-  GITHUB_ADAPTER_TYPE,
   getSyncTarget,
   markEventsEnqueued,
   markIntegrationError,
@@ -81,12 +80,13 @@ export function createSyncJobHandler(
 }
 
 /**
- * `git.repository_connected` (FR-4.3, github-integration.md §Mapping): when the GitHub App connected the repository,
- * its initial sync reads the repository's id and default branch (the webhook carries none) and records the event,
- * once per integration and installation, applied here like the sync's own events.
+ * `git.repository_connected` (FR-4.3, github-integration.md §Mapping): when a provider connected the repository
+ * (its integration's adapter type is the provider: the GitHub App, a GitLab webhook), its initial sync reads the
+ * repository's id and default branch and records the event, once per integration and installation, applied here
+ * like the sync's own events.
  */
 async function recordConnected(tx: TenantTransaction, target: SyncTarget, reader: RepositoryReader) {
-  if (target.adapterType !== GITHUB_ADAPTER_TYPE || !reader.describe) return;
+  if (target.adapterType !== target.repository.provider || !reader.describe) return;
   const repository = await reader.describe();
   const installation = (target.configuration as { github?: { installation_id?: number } }).github
     ?.installation_id;
@@ -105,7 +105,7 @@ async function recordConnected(tx: TenantTransaction, target: SyncTarget, reader
       eventType: "git.repository_connected",
       schemaVersion: 1,
       sourceType: "git_provider",
-      sourceName: "github",
+      sourceName: target.adapterType,
       adapterVersion: null,
       entityType: "branch",
       entityExternalId: repository.default_branch,

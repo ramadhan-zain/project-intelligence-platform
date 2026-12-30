@@ -57,7 +57,7 @@ function toActivityBody(e: ActivityEntry, showSync: boolean): ActivityBody {
     source: { type: e.sourceType as ActivityBody["source"]["type"], name: e.sourceName },
     repository: e.repository && {
       id: e.repository.id,
-      name: e.repository.externalId.slice(e.repository.externalId.indexOf("/") + 1),
+      name: e.repository.externalId.slice(e.repository.externalId.lastIndexOf("/") + 1),
     },
     actor: actorOf(e),
     summary: summaryOf(e.payload),

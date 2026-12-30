@@ -22,9 +22,29 @@
     "yaml": "2.9.1"
   },
   "exports": {
+    "./adapters/github-issues": {
+      "source": "./src/adapters/github-issues/index.ts",
+      "default": "./dist/adapters/github-issues/index.js"
+    },
+    "./adapters/notion": {
+      "source": "./src/adapters/notion/index.ts",
+      "default": "./dist/adapters/notion/index.js"
+    },
+    "./jobs/documentation": {
+      "source": "./src/jobs/documentation.ts",
+      "default": "./dist/jobs/documentation.js"
+    },
+    "./jobs/notifications": {
+      "source": "./src/jobs/notifications.ts",
+      "default": "./dist/jobs/notifications.js"
+    },
     "./jobs/retention": {
       "source": "./src/jobs/retention.ts",
       "default": "./dist/jobs/retention.js"
+    },
+    "./providers/gitlab": {
+      "source": "./src/providers/gitlab/index.ts",
+      "default": "./dist/providers/gitlab/index.js"
     },
     "./runtime": {
       "source": "./src/runtime/index.ts",

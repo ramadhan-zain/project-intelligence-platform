@@ -5,7 +5,8 @@
     "provider": {
       "type": "string",
       "enum": [
-        "github"
+        "github",
+        "gitlab"
       ]
     },
     "external_id": {

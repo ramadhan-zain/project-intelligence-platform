@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.25 (2026-12-29) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.28 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -47,6 +47,15 @@ the schedule takes the board's other filters (`q`, `priority`, `type`, `label`, 
 diff, a decision on the latest version, task links from both sides; error codes `code_taken`, `already_decided`,
 `version_superseded`, `not_approved`; `requirement.read` in a project's `permissions`; `related_by` / `link_source`
 `link` in the context answers (T-080, OQ-152 – OQ-155).
+1.26 project shares (list, create by organization slug, change permissions, revoke; audited), the organization's
+shared projects and the client portal routes (`/api/portal/projects/:projectId`, its shared documents); error code
+`already_shared`; the SSE stream opens for share members and sends them task, shared document and milestone changes
+only (T-082, OQ-166 – OQ-169).
+1.27 notifications: the caller's own in an organization (`GET /api/notifications`, with the unread count), marking
+them read (`POST /api/notifications/read`), and the caller's settings (`GET`/`PUT /api/notification-settings`:
+kinds turned off, projects muted) (T-086, FR-12.1, FR-12.2, OQ-150, OQ-170 – OQ-172).
+1.28 external documentation sources of a project: list, add (Notion, with its token, stored encrypted and never
+answered; `503 unavailable` without the encryption key), remove; audited (T-097, FR-11.7, OQ-175).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -160,6 +169,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md): integration token, not a session; its errors use the event contract's codes (`validation`, `unauthenticated`, `forbidden`, `unavailable`) with `message`, not the table above (OQ-116); not in `openapi.json` | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |
+| POST | `/api/webhooks/gitlab` | GitLab webhooks (`X-Gitlab-Token`; push, merge request, release hooks), the same platform events as GitHub's; the first delivery for a registered GitLab repository connects it (T-095, OQ-173) | R5 |
 | POST | `/api/repositories/:repositoryId/sync` | full resync (FR-3.17): body `{ kind: "full" }` (the default); `202` with one queued job per integration that is not paused (`{ integration_id, job_id }`), each audited `integration.sync_requested`; no integration → `409 no_integration`, all paused → `409 integration_paused`, queue down → `503 unavailable` (nothing audited); `project.manage` (403 for other project members, 404 outside the project) (OQ-130) | R2 |
 | GET | `/api/repositories/:repositoryId/health` | integration health (FR-3.18, FR-3.19): per integration `health` (`ok`, `degraded`, `down`), `reasons`, `paused`, `adapter_version`, `sync_mode`, `status`, `last_success_at`, the 10 latest runs (kind, result, commit, adapter version, times, counts, `diagnostic_counts`, error) and the latest run's `diagnostics` and `task_sources`; `project.manage` (OQ-132–OQ-134) | R2 |
 | GET/PATCH | `/api/repositories/:id/integration` | integration configuration | R2 |
@@ -180,7 +190,15 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/POST | `/api/projects/:projectId/qa-results` | QA results latest test first (`task_id`, `requirement_id`, `bug_task_id`, `result` repeated, `regression=true`, with the total) with `requirement.read`; record one against a task and/or requirement (`test_status` default `completed`, `result` exactly when completed, `notes`) with `qa_result.write`: the tester is the caller, a completed one is tested now; sends `qa.completed` (FR-2.8, AC-22) | R4 |
 | GET/PATCH | `/api/qa-results/:qaResultId` | one result with its task, requirement, bug and `regression` (OQ-165); `PATCH` with `If-Match` (`title`, `notes`, `test_status`, `result`) only while not completed (`409 already_completed`); completing sets tester and time (OQ-163) | R4 |
 | POST | `/api/qa-results/:qaResultId/bug` | file a bug from a failed result, once (`409 not_failed`, `409 bug_filed`): a task `type = bug`, status `todo`, linked to the result's requirement and the tested task's requirements; `{ title?, description? }`; `qa_result.write`; sends `task.changed` and `qa.completed` (OQ-013, OQ-163) | R4 |
-| GET/POST | `/api/projects/:projectId/approvals`, `/shares` | collaboration | R4 |
+| GET/POST | `/api/projects/:projectId/approvals` | collaboration | R4 |
+| GET/POST/PATCH/DELETE | `/api/projects/:projectId/shares`, `…/:shareId` | project shares (T-082, FR-10.3, FR-10.4): live first, then revoked ones as history; create `{ organization_slug, permissions[] }` (flags `read_only`, `task_visibility`, `document_visibility`, `approval`, `comment`, at least one; unknown slug `404`, own organization `400`, a second live share `409 already_shared`); `PATCH { permissions }` on a live share; `DELETE` revokes (again: unchanged); each audited; `project.manage` (OQ-166) | R4 |
+| GET | `/api/organizations/:orgId/shared-projects` | projects other organizations share with this one, by name, with the owning organization and the flags; any active member (AC-23) | R4 |
+| GET | `/api/portal/projects/:projectId`, `…/documents`, `…/documents/:documentId` | the client portal (FR-6.5): what a live share held by the caller's organization shows (OQ-167); documents need `document_visibility` (else `403`) and list visibility `shared` only; read in the caller's own tenant through the share-scoped RLS branch (OQ-168); a project not shared, or a revoked share, is `404` on the next request (AC-28, OQ-169) | R4 |
+| GET | `/api/notifications?organization_id=` | the caller's notifications in an active-member organization, newest first, `unread=true` for unread only; `total` and `unread` (every unread one still visible); a project the caller no longer reads drops out (FR-12.1, OQ-170) | R4 |
+| POST | `/api/notifications/read` | mark the caller's notifications read: `ids` (at most 100), or all in the organization; answers `{ updated, unread }`; another user's ids change nothing (OQ-170) | R4 |
+| GET, PUT | `/api/notification-settings` | the caller's settings in the organization: `disabled_kinds` for every project, and per project `muted` / `disabled_kinds`; `PUT` with `project_id` null sets the default; `muted` needs a project the caller reads (`404` otherwise); a project back to defaults is removed (FR-12.2, OQ-171) | R4 |
+| GET, POST | `/api/projects/:projectId/documentation-sources` | the project's Notion sources without tokens / add one: `name`, `token`, `pages`, `databases` (at least one), `categories` per parent id (OQ-151); `201`; owners, admins, managers; audited `documentation_source.created` (FR-11.7, OQ-175) | R5 |
+| DELETE | `/api/projects/:projectId/documentation-sources/:sourceId` | remove a source: no longer read, its documents stay; `204`; audited `documentation_source.removed` | R5 |
 | GET | `/api/reports/*` | reports | R4 |
 
 ## SSE
@@ -199,9 +217,11 @@ Only changes the subscriber may read are sent (FR-9.14). Heartbeat comment every
   `pull_request`, `requirement`, `document`, `qa_result`, `milestone`. Identifiers only: clients refetch (OQ-081).
 - **Filtering.** Each message is checked against the session and the caller's current grants with its entity's
   read action: `task.read`, `document.read` with the document's own visibility, else `project.read` (OQ-085).
-  A message the caller may not read is skipped.
-- **Revocation (NFR-17).** A signed-out or expired session, or lost read access to the project, ends the stream at
-  the next message; reconnecting answers `401` or `404` (OQ-083).
+  A message the caller may not read is skipped. A member of an organization the project is shared with opens the
+  stream through the live share and gets only `task` (with `task_visibility`), shared `document` (with
+  `document_visibility`) and `milestone` changes (OQ-169).
+- **Revocation (NFR-17).** A signed-out or expired session, lost read access to the project, or a revoked share ends
+  the stream at the next message; reconnecting answers `401` or `404` (OQ-083, AC-28).
 - **No replay.** Messages carry no `id:`; after a reconnect the client refetches what it shows (OQ-084).
 - **Source.** Writers call `notifyProjectChange(tx, notice)` (`packages/db`) in the transaction that applies the
   change; PostgreSQL delivers on commit only, on channel `project_changes` (OQ-081).

@@ -1,0 +1,73 @@
+{
+  "object_kind": "push",
+  "event_name": "push",
+  "before": "c17ef23ec19eb475e1a841876cf63ecf975fb38e",
+  "after": "cc8836d4eb7056f119546b5b1f3cdf93e75aa49c",
+  "ref": "refs/heads/feature/TASK-3-audit-log-export",
+  "ref_protected": false,
+  "checkout_sha": "cc8836d4eb7056f119546b5b1f3cdf93e75aa49c",
+  "message": null,
+  "user_id": 51,
+  "user_name": "Sample Dev",
+  "user_username": "sample-dev",
+  "user_email": "sample-dev@example.com",
+  "user_avatar": null,
+  "project_id": 800001,
+  "project": {
+    "id": 800001,
+    "name": "repo-a",
+    "description": "Sample repository A",
+    "web_url": "https://gitlab.example.com/pip-sample/repo-a",
+    "git_ssh_url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "git_http_url": "https://gitlab.example.com/pip-sample/repo-a.git",
+    "namespace": "pip-sample",
+    "visibility_level": 0,
+    "path_with_namespace": "pip-sample/repo-a",
+    "default_branch": "main",
+    "homepage": "https://gitlab.example.com/pip-sample/repo-a",
+    "url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "ssh_url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "http_url": "https://gitlab.example.com/pip-sample/repo-a.git"
+  },
+  "commits": [
+    {
+      "id": "b09787a0bf639a2aac9f3b586fd0d7d845b5bfb3",
+      "message": "TASK-3 Add audit log CSV export",
+      "title": "TASK-3 Add audit log CSV export",
+      "timestamp": "2026-12-01T10:05:00+00:00",
+      "url": "https://gitlab.example.com/pip-sample/repo-a/-/commit/b09787a0bf639a2aac9f3b586fd0d7d845b5bfb3",
+      "author": {
+        "name": "sample-dev",
+        "email": "sample-dev@example.com"
+      },
+      "added": [],
+      "modified": ["src/index.ts"],
+      "removed": []
+    },
+    {
+      "id": "cc8836d4eb7056f119546b5b1f3cdf93e75aa49c",
+      "message": "Add CSV header row\n\nKeeps column order stable for TASK-3.",
+      "title": "Add CSV header row",
+      "timestamp": "2026-12-01T10:20:00+00:00",
+      "url": "https://gitlab.example.com/pip-sample/repo-a/-/commit/cc8836d4eb7056f119546b5b1f3cdf93e75aa49c",
+      "author": {
+        "name": "sample-dev",
+        "email": "sample-dev@example.com"
+      },
+      "added": ["src/audit-export.ts"],
+      "modified": [],
+      "removed": []
+    }
+  ],
+  "total_commits_count": 2,
+  "push_options": {},
+  "repository": {
+    "name": "repo-a",
+    "url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "description": "Sample repository A",
+    "homepage": "https://gitlab.example.com/pip-sample/repo-a",
+    "git_http_url": "https://gitlab.example.com/pip-sample/repo-a.git",
+    "git_ssh_url": "git@gitlab.example.com:pip-sample/repo-a.git",
+    "visibility_level": 0
+  }
+}

@@ -9,10 +9,6 @@ import {
   type Database,
   disconnectGithubIntegration,
   findGithubRepositories,
-  listUnqueuedEvents,
-  markEventsEnqueued,
-  type ProjectEvent,
-  recordEvents,
   withTenant,
 } from "@pip/db";
 import type { FastifyInstance, FastifyReply } from "fastify";
@@ -25,6 +21,7 @@ import {
 import { verifyGithubSignature } from "../providers/github/signature.js";
 import type { EnqueueEvents } from "./integration-events.js";
 import type { EnqueueSync, SyncJob } from "./integration-health.js";
+import { queueSyncs, rawBodyScope, storeProviderEvents } from "./webhook-intake.js";
 
 export const GITHUB_SOURCE_NAME = "github";
 
@@ -67,100 +64,14 @@ export function registerGithubWebhookRoutes(app: FastifyInstance, deps: GithubWe
     rawBody: Buffer,
     log: FastifyInstance["log"],
   ) {
-    const matches = (await findGithubRepositories(db, repository)).filter(
-      (m) => m.integrationId !== null && m.integrationStatus !== "paused",
+    return storeProviderEvents(
+      deps,
+      GITHUB_SOURCE_NAME,
+      await findGithubRepositories(db, repository),
+      events,
+      rawBody,
+      log,
     );
-    let stored = 0;
-    let duplicates = 0;
-    const incremental: { id: string; data: SyncJob }[] = [];
-    for (const m of matches) {
-      const integrationId = m.integrationId as string;
-      const tenant = { orgId: m.organizationId, userId: null };
-      const toQueue = await withTenant(db, tenant, async (tx) => {
-        const recorded = await recordEvents(
-          tx,
-          events.map((e) => ({
-            organizationId: m.organizationId,
-            projectId: m.projectId,
-            repositoryId: m.repositoryId,
-            integrationId,
-            eventType: e.eventType,
-            schemaVersion: 1,
-            sourceType: "git_provider",
-            sourceName: GITHUB_SOURCE_NAME,
-            adapterVersion: null,
-            entityType: e.entityType,
-            entityExternalId: e.entityExternalId,
-            externalEventId: e.externalEventId,
-            occurredAt: new Date(e.occurredAt),
-            sequence: null,
-            payload: e.payload,
-            rawText: rawBody,
-          })),
-        );
-        stored += recorded.stored.length;
-        duplicates += recorded.duplicates.length;
-        const keys = recorded.duplicates.map((externalEventId) => ({
-          sourceName: GITHUB_SOURCE_NAME,
-          externalEventId,
-        }));
-        const unqueued = await listUnqueuedEvents(tx, integrationId, keys);
-        return [
-          ...new Map(
-            [...recorded.stored, ...unqueued].map((e): [string, ProjectEvent] => [e.id, e]),
-          ).values(),
-        ];
-      });
-      // A push to the default branch syncs what it changed (T-053, FR-3.16): hybrid and push integrations only,
-      // once connected (a pending one has its initial sync queued). The job id names the pushed head.
-      const push = events.find((e) => e.eventType === "git.push");
-      const after = push?.payload.after;
-      if (
-        push &&
-        push.entityExternalId === m.defaultBranch &&
-        (m.syncMode === "hybrid" || m.syncMode === "push") &&
-        (m.integrationStatus === "active" || m.integrationStatus === "error") &&
-        typeof after === "string"
-      ) {
-        incremental.push({
-          id: `incremental-${integrationId}-${after}`,
-          data: {
-            organization_id: m.organizationId,
-            project_id: m.projectId,
-            kind: "incremental",
-            integration_id: integrationId,
-          },
-        });
-      }
-      if (toQueue.length === 0) continue;
-      try {
-        await deps.enqueue(
-          toQueue.map((e) => ({
-            organization_id: e.organizationId,
-            project_id: e.projectId,
-            event_id: e.id,
-          })),
-        );
-        await withTenant(db, tenant, (tx) =>
-          markEventsEnqueued(
-            tx,
-            toQueue.map((e) => e.id),
-          ),
-        );
-      } catch (err) {
-        log.warn({ err, events: toQueue.length }, "github events stored but not marked enqueued");
-      }
-    }
-    if (incremental.length > 0) {
-      try {
-        if (!deps.enqueueSync) throw new Error("no sync queue");
-        await deps.enqueueSync(incremental);
-      } catch (err) {
-        // The consistency pull catches up within its period (OQ-017).
-        log.warn({ err, jobs: incremental.length }, "incremental sync not queued");
-      }
-    }
-    return { matched: matches.length, stored, duplicates };
   }
 
   /** Connects every repository the App gained and disconnects every one it lost, in each registering organization. */
@@ -205,23 +116,13 @@ export function registerGithubWebhookRoutes(app: FastifyInstance, deps: GithubWe
       }
     }
     // The integration is stored either way: a queue failure leaves the sync to a manual resync (FR-3.17).
-    if (jobs.length > 0) {
-      try {
-        if (!deps.enqueueSync) throw new Error("no sync queue");
-        await deps.enqueueSync(jobs);
-      } catch (err) {
-        log.warn({ err, jobs: jobs.length }, "initial sync not queued");
-      }
-    }
+    await queueSyncs(deps, jobs, log, "initial sync not queued");
     return { connected, disconnected };
   }
 
   app.register(async (scope) => {
     // The raw bytes are what GitHub signed: no parser may touch them before the signature is checked (NFR-9).
-    scope.removeAllContentTypeParsers();
-    scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: 25 * 1024 * 1024 }, (_req, body, done) =>
-      done(null, body),
-    );
+    rawBodyScope(scope);
 
     scope.post("/api/webhooks/github", async (req, reply) => {
       const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
@@ -248,6 +149,32 @@ export function registerGithubWebhookRoutes(app: FastifyInstance, deps: GithubWe
       if (mapped.kind === "ignored") {
         reply.code(202);
         return { ...result, reason: mapped.reason };
+      }
+      if (mapped.kind === "issues") {
+        // Issues are tasks only where `.project-sync.yaml` says so; the sync reads them (OQ-174). One job per
+        // integration and delivery; for any other repository the sync finds nothing changed.
+        const jobs = (await findGithubRepositories(db, mapped.repository))
+          .filter(
+            (m) =>
+              m.integrationId !== null &&
+              (m.integrationStatus === "active" || m.integrationStatus === "error"),
+          )
+          .map((m) => ({
+            id: `issues-${m.integrationId}-${delivery}`,
+            data: {
+              organization_id: m.organizationId,
+              project_id: m.projectId,
+              kind: "incremental" as const,
+              integration_id: m.integrationId as string,
+            },
+          }));
+        await queueSyncs(deps, jobs, req.log, "issues sync not queued");
+        reply.code(202);
+        return {
+          ...result,
+          result: jobs.length > 0 ? "stored" : "ignored",
+          ...(jobs.length === 0 ? { reason: "no connected integration for the repository" } : {}),
+        };
       }
       if (mapped.kind === "installation") {
         const { connected, disconnected } = await applyInstallation(mapped.change, delivery, req.log);

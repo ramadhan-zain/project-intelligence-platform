@@ -230,7 +230,7 @@ describe("POST /api/projects/:projectId/repositories (FR-1.6, FR-1.7)", () => {
   it("validates fields (OQ-076)", async () => {
     const { o, project } = await world();
     const res = await call("POST", reposUrl(project.id), o.cookie, {
-      provider: "gitlab",
+      provider: "bitbucket",
       external_id: "not-a-full-name",
       default_branch: "bad..branch",
     });
@@ -240,7 +240,11 @@ describe("POST /api/projects/:projectId/repositories (FR-1.6, FR-1.7)", () => {
         .json()
         .issues.map((i: { field: string }) => i.field)
         .sort(),
-    ).toEqual(["body.default_branch", "body.external_id", "body.provider"]);
+    ).toEqual(["body.default_branch", "body.provider"]);
+    // The id is checked against its provider's form (T-095): a GitHub repository is `owner/name`.
+    const badId = await register(o, project.id, { external_id: "not-a-full-name" });
+    expect(badId.statusCode).toBe(400);
+    expect(badId.json().issues).toEqual([expect.objectContaining({ field: "body.external_id" })]);
     const wrongUrl = await register(o, project.id, {
       external_id: repoId("api"),
       url: "https://github.com/someone/else",

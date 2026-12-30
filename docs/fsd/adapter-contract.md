@@ -1,10 +1,11 @@
 # Repository adapter contract
 
-**Version:** 1.1 (2026-12-22); frozen at 1.0 2026-12-20 (T-011)
+**Version:** 1.2 (2026-12-30); frozen at 1.0 2026-12-20 (T-011)
 **Changelog:** 0.1 initial draft from source §4.2–§4.7 (FR-3.1–FR-3.12), config shape per OQ-016.
 1.0 frozen: `.project-sync.yaml` v1 schema with strict objects and path-specific issues (OQ-110), canonical task
 and document as written by T-010 (OQ-104), logical operation names and the modes that need them.
 1.1 (T-057): §Compatibility, adapter versions accepted per platform version (OQ-123).
+1.2 (T-096): `tasks.source: github_issues` is read: the GitHub Issues task adapter (OQ-174).
 **Schema source:** `packages/contracts/src/adapter/` (`project-sync.ts`, `canonical.ts`, `operations.ts`,
 `compatibility.ts`);
 snapshots `project-sync.schema.json`, `canonical-task.schema.json`, `canonical-document.schema.json`.
@@ -34,6 +35,9 @@ Documentation: `discoverDocuments()` in `apps/worker/src/adapters/docs-discovery
 precedence, blob-sha skip and diagnostic codes: OQ-121).
 Decisions: `discoverDecisions()` in `apps/worker/src/adapters/decisions/` (`getDecisions()`; ADR sections, folders
 and removed files: OQ-122).
+GitHub Issues: `issuesToTasks()` in `apps/worker/src/adapters/github-issues/` (`getTasks()` + `normalize()` over the
+issues the provider reader lists; with `tasks.source: github_issues` the `tasks.mapping.status` keys are issue
+labels, `open`, `closed` and `not_planned`; external ids `#<number>`, task id pattern `#\d+`: OQ-174).
 In code: `ADAPTER_OPERATIONS`, `ADAPTER_OPERATION_MODES`, `adapterOperationsFor(mode)`.
 
 ## `.project-sync.yaml` v1 (OQ-016)
@@ -46,7 +50,7 @@ In code: `ADAPTER_OPERATIONS`, `ADAPTER_OPERATION_MODES`, `adapterOperationsFor(
 | `synchronization.mode` | `push` · `pull` · `hybrid` | no | default `hybrid` (FR-3.8) |
 | `synchronization.events` | list of event types | no | default all |
 | `tasks.source` | `markdown` · `json` · `github_issues` · `none` | no | |
-| `tasks.path` | string | if markdown/json | |
+| `tasks.path` | string | if markdown/json | not used by `github_issues` (the repository's issues) |
 | `tasks.mapping.id_pattern` | regex string | if markdown | e.g. `TASK-\d+` |
 | `tasks.mapping.title` | `heading` · `line` | no | default `heading` |
 | `tasks.mapping.description` | `body` · `none` | no | |

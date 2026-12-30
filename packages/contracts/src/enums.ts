@@ -83,7 +83,8 @@ export const InvitationStatus = z.enum(INVITATION_STATUSES);
 export type InvitationStatus = z.infer<typeof InvitationStatus>;
 
 /** Git providers a repository can be registered from (FR-1.6, OQ-042). */
-export const REPOSITORY_PROVIDERS = ["github"] as const;
+/** Git providers behind the provider boundary (FR-4.10): GitHub (T-040), GitLab (T-095). */
+export const REPOSITORY_PROVIDERS = ["github", "gitlab"] as const;
 export const RepositoryProvider = z.enum(REPOSITORY_PROVIDERS);
 export type RepositoryProvider = z.infer<typeof RepositoryProvider>;
 
@@ -179,8 +180,28 @@ export const AUDIT_ACTIONS = [
   // Design reference decisions (T-083, OQ-030, OQ-157).
   "design_reference.approved",
   "design_reference.rejected",
+  // Project shares (T-082, OQ-030, OQ-080).
+  "project_share.created",
+  "project_share.changed",
+  "project_share.revoked",
+  "documentation_source.created",
+  "documentation_source.removed",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
+
+/** What a user is notified about (FR-12.1, OQ-170). */
+export const NOTIFICATION_KINDS = [
+  "task_assigned",
+  "task_completed",
+  "task_blocked",
+  "pull_request_merged",
+  "qa_failed",
+  "requirement_changed",
+  "approval_pending",
+  "milestone_changed",
+] as const;
+export const NotificationKind = z.enum(NOTIFICATION_KINDS);
+export type NotificationKind = z.infer<typeof NotificationKind>;
 export type AuditAction = z.infer<typeof AuditAction>;
 
 /** Maps any category string to a known one; unknown values become `custom` (FR-3.12). */

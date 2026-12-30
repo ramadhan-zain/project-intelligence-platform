@@ -215,7 +215,7 @@ export function registerPlanningRoutes(app: FastifyInstance, { db }: PlanningDep
             // A repository is shown by the part of `owner/name` after `/` (OQ-076).
             repository: t.repository && {
               id: t.repository.id,
-              name: t.repository.externalId.slice(t.repository.externalId.indexOf("/") + 1),
+              name: t.repository.externalId.slice(t.repository.externalId.lastIndexOf("/") + 1),
             },
             url: t.sourceUrl,
           },

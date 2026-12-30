@@ -117,6 +117,21 @@ export {
   updateDesignReference,
 } from "./design-references.js";
 export {
+  createDocumentationSource,
+  type DocumentationProvider,
+  type DocumentationSource,
+  type DocumentationSourceConfiguration,
+  type DocumentationSourceStatus,
+  type ExternalDocument,
+  knownExternalDocuments,
+  listDocumentationSources,
+  markDocumentationSourceRead,
+  removeDocumentationSource,
+  rotateDocumentationSourceTokens,
+  sourcesToRead,
+  upsertExternalDocument,
+} from "./documentation-sources.js";
+export {
   acceptAgentDocument,
   createDocument,
   type Document,
@@ -177,6 +192,11 @@ export {
   upsertRelease,
 } from "./git.js";
 export {
+  connectProviderIntegration,
+  findProviderRepositories,
+  type ProviderRepositoryMatch,
+} from "./git-providers.js";
+export {
   connectGithubIntegration,
   disconnectGithubIntegration,
   findGithubRepositories,
@@ -219,6 +239,18 @@ export {
   signUpWithInvitation,
 } from "./invitations.js";
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
+export {
+  deriveNotifications,
+  getNotificationSettings,
+  listNotifications,
+  markNotificationsRead,
+  NOTIFICATION_OVERLAP_MS,
+  type NotificationKindValue,
+  type NotificationRecord,
+  type NotificationSettings,
+  readableProjectIds,
+  setNotificationSettings,
+} from "./notifications.js";
 export {
   type AuthorizeMemberChange,
   createOrganization,
@@ -381,6 +413,29 @@ export {
 } from "./retention.js";
 export * from "./schema/index.js";
 export {
+  createProjectShare,
+  findOrganizationBySlug,
+  findProjectShares,
+  getPortalDocument,
+  getPortalOverview,
+  getProjectShare,
+  listPortalDocuments,
+  listProjectShares,
+  listSharedProjects,
+  OwnOrganizationShareError,
+  type PortalDocument,
+  type PortalOverview,
+  type PortalTask,
+  type ProjectShareRecord,
+  portalDocumentVisible,
+  revokeProjectShare,
+  type SharedProjectEntry,
+  ShareExistsError,
+  type ShareGrant,
+  type SharePermissionFlag,
+  updateProjectShare,
+} from "./shares.js";
+export {
   type ConflictFilter,
   getIntegration,
   getIntegrationConfiguration,
@@ -465,5 +520,12 @@ export {
   updateTask,
   type WriteOrigin,
 } from "./tasks.js";
-export { type TenantContext, type TenantTransaction, withTenant, withUser } from "./tenant.js";
+export {
+  type ShareContext,
+  type TenantContext,
+  type TenantTransaction,
+  withShare,
+  withTenant,
+  withUser,
+} from "./tenant.js";
 export type { Database } from "./types.js";

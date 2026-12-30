@@ -8,10 +8,12 @@ import {
   connectGithubIntegration,
   createApiToken,
   createDatabase,
+  createDocumentationSource,
   createIntegrationToken,
   createSql,
   disconnectGithubIntegration,
   Keyring,
+  removeDocumentationSource,
   revokeApiToken,
   revokeIntegrationToken,
   storeIntegrationSecret,
@@ -317,6 +319,34 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     await ok(call("POST", `${designUrl}/review`, o.cookie));
     await ok(call("POST", `${designUrl}/decision`, o.cookie, { decision: "approved", comment: "Agreed" }));
 
+    // Project shares (T-082, OQ-166): share with the client's organization, change, revoke.
+    const client = await signUp("Cleo Client");
+    const [clientOrg] = await owner`select slug from organizations where id = ${client.orgId}`;
+    const share = await ok(
+      call("POST", `${projectUrl}/shares`, o.cookie, {
+        organization_slug: clientOrg?.slug,
+        permissions: ["task_visibility"],
+      }),
+    );
+    await ok(
+      call("PATCH", `${projectUrl}/shares/${share.id}`, o.cookie, {
+        permissions: ["task_visibility", "document_visibility"],
+      }),
+    );
+    await ok(call("DELETE", `${projectUrl}/shares/${share.id}`, o.cookie));
+
+    // Documentation sources (T-097, OQ-175): added with a token, removed.
+    const docSource = await asOwner((tx) =>
+      createDocumentationSource(tx, keyring, {
+        projectId: project.id as string,
+        provider: "notion",
+        name: "Handbook",
+        configuration: { pages: ["0123456789abcdef0123456789abcdef"] },
+        token: SECRET,
+      }),
+    );
+    await asOwner((tx) => removeDocumentationSource(tx, project.id as string, docSource.id));
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -413,6 +443,24 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     });
     expect(one("design_reference.approved", design.id)).toMatchObject({
       after: { version: 5, approval_status: "approved", comment: "Agreed" },
+    });
+    expect(one("project_share.created", share.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      after: { shared_with_organization_id: client.orgId, permissions: ["task_visibility"] },
+    });
+    expect(one("project_share.changed", share.id)).toMatchObject({
+      before: { permissions: ["task_visibility"] },
+      after: { permissions: ["task_visibility", "document_visibility"] },
+    });
+    expect(one("project_share.revoked", share.id)).toMatchObject({
+      before: { shared_with_organization_id: client.orgId },
+    });
+    expect(one("documentation_source.created", docSource.id)).toMatchObject({
+      after: { provider: "notion", name: "Handbook" },
+    });
+    expect(JSON.stringify(one("documentation_source.created", docSource.id))).not.toContain(SECRET);
+    expect(one("documentation_source.removed", docSource.id)).toMatchObject({
+      before: { provider: "notion", name: "Handbook" },
     });
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },

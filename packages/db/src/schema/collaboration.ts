@@ -17,7 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { oneOf, tenantIsolation, timestamps } from "./shared.js";
+import { oneOf, shareRead, tenantIsolation, timestamps } from "./shared.js";
 import { TASK_PRIORITIES, tasks } from "./tasks.js";
 import { organizations, projects, users } from "./tenancy.js";
 
@@ -213,6 +213,8 @@ export const changeRequests = pgTable(
     check("change_requests_status_check", oneOf("status", CHANGE_REQUEST_STATUSES)),
     check("change_requests_impact_check", sql`jsonb_typeof(impact) = 'array'`),
     tenantIsolation(),
+    // Drafts stay internal (T-082).
+    shareRead(null, "status <> 'draft'"),
   ],
 );
 
@@ -330,6 +332,8 @@ export const approvals = pgTable(
       sql`entity_version is null or (entity_type = 'requirement' and entity_version >= 1)`,
     ),
     tenantIsolation(),
+    // Approvals asked of the client only (T-082).
+    shareRead(null, "approval_type = 'client'"),
   ],
 );
 

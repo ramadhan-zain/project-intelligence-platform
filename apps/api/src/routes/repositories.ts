@@ -1,11 +1,11 @@
 // Repositories of a project (T-033, T-122, FR-1.6, FR-1.7, OQ-075–OQ-077). Listing needs `project.read`;
 // registering, editing and removing `project.manage`. Each write is audited in the data layer.
 import {
-  githubRepositoryUrl,
   listRepositoriesRoute,
   type Repository as RepositoryBody,
   registerRepositoryRoute,
   removeRepositoryRoute,
+  repositoryUrl,
   updateRepositoryRoute,
 } from "@pip/contracts";
 import {
@@ -36,7 +36,7 @@ function toRepositoryBody(repository: Repository): RepositoryBody {
     project_id: repository.projectId,
     provider: repository.provider,
     external_id: repository.externalId,
-    name: repository.externalId.slice(repository.externalId.indexOf("/") + 1),
+    name: repository.externalId.slice(repository.externalId.lastIndexOf("/") + 1),
     url: repository.url,
     default_branch: repository.defaultBranch,
     integration_status: repository.integrationStatus,
@@ -72,7 +72,7 @@ export function registerRepositoryRoutes(app: FastifyInstance, { db }: Repositor
           provider: body.provider,
           externalId: body.external_id,
           // Stored in one form whatever the caller sent (OQ-076).
-          url: githubRepositoryUrl(body.external_id),
+          url: repositoryUrl(body.provider, body.external_id),
           defaultBranch: body.default_branch,
         }),
       );

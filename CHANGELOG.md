@@ -361,6 +361,26 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   retest is a new one. Filing a bug from a failed result creates a task of type `bug` linked to the result and
   its requirements, once. Tasks, bugs and requirements list their QA results. REST contract 1.25 (FR-2.8, FR-6.4,
   AC-22; OQ-013, OQ-162 – OQ-165) [T-084].
+- **Client portal:** a project manager shares a project with another organization (Settings → Sharing) and picks
+  what it sees: tasks, shared documents, milestones. That organization's members read it under _Shared with us_ in
+  their own organization, never internal activity, comments or private documents; changing or revoking a share
+  takes effect on their next request, SSE included. Audited. REST contract 1.26 (FR-10.3, FR-10.4, FR-6.5,
+  BR-014, BR-015, AC-23, AC-27, AC-28; OQ-166 – OQ-169) [T-082].
+- **Notifications:** a bell in the header and a _Notifications_ page: assigned to you, your task done, a task
+  blocked, a pull request merged, a QA failure, a requirement or milestone changed, an approval waiting for you,
+  made every minute from what changed, only for what you can read and never for your own changes. Each kind can be
+  turned off and a project muted. REST contract 1.27 (FR-12.1, FR-12.2; OQ-150, OQ-170 – OQ-172) [T-086].
+- **GitLab:** GitLab.com and self-managed repositories, registered with a provider choice; push, merge request and
+  release webhooks at `/api/webhooks/gitlab` give the same events, task links and delivery state as GitHub's, and
+  the worker syncs their files over the GitLab API (`docs/integrations/gitlab.md`; FR-4.10, OQ-173) [T-095].
+- **GitHub Issues as a task source:** `tasks.source: github_issues` in `.project-sync.yaml` syncs a repository's
+  issues as tasks (`#n`), status from labels or closed state, bug and priority labels; an `issues` webhook
+  triggers a sync, a deleted issue cancels its task (FR-13.1, OQ-174) [T-096].
+- **Notion as a documentation source:** a project manager adds Notion pages and databases with an integration
+  token (`POST /api/projects/:projectId/documentation-sources`); every 15 minutes their pages become documents in
+  Markdown with a category and the page as source, owned by Notion, a change being the next version. The token is
+  stored encrypted and never answered. REST contract 1.28 (`docs/integrations/notion.md`; FR-11.7, FR-11.1,
+  OQ-151, OQ-175) [T-097].
 
 ### Changed
 
@@ -369,6 +389,8 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   (716 MB → 176 MB); CI builds every image and waits for its healthcheck (NFR-12) [T-110].
 - **Release:** `node tools/bump-version.mjs X.Y.Z` sets the version in every manifest (`--check` finds one left
   behind); the release workflow refuses a tag that differs from the manifests [T-115].
+- Repository names in lists, activity and context are the part after the last `/`, for GitLab's nested groups
+  [T-095].
 
 ### Fixed
 
@@ -420,6 +442,15 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   function): applied by the `migrate` service, or `make db-migrate` locally, before starting the apps [T-083].
 - New migration `0029_qa_result_bugs` (`bug_task_id` and `version` columns on `qa_results`, a lookup function):
   applied by the `migrate` service, or `make db-migrate` locally, before starting the apps [T-084].
+- New migrations `0030_client_portal` (a table, share-scoped read policies, lookup functions),
+  `0031_notifications` (three tables), `0032_gitlab_provider` (a lookup function, `gitlab` allowed as provider)
+  and `0033_documentation_sources` (one table): applied by the `migrate` service, or `make db-migrate` locally,
+  before starting the apps, the worker and the MCP server [T-082, T-086, T-095, T-097].
+- GitLab: set `GITLAB_WEBHOOK_SECRET` for the API (`/api/webhooks/gitlab` is served only with it) and
+  `GITLAB_TOKEN` (and `GITLAB_API_URL` for self-managed) for the worker (`docs/integrations/gitlab.md`) [T-095].
+- GitHub App: subscribe to the **Issues** event for issue-sourced tasks [T-096].
+- Notion sources need `SECRETS_ENCRYPTION_KEY` on the API and the worker: without it adding a source is `503` and
+  the documentation job does not run. A set key that is not 64 hex characters now stops both at start [T-097].
 - New migrations `0019_repository_removal`, `0020_github_webhooks` (lookup function only) and
   `0021_incremental_sync`: applied by the `migrate` service, or `make db-migrate` locally, before starting the
   apps [T-122, T-040, T-053].

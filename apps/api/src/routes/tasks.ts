@@ -155,7 +155,7 @@ export function registerTaskRoutes(app: FastifyInstance, { db }: TaskDeps): void
         if (r.key === null) return { ...NO_VALUE[query.group_by], count: r.count };
         const label = r.label ?? r.key;
         // A repository is shown by the part of `owner/name` after `/` (OQ-076).
-        const shown = query.group_by === "repository" ? label.slice(label.indexOf("/") + 1) : label;
+        const shown = query.group_by === "repository" ? label.slice(label.lastIndexOf("/") + 1) : label;
         return { key: r.key, label: shown, count: r.count };
       }),
     };
