@@ -50,6 +50,7 @@ Edit `.env`:
 | `PUBLIC_URL` | `https://` + `SITE_ADDRESS` |
 | `SESSION_SECRET`, `SECRETS_ENCRYPTION_KEY` | `openssl rand -hex 32` each; keep a copy of `SECRETS_ENCRYPTION_KEY` in the password manager — without it encrypted integration secrets are lost |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` | from the GitHub App settings (`docs/integrations/github.md`); the private key on one line with `\n` for newlines. Without the webhook secret `/api/webhooks/github` is not served; without the App id and key the worker cannot read repositories. Leave `GITHUB_API_URL` empty |
+| `GITLAB_WEBHOOK_SECRET`, `GITLAB_TOKEN`, `GITLAB_API_URL` | optional, for GitLab repositories (`docs/integrations/gitlab.md`): the secret token set on the GitLab webhooks, an access token with `read_api` the worker reads repositories with, and `https://<host>/api/v4` for a self-managed instance (empty = gitlab.com). Without the secret `/api/webhooks/gitlab` is not served; without the token the worker cannot read GitLab repositories |
 | `SMTP_URL`, `MAIL_FROM` | SMTP server URL (e.g. `smtps://user:change-me@smtp.example.org:465`) and sender address for invitation and password-reset e-mails. Without `SMTP_URL` nothing is sent; admins copy invitation links from the API response instead |
 | `PIP_VERSION` | the release, e.g. `v0.1.0` (never `latest`) |
 | `PIP_IMAGE_REGISTRY` | `ghcr.io/ramadhan-zain` |

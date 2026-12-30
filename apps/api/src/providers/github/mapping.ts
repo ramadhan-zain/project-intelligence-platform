@@ -3,18 +3,9 @@
 // maps to the same ids and is stored once. A push means one `git.push` and one `git.commit_created` per commit
 // (T-024 note): the delivery id gets a per-event suffix. Events and actions the platform does not consume map to
 // nothing.
-import { type EventEntityType, type EventType, payloadSchemaFor } from "@pip/contracts";
+import type { MappedEvent } from "../mapped-event.js";
 
-/** A platform event a delivery maps to, before it is tied to an organization's integration. */
-export interface MappedEvent {
-  eventType: EventType;
-  entityType: EventEntityType;
-  entityExternalId: string;
-  /** `<delivery>` or `<delivery>:<suffix>`; at most 200 characters. */
-  externalEventId: string;
-  occurredAt: string;
-  payload: Record<string, unknown>;
-}
+export { invalidPayloads, type MappedEvent } from "../mapped-event.js";
 
 /** What `installation` and `installation_repositories` deliveries say: repositories the App gained or lost. */
 export interface InstallationChange {
@@ -27,6 +18,8 @@ export interface InstallationChange {
 export type MappedDelivery =
   | { kind: "events"; repository: string; events: MappedEvent[] }
   | { kind: "installation"; change: InstallationChange }
+  /** An issue changed (T-096, OQ-174): a source of issues is read again by a sync, not mapped event by event. */
+  | { kind: "issues"; repository: string }
   | { kind: "ignored"; reason: string };
 
 type Json = Record<string, unknown>;
@@ -224,6 +217,8 @@ export function mapGithubDelivery(
         },
       });
     }
+    case "issues":
+      return { kind: "issues", repository };
     case "release": {
       if (action !== "published") return { kind: "ignored", reason: `release.${action}` };
       const release = obj(body.release);
@@ -246,14 +241,4 @@ export function mapGithubDelivery(
     default:
       return { kind: "ignored", reason: event };
   }
-}
-
-/** The events whose payload fails its v1 schema, with the first problem; such events are not stored. */
-export function invalidPayloads(events: MappedEvent[]): { event: MappedEvent; problem: string }[] {
-  return events.flatMap((event) => {
-    const result = payloadSchemaFor(event.eventType, 1)?.safeParse(event.payload);
-    if (!result || result.success) return [];
-    const issue = result.error.issues[0];
-    return [{ event, problem: `${issue?.path.join(".")}: ${issue?.message}` }];
-  });
 }

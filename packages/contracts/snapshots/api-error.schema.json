@@ -33,6 +33,7 @@
         "no_integration",
         "integration_paused",
         "invitation_unavailable",
+        "already_shared",
         "source_owned",
         "ambiguous",
         "rate_limited",

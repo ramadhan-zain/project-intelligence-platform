@@ -131,6 +131,15 @@ async function seed(name: string, text: string) {
       notes: text,
     }),
   );
+  // A partner organization the project is shared with (T-082): Alpha is not it.
+  const partner = await signUp(`${name}Partner`);
+  const [partnerOrg] = await owner`select slug from organizations where id = ${partner.org}`;
+  const share = await ok(
+    send("POST", `${p}/shares`, as, {
+      organization_slug: partnerOrg?.slug,
+      permissions: ["task_visibility", "document_visibility"],
+    }),
+  );
   const invitation = await ok(
     send("POST", `/api/organizations/${who.org}/invitations`, as, {
       email: `invitee-${randomUUID()}@example.test`,
@@ -176,6 +185,7 @@ async function seed(name: string, text: string) {
     requirement: requirement.id as string,
     design: design.id as string,
     qaResult: qaResult.id as string,
+    share: share.id as string,
     invitation: invitation.id as string,
     integration: integration?.id as string,
     event: event?.id as string,
@@ -353,6 +363,30 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "GET /api/qa-results/:qaResultId": {},
     "PATCH /api/qa-results/:qaResultId": { body: { notes: "Hijacked" } },
     "POST /api/qa-results/:qaResultId/bug": { body: {} },
+    "GET /api/projects/:projectId/shares": {},
+    "POST /api/projects/:projectId/shares": {
+      body: { organization_slug: "hijack", permissions: ["task_visibility"] },
+    },
+    "PATCH /api/projects/:projectId/shares/:shareId": { body: { permissions: ["comment"] } },
+    "DELETE /api/projects/:projectId/shares/:shareId": {},
+    "GET /api/projects/:projectId/documentation-sources": {},
+    "POST /api/projects/:projectId/documentation-sources": {
+      body: {
+        provider: "notion",
+        name: "Handbook",
+        token: "ntn_x",
+        pages: ["0123456789abcdef0123456789abcdef"],
+      },
+    },
+    "DELETE /api/projects/:projectId/documentation-sources/:sourceId": {},
+    "GET /api/organizations/:orgId/shared-projects": {},
+    "GET /api/portal/projects/:projectId": {},
+    "GET /api/portal/projects/:projectId/documents": {},
+    "GET /api/portal/projects/:projectId/documents/:documentId": {},
+    "GET /api/notifications": { query: `organization_id=${b.org}` },
+    "POST /api/notifications/read": { body: { organization_id: b.org } },
+    "GET /api/notification-settings": { query: `organization_id=${b.org}` },
+    "PUT /api/notification-settings": { body: { organization_id: b.org, disabled_kinds: ["qa_failed"] } },
     "GET /api/projects/:projectId/milestones": {},
     "POST /api/projects/:projectId/milestones": { body: { name: "Hijacked" } },
     "PATCH /api/projects/:projectId/milestones/:milestoneId": { body: { name: "Hijacked" } },
@@ -395,6 +429,8 @@ function bravoUrl(path: string, query?: string): string {
     requirementId: b.requirement,
     designReferenceId: b.design,
     qaResultId: b.qaResult,
+    shareId: b.share,
+    sourceId: randomUUID(),
     version: "1",
     milestoneId: b.milestone,
     conflictId: b.conflict,

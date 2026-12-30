@@ -10,6 +10,7 @@ import {
   type SyncTarget,
   type TenantTransaction,
 } from "@pip/db";
+import { GITHUB_ISSUE_ID_PATTERN } from "../adapters/github-issues/index.js";
 import { runRepositorySync, type SyncReport } from "./initial.js";
 import type { RepositoryReader } from "./reader.js";
 
@@ -25,7 +26,14 @@ export async function runIncrementalSync(
 
   const startedAt = new Date();
   const head = await reader.headCommit(target.repository.defaultBranch);
-  if (head.sha === base) return unchanged(tx, target, head.sha, startedAt, now);
+  if (head.sha === base) {
+    // Issues change without a commit (T-096, OQ-174): a source of issues is read even when the head did not move,
+    // with no file changed. Whether it is one is what the last sync stored, so no file is read to tell (FR-3.16).
+    if (reader.listIssues && readsIssues(target.configuration)) {
+      return runRepositorySync(tx, target, reader, "incremental", now, { head, changed: new Set() });
+    }
+    return unchanged(tx, target, head.sha, startedAt, now);
+  }
 
   const files = reader.compare ? await reader.compare(base, head.sha) : null;
   const changed = files
@@ -75,4 +83,10 @@ async function unchanged(
     taskSources: [],
   });
   return report;
+}
+
+/** Whether the last sync found the configuration takes its tasks from the provider's issues (its id pattern). */
+function readsIssues(configuration: unknown): boolean {
+  const stored = (configuration ?? {}) as { task_id_pattern?: unknown };
+  return stored.task_id_pattern === GITHUB_ISSUE_ID_PATTERN;
 }

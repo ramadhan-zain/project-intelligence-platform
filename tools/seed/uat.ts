@@ -3,7 +3,7 @@
 // `make dev-deps`: `make uat-seed`. It drives the API in-process (sign-up, invitations accepted from the captured
 // mail, projects, members, repositories, tasks, documents, a token), connects the repositories through the GitHub
 // App's installation webhook and runs their initial syncs over the mock, then adds through the owner role what has
-// no API yet (the project share). It also writes the served repositories to `.uat/repos/`, which
+// no API yet. It also writes the served repositories to `.uat/repos/`, which
 // `make uat-mock` serves, so the running worker keeps reading the same repositories. Prints the logins and ids.
 import { randomBytes, randomUUID } from "node:crypto";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -303,7 +303,6 @@ async function main() {
       description: "Retry once, then give up.",
       acceptance_criteria: "A declined test card is retried exactly once.",
     });
-    // What has no API yet (R4): the project shared with Globex.
     // A technical decision made on the platform, and a pull request for Dana's runbook task, for the developer view
     // (T-076, FR-6.1). PR #900 is the seed's own: AC-5's webhook pull request has another number.
     await owner`insert into technical_decisions (organization_id, project_id, external_id, title, decision,
@@ -322,9 +321,13 @@ async function main() {
       repository_id: repoA?.id,
       ref: "900",
     });
-    await owner`insert into project_shares (organization_id, project_id, shared_with_organization_id, permissions,
-        created_by)
-      values (${ids.acme}, ${ids.checkout}, ${ids.globex}, ${["task_visibility"]}, ${userOf("owner")})`;
+    // The project shared with Globex, tasks only (T-082).
+    await json(
+      call("owner", "POST", `/api/projects/${ids.checkout}/shares`, {
+        organization_slug: cleo.memberships[0].organization.slug,
+        permissions: ["task_visibility"],
+      }),
+    );
 
     // Dana's API token for the MCP and REST context steps (shown once).
     const token = await json(

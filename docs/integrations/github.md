@@ -15,8 +15,8 @@ The operator does this when deploying (`DEPLOYMENT.md` §5).
 2. Webhook URL `https://<your domain>/api/webhooks/github`, content type `application/json`, a random secret
    (`openssl rand -hex 32`) as *Webhook secret*.
 3. Repository permissions, all read-only: Contents, Metadata, Pull requests, Issues.
-4. Subscribe to events: Create, Push, Pull request, Pull request review, Release (installation events arrive
-   without subscribing).
+4. Subscribe to events: Create, Push, Pull request, Pull request review, Release, Issues (installation events
+   arrive without subscribing; Issues only matters for repositories whose tasks are their issues).
 5. Generate a private key. Put the App id, the private key (newlines as `\n`) and the webhook secret in `.env` as
    `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET`, then `docker compose -f stack.yml up -d`.
 

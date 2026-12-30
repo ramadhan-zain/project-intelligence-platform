@@ -56,3 +56,33 @@ export async function withUser<T>(
     return fn(tx);
   });
 }
+
+/** A client portal transaction (T-082, OQ-168): the shared-with organization, its member, and the shared project. */
+export interface ShareContext {
+  /** The organization the project is shared with: the caller's own, never the project's (BR-015). */
+  orgId: string;
+  userId: string;
+  projectId: string;
+}
+
+/**
+ * Runs `fn` as a member of the organization a project is shared with: `app.org_id` is that organization and
+ * `app.share_project_id` the project, so the `share_read` policies (migration 0030) show exactly what the live
+ * share lets this organization read of it (BR-014), checked again by the database on every statement.
+ */
+export async function withShare<T>(
+  db: Database,
+  ctx: ShareContext,
+  fn: (tx: TenantTransaction) => Promise<T>,
+): Promise<T> {
+  assertUuid(ctx.orgId, "orgId");
+  assertUuid(ctx.userId, "userId");
+  assertUuid(ctx.projectId, "projectId");
+  return db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select set_config('app.org_id', ${ctx.orgId}, true), set_config('app.user_id', ${ctx.userId}, true),
+        set_config('app.share_project_id', ${ctx.projectId}, true)`,
+    );
+    return fn(tx);
+  });
+}

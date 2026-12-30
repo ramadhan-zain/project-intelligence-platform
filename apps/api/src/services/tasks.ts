@@ -244,7 +244,7 @@ export function toTaskBody(view: TaskView, canWrite: boolean): TaskBody {
       integration_id: t.integrationId,
       repository: view.repository && {
         id: view.repository.id,
-        name: view.repository.externalId.slice(view.repository.externalId.indexOf("/") + 1),
+        name: view.repository.externalId.slice(view.repository.externalId.lastIndexOf("/") + 1),
       },
       path: t.sourcePath,
       reference: t.sourceReference,

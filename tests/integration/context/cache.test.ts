@@ -271,6 +271,11 @@ describe("invalidated by the changes of its inputs only", () => {
       "implementation_summaries",
       // Design feedback (T-083): not part of any context answer yet.
       "design_reference_comments",
+      // A user's own notifications and their settings (T-086): not project knowledge.
+      "notifications",
+      "notification_preferences",
+      // Where external documents come from (T-097); what they yield is `documents`, which is watched.
+      "documentation_sources",
     ];
     expect(
       projectTables

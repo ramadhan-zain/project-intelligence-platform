@@ -19,7 +19,7 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
-import { oneOf, tenantIsolation, timestamps } from "./shared.js";
+import { oneOf, shareRead, tenantIsolation, timestamps } from "./shared.js";
 import { PLATFORM_SOURCE } from "./tasks.js";
 import { projects, repositories, repositoryIntegrations, users } from "./tenancy.js";
 
@@ -129,6 +129,8 @@ export const documents = pgTable(
     check("documents_deleted_check", sql`deleted_by is null or deleted_at is not null`),
     check("documents_accepted_check", sql`accepted_at is null or origin = 'agent'`),
     tenantIsolation(),
+    // Only documents a manager made `shared`, never one deleted (BR-014, OQ-052).
+    shareRead("document_visibility", "visibility = 'shared' and deleted_at is null"),
   ],
 );
 

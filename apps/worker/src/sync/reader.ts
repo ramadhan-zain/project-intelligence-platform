@@ -1,6 +1,6 @@
 // How a pull sync reads a repository (OQ-034, OQ-126): one port per provider. The GitHub reader over the App
-// installation token is `providers/github/reader.ts` (T-040); `folder-reader.ts` reads a local folder for tests and
-// development.
+// installation token is `providers/github/reader.ts` (T-040), the GitLab one over an access token
+// `providers/gitlab/reader.ts` (T-095); `folder-reader.ts` reads a local folder for tests and development.
 import type { RepositoryFile } from "../adapters/docs-discovery/index.js";
 
 export type { RepositoryFile };
@@ -40,6 +40,20 @@ export interface ReaderPullRequest {
   created_at: string;
 }
 
+/** An issue of the repository (FR-13.1, T-096); pull requests are not issues here. */
+export interface ReaderIssue {
+  number: number;
+  title: string;
+  body: string | null;
+  state: "open" | "closed";
+  state_reason: string | null;
+  labels: string[];
+  assignee: string | null;
+  url: string;
+  /** ISO 8601. */
+  updated_at: string;
+}
+
 /** What the provider says about the repository itself. */
 export interface RepositoryDescription {
   /** The provider's repository id. */
@@ -75,12 +89,14 @@ export interface RepositoryReader {
    * unrelated `base`, e.g. after a force push), so the caller reads the whole tree instead.
    */
   compare?(base: string, head: string): Promise<ChangedFile[] | null>;
+  /** Every issue, open and closed (T-096); a provider without issues has none. */
+  listIssues?(): Promise<ReaderIssue[]>;
 }
 
 /** The repository a reader is opened for. */
 export interface ReaderTarget {
   provider: string;
-  /** GitHub `owner/name`. */
+  /** GitHub `owner/name`, GitLab `group[/subgroup…]/project`. */
   externalId: string;
   url: string;
   integrationId: string;
@@ -90,3 +106,18 @@ export interface ReaderTarget {
 
 /** Opens a reader on a repository; the worker's is chosen by provider at startup. */
 export type ReaderFactory = (target: ReaderTarget) => RepositoryReader | Promise<RepositoryReader>;
+
+/**
+ * One factory over the providers' own (FR-4.10): a target goes to its provider's; a provider with none configured
+ * throws, which refuses the job (OQ-132). Null when no provider is configured.
+ */
+export function readerByProvider(factories: Record<string, ReaderFactory | null>): ReaderFactory | null {
+  const configured = Object.entries(factories).filter((e): e is [string, ReaderFactory] => e[1] !== null);
+  if (configured.length === 0) return null;
+  const byName = new Map(configured);
+  return (target) => {
+    const factory = byName.get(target.provider);
+    if (!factory) throw new Error(`no repository reader for provider ${target.provider}`);
+    return factory(target);
+  };
+}

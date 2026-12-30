@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
+import { NotificationBell } from "@/components/notifications/notifications";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +43,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const membership = activeMemberships(session.data).find((m) => m.organization.slug === params.orgSlug);
   const projects = useOrgProjects(membership?.organization.id);
   const project = projects.data?.find((p) => p.id === params.projectId);
-  const live = useProjectChanges(membership ? params.projectId : null);
+  // A project of this organization (`/p/…`), or one another organization shares with it (`/shared/…`, T-082).
+  const section = params.projectId ? pathname.split("/")[2] : null;
+  const inProject = section === "p";
+  const inPortal = section === "shared";
+  const live = useProjectChanges(membership && (inProject || inPortal) ? params.projectId : null);
 
   useEffect(() => {
     if (membership) window.localStorage.setItem(LAST_ORG_STORAGE, membership.organization.slug);
@@ -76,7 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const org = membership.organization;
-  const projectBase = params.projectId ? `/${org.slug}/p/${params.projectId}` : null;
+  const projectBase = inProject ? `/${org.slug}/p/${params.projectId}` : null;
   return (
     <div className="flex min-h-screen">
       <aside className="flex w-60 shrink-0 flex-col gap-4 border-r bg-muted/40 p-3">
@@ -127,9 +132,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </span>
                 <span className="truncate font-medium">{project.name}</span>
               </>
+            ) : inPortal ? (
+              <>
+                <span aria-hidden className="text-muted-foreground">
+                  /
+                </span>
+                <span className="truncate font-medium">Shared project</span>
+              </>
             ) : null}
           </nav>
-          {projectBase ? <LiveIndicator state={live} /> : null}
+          {projectBase || inPortal ? <LiveIndicator state={live} /> : null}
+          <NotificationBell orgId={org.id} orgSlug={org.slug} />
           <UserMenu user={session.data.user} />
         </header>
         <main className="mx-auto w-full max-w-[1280px] flex-1 p-6">{children}</main>

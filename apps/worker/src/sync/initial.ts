@@ -43,10 +43,11 @@ import {
 import { parse as parseYaml } from "yaml";
 import { type DiscoveredDecision, discoverDecisions } from "../adapters/decisions/index.js";
 import { discoverDocuments, type TaskSourceCandidate } from "../adapters/docs-discovery/index.js";
+import { GITHUB_ISSUE_ID_PATTERN, issuesToTasks } from "../adapters/github-issues/index.js";
 import { parseMarkdownTasks } from "../adapters/markdown-tasks/index.js";
 import { processEvent } from "../processors/events.js";
 import { linkGitItem } from "../processors/task-links.js";
-import type { RepositoryFile, RepositoryReader } from "./reader.js";
+import type { ReaderIssue, RepositoryFile, RepositoryReader } from "./reader.js";
 
 export const CONFIG_FILE = ".project-sync.yaml";
 /** Recent activity a sync imports (OQ-127). */
@@ -111,6 +112,8 @@ interface Run {
   head: { sha: string; committed_at: string };
   files: readonly RepositoryFile[];
   read: (path: string) => Promise<string>;
+  /** The repository's issues, when its provider has them (T-096). */
+  issues?: () => Promise<ReaderIssue[]>;
   now: Date;
   report: SyncReport;
 }
@@ -160,6 +163,7 @@ export async function runRepositorySync(
     head,
     files,
     read: (path) => reader.readFile(head.sha, path),
+    ...(reader.listIssues ? { issues: () => (reader.listIssues as () => Promise<ReaderIssue[]>)() } : {}),
     now,
     report,
   };
@@ -168,7 +172,12 @@ export async function runRepositorySync(
   // The id pattern links Git activity to this source's tasks (T-043); an invalid configuration keeps the last one.
   if (config || !files.some((f) => f.path === CONFIG_FILE)) {
     const source = config?.tasks;
-    const pattern = source?.source === "markdown" ? (source.mapping?.id_pattern ?? null) : null;
+    const pattern =
+      source?.source === "markdown"
+        ? (source.mapping?.id_pattern ?? null)
+        : source?.source === "github_issues"
+          ? GITHUB_ISSUE_ID_PATTERN
+          : null;
     await setTaskIdPattern(tx, target.integrationId, pattern);
   }
   await syncTasks(tx, run, config);
@@ -289,6 +298,7 @@ async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncCon
   if (!tasks?.source || tasks.source === "none") return;
   const problem = (code: string, severity: "error" | "warning", path: string, message: string) =>
     report.diagnostics.push({ area: "tasks", code, severity, path, message });
+  if (tasks.source === "github_issues") return syncIssueTasks(tx, run, tasks.mapping?.status);
   if (tasks.source !== "markdown") {
     problem(
       "unsupported_task_source",
@@ -372,6 +382,85 @@ async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncCon
   report.removed.tasks = await applyEvents(
     tx,
     gone.map((id) => event("task.deleted", id, {}, `${key}:${id}:deleted`)),
+    report,
+  );
+}
+
+/**
+ * Tasks from the repository's issues (T-096, FR-13.1, OQ-174): every issue, open and closed, on every run, since
+ * issues change without a commit. Each version of an issue is one event (`issue:<number>:<updated_at>`), so an
+ * unchanged issue is a duplicate; an issue gone from the list (deleted, transferred) is a `task.deleted` on runs
+ * that mark removals.
+ */
+async function syncIssueTasks(
+  tx: TenantTransaction,
+  run: Run,
+  status: Readonly<Record<string, string>> | undefined,
+) {
+  const { target, report } = run;
+  const problem = (code: string, severity: "error" | "warning", path: string, message: string) =>
+    report.diagnostics.push({ area: "tasks", code, severity, path, message });
+  if (!run.issues) {
+    problem("unsupported_task_source", "warning", CONFIG_FILE, "this provider has no issues to read");
+    return;
+  }
+  let issues: ReaderIssue[];
+  try {
+    issues = await run.issues();
+  } catch (error) {
+    problem("unreadable", "error", "issues", error instanceof Error ? error.message : String(error));
+    return;
+  }
+  const parsed = issuesToTasks({ issues, ...(status ? { status } : {}) });
+  for (const d of parsed.diagnostics) report.diagnostics.push({ area: "tasks", ...d });
+  if (parsed.diagnostics.some((d) => d.code === "invalid_mapping")) return;
+  const event = (
+    type: "task.created" | "task.deleted",
+    externalId: string,
+    payload: Record<string, unknown>,
+    id: string,
+    occurredAt: string,
+  ): NewProjectEvent => ({
+    organizationId: target.organizationId,
+    projectId: target.projectId,
+    repositoryId: target.repository.id,
+    integrationId: target.integrationId,
+    eventType: type,
+    schemaVersion: 1,
+    sourceType: "repository_adapter",
+    sourceName: target.adapterType,
+    adapterVersion: BUILT_IN_ADAPTER_VERSION,
+    entityType: "task",
+    entityExternalId: externalId,
+    externalEventId: id,
+    occurredAt: new Date(occurredAt),
+    sequence: null,
+    payload,
+    rawText: JSON.stringify(payload),
+  });
+  if (parsed.tasks.length > 0) {
+    await applyEvents(
+      tx,
+      parsed.tasks.map((task) =>
+        event(
+          "task.created",
+          task.external_id,
+          task,
+          `issue:${task.external_id}:${task.updated_at}`,
+          task.updated_at,
+        ),
+      ),
+      report,
+    );
+  }
+  if (!marksRemovals(run.kind) || !report.removed) return;
+  const present = new Set(issues.map((i) => `#${i.number}`));
+  const gone = (await openSyncedTaskIds(tx, target.integrationId)).filter((id) => !present.has(id));
+  if (gone.length === 0) return;
+  const at = run.now.toISOString();
+  report.removed.tasks = await applyEvents(
+    tx,
+    gone.map((id) => event("task.deleted", id, {}, `issue:${id}:deleted:${at}`, at)),
     report,
   );
 }

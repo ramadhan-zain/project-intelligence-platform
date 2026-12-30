@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Td, Th } from "@/components/ui/table";
 import { api, errorCode, errorMessage } from "@/lib/api";
@@ -334,6 +335,7 @@ function RegisterDialog({
   onOpenChange: (open: boolean) => void;
   onRegistered: () => Promise<void>;
 }) {
+  const [provider, setProvider] = useState<"github" | "gitlab">("github");
   const [externalId, setExternalId] = useState("");
   const [branch, setBranch] = useState("main");
   const [error, setError] = useState<string | null>(null);
@@ -341,15 +343,24 @@ function RegisterDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    // Accept a pasted GitHub URL as well as owner/name.
-    const name = externalId
-      .trim()
-      .replace(/^https:\/\/github\.com\//i, "")
-      .replace(/(?:\.git|\/)$/, "");
+    // Accept a pasted URL as well as the path. A GitLab URL on another host keeps the host as the stored URL.
+    const raw = externalId.trim().replace(/(?:\.git|\/)$/, "");
+    let name = raw;
+    let url: string | undefined;
+    if (/^https:\/\//i.test(raw)) {
+      const parsed = new URL(raw);
+      name = parsed.pathname.replace(/^\//, "");
+      if (provider === "gitlab" && parsed.host.toLowerCase() !== "gitlab.com") url = raw;
+    }
     try {
       await api.call(registerRepositoryRoute, {
         params: { projectId },
-        body: { provider: "github", external_id: name, default_branch: branch.trim() || "main" },
+        body: {
+          provider,
+          external_id: name,
+          default_branch: branch.trim() || "main",
+          ...(url ? { url } : {}),
+        },
       });
       await onRegistered();
       setExternalId("");
@@ -366,16 +377,32 @@ function RegisterDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Register repository" description="A GitHub repository, as owner/name or its URL.">
+      <DialogContent
+        title="Register repository"
+        description="A GitHub repository as owner/name, or a GitLab one as group/project, or its URL."
+      >
         <form onSubmit={submit} className="grid gap-3">
           {error ? <Alert variant="destructive">{error}</Alert> : null}
+          <div className="grid gap-1.5">
+            <label htmlFor="repo-provider" className="text-sm font-medium">
+              Provider
+            </label>
+            <NativeSelect
+              id="repo-provider"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value as "github" | "gitlab")}
+            >
+              <option value="github">GitHub</option>
+              <option value="gitlab">GitLab</option>
+            </NativeSelect>
+          </div>
           <div className="grid gap-1.5">
             <label htmlFor="repo-external-id" className="text-sm font-medium">
               Repository
             </label>
             <Input
               id="repo-external-id"
-              placeholder="owner/name"
+              placeholder={provider === "gitlab" ? "group/project" : "owner/name"}
               value={externalId}
               onChange={(e) => setExternalId(e.target.value)}
               required

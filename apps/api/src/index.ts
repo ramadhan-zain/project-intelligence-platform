@@ -1,4 +1,4 @@
-import { createDatabase, createSql, pingDatabase } from "@pip/db";
+import { createDatabase, createSql, keyringFromEnv, pingDatabase } from "@pip/db";
 import { Redis } from "ioredis";
 import { mailerFromEnv } from "./mail/index.js";
 import { authConfigFromEnv, buildServer, createEventsQueue, createSyncQueue } from "./server.js";
@@ -18,6 +18,10 @@ const { queue: syncQueue, enqueue: enqueueSync } = createSyncQueue(queueConnecti
 
 // GitHub App webhooks (T-040) need the App's webhook secret; without it the route is not served.
 const githubSecret = process.env.GITHUB_WEBHOOK_SECRET;
+// GitLab webhooks (T-095) need the secret token set on the GitLab webhook; without it the route is not served.
+const gitlabSecret = process.env.GITLAB_WEBHOOK_SECRET;
+// Documentation source tokens (T-097) are encrypted with SECRETS_ENCRYPTION_KEY; without it they cannot be added.
+const keyring = process.env.SECRETS_ENCRYPTION_KEY ? keyringFromEnv() : undefined;
 
 const app = buildServer({
   logger: true,
@@ -26,6 +30,8 @@ const app = buildServer({
   intake: { db, enqueue },
   enqueueSync,
   ...(githubSecret ? { githubWebhooks: { db, secret: githubSecret, enqueue, enqueueSync } } : {}),
+  ...(gitlabSecret ? { gitlabWebhooks: { db, secret: gitlabSecret, enqueue, enqueueSync } } : {}),
+  ...(keyring ? { keyring } : {}),
   checks: {
     postgres: () => pingDatabase(sql),
     redis: async () => (await redis.ping().catch(() => "")) === "PONG",

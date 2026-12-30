@@ -204,7 +204,7 @@ export interface RepositoryRef {
 // --- helpers ---
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
-const shortName = (fullName: string) => fullName.slice(fullName.indexOf("/") + 1);
+const shortName = (fullName: string) => fullName.slice(fullName.lastIndexOf("/") + 1);
 
 function excerpt(text: string | null, max: number = CONTEXT_LIMITS.excerpt): string | null {
   if (text == null) return null;

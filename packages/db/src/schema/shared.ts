@@ -22,3 +22,16 @@ export const tenantIsolation = (column = "organization_id") =>
     using: sql.raw(`${column} = app.current_org_id()`),
     withCheck: sql.raw(`${column} = app.current_org_id()`),
   });
+
+/**
+ * Read branch for a client portal transaction (T-082, BR-014, BR-015; migration 0030): the row belongs to the
+ * project `withShare` opened (`app.share_project_id`), the current organization holds a live share of it carrying
+ * `flag` (any flag when null), and `extra` holds. Never set outside `withShare`, so no other query sees it.
+ */
+export const shareRead = (flag: string | null, extra?: string, column = "project_id") =>
+  pgPolicy("share_read", {
+    for: "select",
+    using: sql.raw(
+      `app.share_allows(${column}, ${flag ? `'${flag}'` : "null"})${extra ? ` and ${extra}` : ""}`,
+    ),
+  });

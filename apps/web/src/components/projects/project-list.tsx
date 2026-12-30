@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { SharedProjects } from "@/components/sharing/shared-projects";
 import { orgProjectsKey } from "@/components/shell/switcher";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,6 +144,7 @@ export function ProjectList() {
           ))}
         </ul>
       )}
+      {org ? <SharedProjects orgId={org.id} orgSlug={orgSlug} orgName={org.name} /> : null}
     </section>
   );
 }

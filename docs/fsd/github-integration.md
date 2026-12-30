@@ -1,7 +1,8 @@
 # GitHub integration
 
-**Version:** 1.1 (2026-12-25) — frozen by T-040; a change is a new minor (additive) or major version.
-**Changelog:** 1.1 `pull_request.edited` of a closed pull request is not consumed; git events applied (T-041, T-042,
+**Version:** 1.2 (2026-12-30) — frozen by T-040; a change is a new minor (additive) or major version.
+**Changelog:** 1.2 `issues` deliveries queue an incremental sync of the repository's integrations, which reads a
+GitHub Issues task source (T-096, OQ-174) · 1.1 `pull_request.edited` of a closed pull request is not consumed; git events applied (T-041, T-042,
 OQ-141, OQ-142) · 1.0 intake live: signature, delivery ids and dedup, response, installation events, push-triggered
 incremental sync, the reader and `GITHUB_API_URL` (T-040, T-053, OQ-138, OQ-139) · 0.2 fixtures from documented
 example payloads (T-003, OQ-136) and the mock (T-045) · 0.1 consumed webhook events and mapping (FR-4.1–FR-4.5).
@@ -13,7 +14,7 @@ GitHub owns this contract; this file records what the platform consumes and how 
 
 * GitHub App, installed per organization or repository (FR-4.1). Permissions (read-only): Contents,
   Metadata, Pull requests, Issues. Events: `installation`, `installation_repositories`, `create`, `push`,
-  `pull_request`, `pull_request_review`, `release`.
+  `pull_request`, `pull_request_review`, `release`, `issues`.
 * Webhook URL `https://<domain>/api/webhooks/github`; secret in `GITHUB_WEBHOOK_SECRET`; App id and private
   key in `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` (encrypted at rest in the DB if per-org apps are added).
 * Signature `X-Hub-Signature-256` verified on the raw body before parsing (NFR-9). Dedup key
@@ -65,6 +66,7 @@ is a new `schema_version`.
 | `pull_request_review.submitted` (approved / changes_requested) | `git.pull_request` (approved / changes_requested) | PR review state |
 | `pull_request.closed` merged=true / false | `git.pull_request` (merged / closed) | PR; merged state of linked work (FR-4.9) |
 | `release.published` | `git.release` | release; released state (OQ-018) |
+| `issues` (any action) | none: an incremental sync of each connected integration (job `issues-<integration>-<delivery>`) | tasks of a GitHub Issues source (`tasks.source: github_issues`), read by the sync (T-096, OQ-174) |
 
 `installation_repositories.added` carries each repository's id and full name but no default branch: the initial
 sync of the new integration reads `GET /repos/{owner}/{repo}` and records `git.repository_connected` (entity: the

@@ -26,7 +26,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { oneOf, tenantIsolation, timestamps } from "./shared.js";
+import { oneOf, shareRead, tenantIsolation, timestamps } from "./shared.js";
 
 export {
   INTEGRATION_STATUSES,
@@ -70,6 +70,17 @@ export const organizations = pgTable(
       for: "select",
       using: sql`exists (select 1 from organization_members m
         where m.organization_id = organizations.id and m.user_id = app.current_user_id())`,
+    }),
+    // The project's organization reads the names of the organizations it shares projects with (T-082).
+    pgPolicy("share_partner_read", {
+      for: "select",
+      using: sql`exists (select 1 from project_shares s
+        where s.shared_with_organization_id = organizations.id and s.organization_id = app.current_org_id())`,
+    }),
+    // A client portal transaction reads the name of the organization whose project it opened (T-082).
+    pgPolicy("share_read", {
+      for: "select",
+      using: sql`id = app.share_organization_id()`,
     }),
   ],
 );
@@ -134,6 +145,7 @@ export const projects = pgTable(
       sql`target_date is null or start_date is null or target_date >= start_date`,
     ),
     tenantIsolation(),
+    shareRead(null, undefined, "id"),
   ],
 );
 

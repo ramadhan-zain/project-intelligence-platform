@@ -5,6 +5,7 @@ import type {
   ChangedFile,
   ReaderCommit,
   ReaderFactory,
+  ReaderIssue,
   ReaderPullRequest,
   RepositoryDescription,
   RepositoryFile,
@@ -139,6 +140,37 @@ export function githubReader(options: GithubReaderOptions): RepositoryReader {
             author_login: (user.login as string | undefined) ?? null,
             url: String(pr.html_url),
             created_at: new Date(String(pr.created_at)).toISOString(),
+          });
+        }
+        if (items.length < PAGE) break;
+      }
+      return out;
+    },
+
+    async listIssues() {
+      const out: ReaderIssue[] = [];
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const items = await must<Json[]>(`${repo}/issues?state=all&per_page=${PAGE}&page=${page}`);
+        for (const issue of items) {
+          // The issues list holds pull requests too; they are the Git provider's, not tasks.
+          if (issue.pull_request) continue;
+          const assignee = ((issue.assignees as Json[] | undefined)?.[0] ?? issue.assignee) as Json | null;
+          out.push({
+            number: Number(issue.number),
+            title: String(issue.title ?? ""),
+            body: typeof issue.body === "string" ? issue.body : null,
+            state: issue.state === "closed" ? "closed" : "open",
+            state_reason: typeof issue.state_reason === "string" ? issue.state_reason : null,
+            labels: ((issue.labels as unknown[]) ?? []).flatMap((l) =>
+              typeof l === "string"
+                ? [l]
+                : typeof (l as Json)?.name === "string"
+                  ? [String((l as Json).name)]
+                  : [],
+            ),
+            assignee: typeof assignee?.login === "string" ? assignee.login : null,
+            url: String(issue.html_url),
+            updated_at: new Date(String(issue.updated_at)).toISOString(),
           });
         }
         if (items.length < PAGE) break;

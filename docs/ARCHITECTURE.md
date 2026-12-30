@@ -53,7 +53,7 @@ credentials. Server components fetch with the user's session cookie; realtime th
 per tab.
 
 **apps/api (Fastify).** All REST endpoints, authentication (OQ-002), API tokens, the generic event intake
-`POST /api/integrations/events`, GitHub webhook intake `POST /api/webhooks/github`, and the SSE stream.
+`POST /api/integrations/events`, GitHub and GitLab webhook intake `POST /api/webhooks/github`, `POST /api/webhooks/gitlab`, and the SSE stream.
 Intake does only cheap synchronous work — authenticate, verify signature, validate the envelope, insert
 the raw event (deduplicated by unique key), enqueue — then answers `202`. `GET /health` reports each
 dependency and the release version.
@@ -91,7 +91,9 @@ a tenant context and run in a transaction that sets `app.org_id` / `app.user_id`
 
 Tenant isolation (NFR-6, OQ-004): every tenant table carries `organization_id`; RLS policies compare it
 with `current_setting('app.org_id')`; shared projects are reachable through a `project_shares` policy
-branch, never by widening the org setting (BR-015).
+branch, never by widening the org setting (BR-015): `withShare` keeps the caller's own organization and adds
+`app.share_project_id`, and read-only `share_read` policies on the tables the client portal shows let that
+transaction see the project's rows while a live share carries the flag (OQ-168).
 
 ## 4. Event flow
 

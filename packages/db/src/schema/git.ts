@@ -17,7 +17,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { technicalDecisions } from "./documents.js";
-import { oneOf, tenantIsolation, timestamps } from "./shared.js";
+import { oneOf, shareRead, tenantIsolation, timestamps } from "./shared.js";
 import { tasks } from "./tasks.js";
 import { repositories, users } from "./tenancy.js";
 
@@ -204,6 +204,8 @@ export const releases = pgTable(
     check("releases_tag_check", sql`tag <> ''`),
     check("releases_target_commit_sha_check", sha("target_commit_sha")),
     tenantIsolation(),
+    // Release notes reach the client portal (FR-6.5); commits and pull requests never do (BR-014).
+    shareRead(null),
   ],
 );
 

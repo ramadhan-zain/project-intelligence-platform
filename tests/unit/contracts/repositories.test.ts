@@ -6,6 +6,8 @@ import {
   INTEGRATION_STATUSES,
   REPOSITORY_PROVIDERS,
   RegisterRepositoryBody,
+  repositoryUrl,
+  repositoryUrlMatches,
 } from "@pip/contracts";
 import * as db from "@pip/db";
 import { describe, expect, it } from "vitest";
@@ -100,7 +102,21 @@ describe("RegisterRepositoryBody (FR-1.6, OQ-076)", () => {
   });
 
   it("refuses an unknown provider", () => {
-    expect(issuePaths({ provider: "gitlab", external_id: "acme/api" })).toContain("provider");
+    expect(issuePaths({ provider: "bitbucket", external_id: "acme/api" })).toContain("provider");
+  });
+
+  it("takes GitLab paths with subgroups, on gitlab.com or a self-managed host (T-095, OQ-173)", () => {
+    expect(issuePaths({ provider: "gitlab", external_id: "acme/platform/api" })).toEqual([]);
+    expect(
+      issuePaths({ provider: "gitlab", external_id: "acme/api", url: "https://git.acme.test/acme/api.git" }),
+    ).toEqual([]);
+    expect(issuePaths({ provider: "gitlab", external_id: "acme" })).toContain("external_id");
+    expect(issuePaths({ provider: "gitlab", external_id: "acme/-api" })).toContain("external_id");
+    expect(
+      issuePaths({ provider: "gitlab", external_id: "acme/api", url: "https://gitlab.com/acme/other" }),
+    ).toContain("url");
+    expect(repositoryUrl("gitlab", "acme/platform/api")).toBe("https://gitlab.com/acme/platform/api");
+    expect(repositoryUrlMatches("gitlab", "http://gitlab.com/acme/api", "acme/api")).toBe(false);
   });
 });
 

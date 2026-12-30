@@ -1,9 +1,10 @@
 // GitHub App connections (T-040, FR-4.1, FR-4.2, OQ-138). A webhook names a repository by full name before any
 // organization is known: `findGithubRepositories` looks it up across organizations (signature-verified callers
 // only). Connecting and disconnecting then run in the repository's organization and are audited (OQ-030, OQ-080).
-import { BUILT_IN_ADAPTER_VERSION, type IntegrationMode } from "@pip/contracts";
+import type { IntegrationMode } from "@pip/contracts";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
+import { connectProviderIntegration, type ProviderRepositoryMatch } from "./git-providers.js";
 import type { IntegrationStatus } from "./repositories.js";
 import { repositories, repositoryIntegrations } from "./schema/tenancy.js";
 import type { TenantTransaction } from "./tenant.js";
@@ -12,16 +13,7 @@ import type { Database } from "./types.js";
 /** The adapter type of the integration a GitHub App installation creates. */
 export const GITHUB_ADAPTER_TYPE = "github";
 
-export interface GithubRepositoryMatch {
-  organizationId: string;
-  projectId: string;
-  repositoryId: string;
-  defaultBranch: string;
-  /** The repository's GitHub integration, or null before the App is installed on it. */
-  integrationId: string | null;
-  integrationStatus: IntegrationStatus | null;
-  syncMode: IntegrationMode | null;
-}
+export type GithubRepositoryMatch = ProviderRepositoryMatch;
 
 /** Every registered, not removed GitHub repository named `fullName` (`owner/name`, any case), in any organization. */
 export async function findGithubRepositories(
@@ -66,60 +58,9 @@ export async function connectGithubIntegration(
       account: installation.account,
     },
   };
-  const [existing] = await tx
-    .select({ id: repositoryIntegrations.id, status: repositoryIntegrations.status })
-    .from(repositoryIntegrations)
-    .where(
-      and(
-        eq(repositoryIntegrations.repositoryId, ref.repositoryId),
-        eq(repositoryIntegrations.adapterType, GITHUB_ADAPTER_TYPE),
-      ),
-    )
-    .for("update");
-  if (existing && existing.status !== "paused") return { integrationId: existing.id, created: false };
-
-  let integrationId: string;
-  if (existing) {
-    integrationId = existing.id;
-    await tx
-      .update(repositoryIntegrations)
-      .set({ status: "pending", configuration, updatedAt: new Date() })
-      .where(eq(repositoryIntegrations.id, integrationId));
-  } else {
-    const [row] = await tx
-      .insert(repositoryIntegrations)
-      .values({
-        organizationId: sql`app.current_org_id()`,
-        projectId: ref.projectId,
-        repositoryId: ref.repositoryId,
-        adapterType: GITHUB_ADAPTER_TYPE,
-        adapterVersion: BUILT_IN_ADAPTER_VERSION,
-        configuration,
-        syncMode: "hybrid",
-        status: "pending",
-      })
-      .returning({ id: repositoryIntegrations.id });
-    if (!row) throw new Error("integration insert returned no row");
-    integrationId = row.id;
-  }
-  await tx
-    .update(repositories)
-    .set({ integrationStatus: "pending", updatedAt: new Date() })
-    .where(and(eq(repositories.id, ref.repositoryId), ne(repositories.integrationStatus, "active")));
-  await recordAudit(tx, {
-    action: "integration.created",
-    targetType: "integration",
-    targetId: integrationId,
-    projectId: ref.projectId,
-    after: {
-      repository_id: ref.repositoryId,
-      adapter_type: GITHUB_ADAPTER_TYPE,
-      sync_mode: "hybrid",
-      installation_id: installation.installationId,
-      reconnected: existing !== undefined,
-    },
+  return connectProviderIntegration(tx, ref, GITHUB_ADAPTER_TYPE, configuration, {
+    installation_id: installation.installationId,
   });
-  return { integrationId, created: true };
 }
 
 /**

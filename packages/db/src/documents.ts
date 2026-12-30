@@ -201,7 +201,7 @@ function toView(row: {
     // A repository is shown by the part of `owner/name` after `/` (OQ-076).
     repository:
       d.repositoryId && row.repositoryName
-        ? { id: d.repositoryId, name: row.repositoryName.slice(row.repositoryName.indexOf("/") + 1) }
+        ? { id: d.repositoryId, name: row.repositoryName.slice(row.repositoryName.lastIndexOf("/") + 1) }
         : null,
     createdBy: d.createdBy && row.creatorName ? { id: d.createdBy, name: row.creatorName } : null,
     updatedBy: row.updatedBy,

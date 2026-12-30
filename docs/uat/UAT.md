@@ -228,8 +228,8 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
   (`…/context/documents/<id>`, MCP `get_document`); as Cleo call `…/context/overview` of *Checkout* and of
   *Internal tools*; with Dana's token call MCP `get_project_overview` with an id of another organization.
 * **Expected:** both read the overview; only Dana's document list holds *Dana's scratch notes*, and fetching it
-  answers Dana its content and Vic `404`. Cleo gets `404` for both projects (reading through the *Checkout* share
-  comes with T-082: then tasks only, the rest under `omitted`, activity `403`). Dana's token never reaches
+  answers Dana its content and Vic `404`. Cleo gets `404` for both projects: the context routes and MCP serve members of
+  Acme only; Cleo reads *Checkout* through the client portal (AC-23, OQ-169). Dana's token never reaches
   another organization (`not_found`). Automated: `tests/integration/security/isolation.test.ts` (T-101).
 * **Result:** not run
 
@@ -268,11 +268,14 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-23 — Clients can view explicitly shared project information
 
-* **Setup:** data set (share with task visibility). Delivered by T-082 (sharing screens, R4).
-* **Steps:** sign in as Cleo; open *Checkout* from the shared projects list.
-* **Expected:** Cleo sees *Checkout*'s tasks and nothing else (no documents, activity or repositories), and does
-  not see *Internal tools*. Until T-082 the share is stored but not read: Cleo gets `404` for *Checkout*.
-* **Result:** not run — waits for T-082
+* **Setup:** data set (*Checkout* shared with Globex, task visibility).
+* **Steps:** sign in as Cleo; on Globex's projects page open *Checkout* under *Shared with Globex*; then open
+  `/<globex slug>/p/<checkout>/board` and `GET /api/projects/<checkout>/activity` as Cleo.
+* **Expected:** the portal shows *Checkout*'s overview, milestones, completed and upcoming tasks, change requests
+  past draft, approvals asked of Globex and release notes, says documents are not part of the share, and holds no
+  repository, commit, pull request, requirement or member; *Internal tools* is not listed; the internal board and
+  activity answer `404`. Automated: `tests/integration/security/sharing.test.ts`, `tests/e2e/client-portal.spec.ts`.
+* **Result:** not run
 
 ## AC-24 — Clients can submit approvals and change requests
 
@@ -302,22 +305,26 @@ TOKEN=pip_pat_…   # Dana's token from the seed output
 
 ## AC-27 — Cross-organization sharing requires explicit authorization
 
-* **Setup:** data set. Share management is T-082 (R4).
-* **Steps:** as Cleo try *Internal tools* (never shared): `404`. Once T-082 is done: as Olivia revoke the
-  *Checkout* share; as Cleo reload *Checkout*; as Olivia share *Internal tools* with document visibility.
-* **Expected:** Cleo sees a project of Acme only while an owner or admin of Acme shares it, and only the parts
-  shared; revoking ends access on the next request.
-* **Result:** not run (sharing waits for T-082)
+* **Setup:** data set.
+* **Steps:** as Cleo open `/api/portal/projects/<internal tools>` (never shared); as Dana try
+  `POST /api/projects/<checkout>/shares`; as Olivia, in *Internal tools* → Settings → Sharing, share it with
+  `globex` choosing *Documents*; as Cleo open it; as Olivia check the audit log (`action=project_share.created`).
+* **Expected:** `404` for Cleo before the share, `403` for Dana (only owners, admins and the project's managers
+  share); after Olivia's grant Cleo sees *Internal tools* with its shared documents only, and the audit log names
+  Olivia, Globex and the permissions.
+* **Result:** not run
 
 ## AC-28 — Revoked permissions take effect across API and MCP
 
 * **Setup:** data set; Dana's token in Claude Code (AC-14).
 * **Steps:** as Olivia suspend Dana (`PATCH /api/organizations/<acme>/members/<Dana's membership id>`
   `{"status":"suspended"}`); call any MCP tool and `GET /api/projects/<checkout>/context/tasks` with the token;
-  reactivate Dana; then revoke the token (`DELETE /api/tokens/<id>` as Dana) and call again. Once T-082 is done,
-  revoke Globex's share while Cleo has a stream open.
+  reactivate Dana; then revoke the token (`DELETE /api/tokens/<id>` as Dana) and call again. Then, with Cleo's
+  portal open on *Checkout*, revoke Globex's share as Olivia (Settings → Sharing → *Revoke*) and reload Cleo's page.
 * **Expected:** while suspended and after revocation every call answers `401` (MCP and REST alike), on the very
-  next request; after reactivation the token works again until it is revoked.
+  next request; after reactivation the token works again until it is revoked. After the share is revoked Cleo's
+  next load says *Checkout* is not shared, her live stream ends at the next change, and *Checkout* leaves Globex's
+  list.
 * **Result:** not run
 
 ## AC-29 — Integration secrets are protected
