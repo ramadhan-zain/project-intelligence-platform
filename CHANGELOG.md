@@ -401,6 +401,18 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   branch / pull request → merged → QA result → client acceptance, every step done, in progress, failed or a gap,
   with each linked task's own delivery and QA; a missing link is shown as a gap, never hidden. Document writers
   link specification documents to a requirement there. REST contract 1.31 (FR-5.10; OQ-184 – OQ-187) [T-085].
+- **Linear and Jira task sources:** a repository whose `.project-sync.yaml` says `tasks.source: linear` (with
+  `tasks.linear.team`) or `jira` (with `tasks.jira.project`) takes its tasks from that Linear team or Jira project,
+  read on every sync, with status names mapped by `tasks.mapping.status` or else by Linear's state type or Jira's
+  status category, the name kept; an issue gone from the tracker is cancelled, and `Fixes ENG-12` links Git
+  activity to it. Owners, admins and managers set the project's credentials through
+  `/api/projects/:projectId/task-trackers/:provider` (Linear API key; Jira site, email and API token), stored
+  encrypted and never answered. REST contract 1.32, adapter contract 1.3 (`docs/integrations/linear-jira.md`;
+  FR-13.1, OQ-188) [T-124].
+- **Documentation sources screen:** project settings has a _Documentation_ tab where owners, admins and managers
+  list the project's Notion sources with their status, last read and last error, add one (name, a write-only
+  token, pages and databases as links or ids, categories per parent id) and remove one, its documents kept
+  (FR-11.7, OQ-175) [T-125].
 
 ### Changed
 
@@ -471,6 +483,10 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
 - New migration `0034_change_requests` (columns on `change_requests` and `requirement_versions`, share write
   policies, a trigger, lookup functions): applied by the `migrate` service, or `make db-migrate` locally, before
   starting the apps and the MCP server [T-081].
+- New migration `0035_task_trackers` (one table): applied by the `migrate` service, or `make db-migrate` locally,
+  before starting the apps and the worker. Linear and Jira sources are read only by a worker with
+  `SECRETS_ENCRYPTION_KEY` set, the same key as the API's; `make db-rotate-secrets` re-encrypts their tokens too
+  [T-124].
 - GitLab: set `GITLAB_WEBHOOK_SECRET` for the API (`/api/webhooks/gitlab` is served only with it) and
   `GITLAB_TOKEN` (and `GITLAB_API_URL` for self-managed) for the worker (`docs/integrations/gitlab.md`) [T-095].
 - GitHub App: subscribe to the **Issues** event for issue-sourced tasks [T-096].

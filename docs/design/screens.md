@@ -32,6 +32,7 @@ Shell navigation reserves a "Views" group in the project sidebar: R1 fills it wi
 | `/:orgSlug/p/:projectId/docs`, `…/docs/:docId`, `…/docs/:docId/edit`, `…/docs/:docId/versions` | S-10 |
 | `/:orgSlug/p/:projectId/activity` | S-11 |
 | `/:orgSlug/p/:projectId/settings`, `…/settings/members`, `…/settings/repositories` | S-06, S-07 |
+| `/:orgSlug/p/:projectId/settings/documentation` | S-07a |
 
 Filters, sort and view live in the query string so a view can be linked and survives reload.
 
@@ -259,6 +260,17 @@ default `limit`.
 | Actions | register (dialog), edit default branch, remove (confirm; says what happens to synced records), R2: connect integration, full resync, open diagnostics |
 | Filters / sort / pagination | all repositories of the project (≤ 100); diagnostics errors 20 per page |
 | SSE | no change type exists for integration status (FR-9.13 list); R1 has nothing to refresh. R2: poll `/health` every 30 s while a sync runs, or add `integration.changed` to the SSE contract (T-054 decides) |
+
+### S-07a Documentation sources · T-125, T-097
+
+| | |
+|---|---|
+| Roles | O/A, M only; others see that only they manage sources |
+| Purpose | external documentation services as documentation sources (FR-11.7, OQ-175) |
+| Data | per Notion source: name, how many pages and databases it reads, status (not read yet / reading / error) with the last error, last read time; never its token |
+| Actions | add (dialog: name, integration token write-only, pages and databases as links or ids one per line, categories per parent id); remove (confirm: its documents stay) |
+| Filters / sort / pagination | all sources of the project, oldest first |
+| SSE | — (the job reads every 15 minutes; the list refreshes on focus) |
 
 ### S-08 Task board · T-073, T-034 · wireframes: [list](wireframes/08-board-list.html) · [Kanban](wireframes/08-board-kanban.html) · [states](wireframes/08-board-states.html)
 

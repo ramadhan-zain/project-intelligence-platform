@@ -276,6 +276,8 @@ describe("invalidated by the changes of its inputs only", () => {
       "notification_preferences",
       // Where external documents come from (T-097); what they yield is `documents`, which is watched.
       "documentation_sources",
+      // Linear and Jira credentials (T-124); what they yield is `tasks`, which is watched.
+      "task_trackers",
     ];
     expect(
       projectTables

@@ -540,11 +540,21 @@ export {
   type StoredTaskLink,
   setManualTaskLink,
   setTaskIdPattern,
+  setTaskSource,
   type TaskDeliveryInputs,
   type TaskGitLink,
   taskDeliveryInputs,
   writeItemTaskLinks,
 } from "./task-links.js";
+export {
+  listTaskTrackers,
+  readTaskTracker,
+  removeTaskTracker,
+  rotateTaskTrackerTokens,
+  setTaskTracker,
+  type TaskTracker,
+  type TaskTrackerProvider,
+} from "./task-trackers.js";
 export {
   acceptTaskAgentChange,
   acceptTaskComment,

@@ -14,6 +14,7 @@
 import {
   BUILT_IN_ADAPTER_VERSION,
   type CanonicalDocument,
+  type CanonicalTask,
   type ProjectSyncConfig,
   parseProjectSyncConfig,
   type SyncRunKind,
@@ -35,6 +36,8 @@ import {
   type SyncResultValue,
   type SyncTarget,
   setTaskIdPattern,
+  setTaskSource,
+  type TaskTrackerProvider,
   type TenantTransaction,
   type UpsertResult,
   upsertSyncedDecision,
@@ -45,6 +48,11 @@ import { type DiscoveredDecision, discoverDecisions } from "../adapters/decision
 import { discoverDocuments, type TaskSourceCandidate } from "../adapters/docs-discovery/index.js";
 import { GITHUB_ISSUE_ID_PATTERN, issuesToTasks } from "../adapters/github-issues/index.js";
 import { parseMarkdownTasks } from "../adapters/markdown-tasks/index.js";
+import {
+  type TrackerIssue,
+  trackerIdPattern,
+  trackerIssuesToTasks,
+} from "../adapters/tracker-tasks/index.js";
 import { processEvent } from "../processors/events.js";
 import { linkGitItem } from "../processors/task-links.js";
 import type { ReaderIssue, RepositoryFile, RepositoryReader } from "./reader.js";
@@ -114,6 +122,8 @@ interface Run {
   read: (path: string) => Promise<string>;
   /** The repository's issues, when its provider has them (T-096). */
   issues?: () => Promise<ReaderIssue[]>;
+  /** A Linear team's or Jira project's issues, when the worker can read the project's credentials (T-124). */
+  trackerIssues?: (provider: TaskTrackerProvider, key: string) => Promise<TrackerIssue[] | null>;
   now: Date;
   report: SyncReport;
 }
@@ -164,6 +174,7 @@ export async function runRepositorySync(
     files,
     read: (path) => reader.readFile(head.sha, path),
     ...(reader.listIssues ? { issues: () => (reader.listIssues as () => Promise<ReaderIssue[]>)() } : {}),
+    ...(reader.listTrackerIssues ? { trackerIssues: reader.listTrackerIssues.bind(reader) } : {}),
     now,
     report,
   };
@@ -177,8 +188,15 @@ export async function runRepositorySync(
         ? (source.mapping?.id_pattern ?? null)
         : source?.source === "github_issues"
           ? GITHUB_ISSUE_ID_PATTERN
-          : null;
+          : source?.source === "linear" && source.linear
+            ? trackerIdPattern(source.linear.team)
+            : source?.source === "jira" && source.jira
+              ? trackerIdPattern(source.jira.project)
+              : null;
     await setTaskIdPattern(tx, target.integrationId, pattern);
+    // An incremental sync with an unchanged head still reads a tracker (it changes without a commit).
+    const tracker = source?.source === "linear" || source?.source === "jira" ? source.source : null;
+    await setTaskSource(tx, target.integrationId, tracker);
   }
   await syncTasks(tx, run, config);
   await syncDocuments(tx, run, config);
@@ -299,6 +317,12 @@ async function syncTasks(tx: TenantTransaction, run: Run, config: ProjectSyncCon
   const problem = (code: string, severity: "error" | "warning", path: string, message: string) =>
     report.diagnostics.push({ area: "tasks", code, severity, path, message });
   if (tasks.source === "github_issues") return syncIssueTasks(tx, run, tasks.mapping?.status);
+  if (tasks.source === "linear" && tasks.linear) {
+    return syncTrackerTasks(tx, run, "linear", tasks.linear.team, tasks.mapping?.status);
+  }
+  if (tasks.source === "jira" && tasks.jira) {
+    return syncTrackerTasks(tx, run, "jira", tasks.jira.project, tasks.mapping?.status);
+  }
   if (tasks.source !== "markdown") {
     problem(
       "unsupported_task_source",
@@ -397,7 +421,7 @@ async function syncIssueTasks(
   run: Run,
   status: Readonly<Record<string, string>> | undefined,
 ) {
-  const { target, report } = run;
+  const { report } = run;
   const problem = (code: string, severity: "error" | "warning", path: string, message: string) =>
     report.diagnostics.push({ area: "tasks", code, severity, path, message });
   if (!run.issues) {
@@ -412,6 +436,62 @@ async function syncIssueTasks(
     return;
   }
   const parsed = issuesToTasks({ issues, ...(status ? { status } : {}) });
+  await applySourceTasks(tx, run, parsed, new Set(issues.map((i) => `#${i.number}`)), "issue");
+}
+
+/**
+ * Tasks from a Linear team or a Jira project (T-124, FR-13.1, OQ-188), read with the project's credentials on
+ * every run, as issues are: each version of an issue is one event (`linear:<key>:<updated_at>`), and an issue gone
+ * from the tracker is a `task.deleted` on runs that mark removals. Without credentials, or when the tracker cannot
+ * be read, nothing is removed.
+ */
+async function syncTrackerTasks(
+  tx: TenantTransaction,
+  run: Run,
+  provider: TaskTrackerProvider,
+  key: string,
+  status: Readonly<Record<string, string>> | undefined,
+) {
+  const { report } = run;
+  const name = provider === "linear" ? "Linear" : "Jira";
+  const problem = (code: string, path: string, message: string) =>
+    report.diagnostics.push({ area: "tasks", code, severity: "error", path, message });
+  if (!run.trackerIssues) {
+    problem(
+      "unsupported_task_source",
+      CONFIG_FILE,
+      `this worker reads no ${name} issues (no SECRETS_ENCRYPTION_KEY)`,
+    );
+    return;
+  }
+  let issues: TrackerIssue[] | null;
+  try {
+    issues = await run.trackerIssues(provider, key);
+  } catch (error) {
+    problem("unreadable", provider, error instanceof Error ? error.message : String(error));
+    return;
+  }
+  if (issues === null) {
+    problem("credentials_missing", provider, `the project has no ${name} credentials (task trackers)`);
+    return;
+  }
+  const parsed = trackerIssuesToTasks(provider, issues, status);
+  await applySourceTasks(tx, run, parsed, new Set(issues.map((i) => i.key)), provider);
+}
+
+/**
+ * Applies the tasks an external task source yielded (GitHub issues, Linear, Jira): one `task.created` per version
+ * (`<prefix>:<external id>:<updated_at>`), and a `task.deleted` for each open task of the integration not in
+ * `present` on runs that mark removals (OQ-114). An invalid status mapping applies nothing.
+ */
+async function applySourceTasks(
+  tx: TenantTransaction,
+  run: Run,
+  parsed: { tasks: CanonicalTask[]; diagnostics: Omit<SyncDiagnostic, "area">[] },
+  present: ReadonlySet<string>,
+  prefix: string,
+) {
+  const { target, report } = run;
   for (const d of parsed.diagnostics) report.diagnostics.push({ area: "tasks", ...d });
   if (parsed.diagnostics.some((d) => d.code === "invalid_mapping")) return;
   const event = (
@@ -446,7 +526,7 @@ async function syncIssueTasks(
           "task.created",
           task.external_id,
           task,
-          `issue:${task.external_id}:${task.updated_at}`,
+          `${prefix}:${task.external_id}:${task.updated_at}`,
           task.updated_at,
         ),
       ),
@@ -454,13 +534,12 @@ async function syncIssueTasks(
     );
   }
   if (!marksRemovals(run.kind) || !report.removed) return;
-  const present = new Set(issues.map((i) => `#${i.number}`));
   const gone = (await openSyncedTaskIds(tx, target.integrationId)).filter((id) => !present.has(id));
   if (gone.length === 0) return;
   const at = run.now.toISOString();
   report.removed.tasks = await applyEvents(
     tx,
-    gone.map((id) => event("task.deleted", id, {}, `issue:${id}:deleted:${at}`, at)),
+    gone.map((id) => event("task.deleted", id, {}, `${prefix}:${id}:deleted:${at}`, at)),
     report,
   );
 }

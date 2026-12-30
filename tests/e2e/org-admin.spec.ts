@@ -80,6 +80,8 @@ test("owner sets the report time zone in general settings (T-126, OQ-183)", asyn
   await page.getByRole("link", { name: "Settings & members" }).click();
   await expect(page.getByRole("heading", { name: "Organization settings" })).toBeVisible();
 
+  // The form shows before the organization loads, UTC included: wait for it, or the load resets the choice.
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(`Admin ${id}`);
   const timeZone = page.getByLabel("Time zone");
   await expect(timeZone).toHaveValue("UTC");
   await timeZone.selectOption("Asia/Jakarta");

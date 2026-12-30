@@ -24,6 +24,7 @@ export * from "./route.js";
 export * from "./routes.js";
 export * from "./shares.js";
 export * from "./task-links.js";
+export * from "./task-trackers.js";
 export * from "./tasks.js";
 export * from "./tokens.js";
 export * from "./traceability.js";

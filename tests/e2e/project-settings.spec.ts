@@ -1,6 +1,7 @@
-// Project and repository screens (T-072, T-122, FR-1.3, FR-1.6, FR-3.19; S-05, S-06, S-07) against the dev stack:
-// create a project from the project list, edit it, register two repositories, edit one's default branch and remove
-// it, see an integration's health and last errors, and start a full resync that the audit log records.
+// Project and repository screens (T-072, T-122, T-125, FR-1.3, FR-1.6, FR-3.19, FR-11.7; S-05, S-06, S-07) against
+// the dev stack: create a project from the project list, edit it, register two repositories, edit one's default
+// branch and remove it, see an integration's health and last errors, and start a full resync that the audit log
+// records; add, read and remove a Notion documentation source.
 // Integrations are connected by the GitHub App (T-040), so this test writes one with a failed run as the owner role
 // (`make test-e2e` loads infra/.env).
 import { randomUUID } from "node:crypto";
@@ -106,4 +107,75 @@ test("create a project, register two repositories, see health and resync", async
   } finally {
     await sql.end({ timeout: 5 });
   }
+});
+
+// T-125 (FR-11.7, OQ-175): the project's Notion sources in project settings: add one through the dialog (its token
+// never shown again), see its status, last read and last error, and remove it with a confirm saying its documents
+// stay. The documentation job's outcome is written as the owner role, as the worker would.
+test("add a Notion source, see its status and last error, remove it", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const token = `ntn_e2e${randomUUID().replace(/-/g, "")}`;
+  const pageId = randomUUID().replace(/-/g, "");
+  const databaseId = randomUUID();
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Nina Notion");
+  await page.getByLabel("E-mail").fill(`notion-${id}@example.test`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Organization name").fill(`Notion ${id}`);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.getByRole("button", { name: "New project" }).click();
+  const create = page.getByRole("dialog", { name: "New project" });
+  await create.getByLabel("Name").fill(`Handbook ${id}`);
+  await create.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Documentation" }).click();
+  await expect(page.getByText("No documentation sources yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Add source" }).click();
+  const add = page.getByRole("dialog", { name: "Add Notion source" });
+  await add.getByLabel("Name").fill("Acme handbook");
+  await add.getByLabel("Integration token").fill(token);
+  // A pasted page link and a dashed database id both name their Notion id.
+  await add.getByLabel("Pages").fill(`https://www.notion.so/acme/Handbook-${pageId}`);
+  await add.getByLabel("Databases").fill(databaseId);
+  await add.getByLabel("Categories").fill("not-an-id architecture");
+  await add.getByRole("button", { name: "Add source" }).click();
+  await expect(add.getByText(/Write each category as an id/)).toBeVisible();
+  await add.getByLabel("Categories").fill(`${pageId} architecture`);
+  await add.getByRole("button", { name: "Add source" }).click();
+  await expect(add).toBeHidden();
+
+  const row = page.getByRole("row", { name: /Acme handbook/ });
+  await expect(row.getByText("1 page, 1 database")).toBeVisible();
+  await expect(row.getByText("Not read yet")).toBeVisible();
+  await expect(row.getByText("Never")).toBeVisible();
+  expect(await page.content()).not.toContain(token);
+
+  test.skip(!ownerUrl, "needs DATABASE_MIGRATION_URL to record a failed read as the worker would");
+  const sql = postgres(ownerUrl as string, { max: 1, onnotice: () => {} });
+  try {
+    const [source] =
+      await sql`select id, configuration from documentation_sources where name = 'Acme handbook'
+      and project_id in (select id from projects where name = ${`Handbook ${id}`})`;
+    expect(source?.configuration).toMatchObject({
+      pages: [pageId],
+      databases: [databaseId.replace(/-/g, "")],
+      categories: { [pageId]: "architecture" },
+    });
+    await sql`update documentation_sources set status = 'error', last_synced_at = now() - interval '5 minutes',
+      last_error = 'Notion /pages/x: HTTP 404' where id = ${source?.id}`;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+  await page.reload();
+  await expect(row.getByText("Error", { exact: true })).toBeVisible();
+  await expect(row.getByText("Notion /pages/x: HTTP 404")).toBeVisible();
+  await expect(row.getByText("Never")).toHaveCount(0);
+
+  await row.getByRole("button", { name: "Remove" }).click();
+  const remove = page.getByRole("dialog", { name: "Remove Acme handbook?" });
+  await expect(remove.getByText(/documents it made stay in the project/)).toBeVisible();
+  await remove.getByRole("button", { name: "Remove source" }).click();
+  await expect(remove).toBeHidden();
+  await expect(page.getByText("No documentation sources yet.")).toBeVisible();
 });

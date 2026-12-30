@@ -1,11 +1,13 @@
 # Repository adapter contract
 
-**Version:** 1.2 (2026-12-30); frozen at 1.0 2026-12-20 (T-011)
+**Version:** 1.3 (2026-12-30); frozen at 1.0 2026-12-20 (T-011)
 **Changelog:** 0.1 initial draft from source §4.2–§4.7 (FR-3.1–FR-3.12), config shape per OQ-016.
 1.0 frozen: `.project-sync.yaml` v1 schema with strict objects and path-specific issues (OQ-110), canonical task
 and document as written by T-010 (OQ-104), logical operation names and the modes that need them.
 1.1 (T-057): §Compatibility, adapter versions accepted per platform version (OQ-123).
 1.2 (T-096): `tasks.source: github_issues` is read: the GitHub Issues task adapter (OQ-174).
+1.3 (T-124): `tasks.source: linear` with `tasks.linear.team` and `tasks.source: jira` with `tasks.jira.project` are
+read with the project's task tracker credentials: the Linear and Jira task adapters (OQ-188).
 **Schema source:** `packages/contracts/src/adapter/` (`project-sync.ts`, `canonical.ts`, `operations.ts`,
 `compatibility.ts`);
 snapshots `project-sync.schema.json`, `canonical-task.schema.json`, `canonical-document.schema.json`.
@@ -38,6 +40,11 @@ and removed files: OQ-122).
 GitHub Issues: `issuesToTasks()` in `apps/worker/src/adapters/github-issues/` (`getTasks()` + `normalize()` over the
 issues the provider reader lists; with `tasks.source: github_issues` the `tasks.mapping.status` keys are issue
 labels, `open`, `closed` and `not_planned`; external ids `#<number>`, task id pattern `#\d+`: OQ-174).
+Linear and Jira: `linearIssuesToTasks()` and `jiraIssuesToTasks()` in `apps/worker/src/adapters/linear/` and
+`…/jira/` over `trackerIssuesToTasks()` (`adapters/tracker-tasks/`): the team's or project's issues read with the
+project's credentials (`sync/trackers.ts`); with `tasks.source: linear` or `jira` the `tasks.mapping.status` keys are
+status names, else the state type (Linear) or status category (Jira) decides; external ids the issue keys
+(`ENG-12`), task id pattern `<KEY>-\d+`; diagnostic `credentials_missing` without credentials (OQ-188).
 In code: `ADAPTER_OPERATIONS`, `ADAPTER_OPERATION_MODES`, `adapterOperationsFor(mode)`.
 
 ## `.project-sync.yaml` v1 (OQ-016)
@@ -49,8 +56,10 @@ In code: `ADAPTER_OPERATIONS`, `ADAPTER_OPERATION_MODES`, `adapterOperationsFor(
 | `repository.name`, `repository.default_branch` | string | yes | |
 | `synchronization.mode` | `push` · `pull` · `hybrid` | no | default `hybrid` (FR-3.8) |
 | `synchronization.events` | list of event types | no | default all |
-| `tasks.source` | `markdown` · `json` · `github_issues` · `none` | no | |
-| `tasks.path` | string | if markdown/json | not used by `github_issues` (the repository's issues) |
+| `tasks.source` | `markdown` · `json` · `github_issues` · `linear` · `jira` · `none` | no | |
+| `tasks.path` | string | if markdown/json | not used by `github_issues`, `linear`, `jira` |
+| `tasks.linear.team` | key (`ENG`: `[A-Z][A-Z0-9_]{0,19}`) | if linear | the Linear team whose issues are the tasks |
+| `tasks.jira.project` | key (`SHOP`) | if jira | the Jira project whose issues are the tasks; the site is the project's credentials', never the file's |
 | `tasks.mapping.id_pattern` | regex string | if markdown | e.g. `TASK-\d+` |
 | `tasks.mapping.title` | `heading` · `line` | no | default `heading` |
 | `tasks.mapping.description` | `body` · `none` | no | |

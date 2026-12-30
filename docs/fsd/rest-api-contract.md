@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.31 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.32 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -68,6 +68,9 @@ milestone; error codes `change_request_required`, `not_open`, `not_submitted`, `
 (T-126, OQ-180, OQ-183).
 1.31 a requirement's traceability chain `GET /api/requirements/:requirementId/trace` (steps `done`, `in_progress`,
 `failed`, `gap`) and its specification links `PUT`/`DELETE …/specifications/:documentId` (T-085, OQ-184 – OQ-187).
+1.32 a project's Linear and Jira credentials `GET /api/projects/:projectId/task-trackers`, `PUT`/`DELETE
+…/task-trackers/:provider` (`linear` takes `token`; `jira` takes `site`, `email`, `token`); the token is never
+answered (T-124, OQ-188).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -218,6 +221,8 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET, PUT | `/api/notification-settings` | the caller's settings in the organization: `disabled_kinds` for every project, and per project `muted` / `disabled_kinds`; `PUT` with `project_id` null sets the default; `muted` needs a project the caller reads (`404` otherwise); a project back to defaults is removed (FR-12.2, OQ-171) | R4 |
 | GET, POST | `/api/projects/:projectId/documentation-sources` | the project's Notion sources without tokens / add one: `name`, `token`, `pages`, `databases` (at least one), `categories` per parent id (OQ-151); `201`; owners, admins, managers; audited `documentation_source.created` (FR-11.7, OQ-175) | R5 |
 | DELETE | `/api/projects/:projectId/documentation-sources/:sourceId` | remove a source: no longer read, its documents stay; `204`; audited `documentation_source.removed` | R5 |
+| GET | `/api/projects/:projectId/task-trackers` | the project's Linear and Jira credentials without tokens: `provider`, `site`, `email`, `updated_at`; owners, admins, managers (FR-13.1, OQ-188) | R5 |
+| PUT, DELETE | `/api/projects/:projectId/task-trackers/:provider` | set or replace (`linear`: `token`; `jira`: `https://` `site`, `email`, `token`; `200`, `503` without `SECRETS_ENCRYPTION_KEY`) / remove (`204`: the next sync reports them missing, tasks stay); audited `task_tracker.set`, `.rotated`, `.removed`, never with the token | R5 |
 | GET | `/api/reports/*` | reports | R4 |
 
 ## SSE

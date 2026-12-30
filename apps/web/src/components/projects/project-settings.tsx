@@ -49,7 +49,11 @@ export function useProjectDetail(projectId: string) {
 }
 
 /** Tabs of S-06 / S-07. */
-export function SettingsTabs({ current }: { current: "general" | "repositories" | "sharing" }) {
+export function SettingsTabs({
+  current,
+}: {
+  current: "general" | "repositories" | "documentation" | "sharing";
+}) {
   const { orgSlug, projectId } = useParams<{ orgSlug: string; projectId: string }>();
   const base = `/${orgSlug}/p/${projectId}/settings`;
   const tab = (href: string, name: string, active: boolean) => (
@@ -69,6 +73,7 @@ export function SettingsTabs({ current }: { current: "general" | "repositories" 
     <nav aria-label="Project settings" className="flex gap-1 border-b text-sm">
       {tab(base, "General & members", current === "general")}
       {tab(`${base}/repositories`, "Repositories", current === "repositories")}
+      {tab(`${base}/documentation`, "Documentation", current === "documentation")}
       {tab(`${base}/sharing`, "Sharing", current === "sharing")}
     </nav>
   );

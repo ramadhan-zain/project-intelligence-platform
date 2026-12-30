@@ -10,5 +10,6 @@ export * from "./events.js";
 export * from "./git.js";
 export * from "./invitations.js";
 export * from "./notifications.js";
+export * from "./task-trackers.js";
 export * from "./tasks.js";
 export * from "./tenancy.js";

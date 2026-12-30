@@ -92,6 +92,8 @@
             "markdown",
             "json",
             "github_issues",
+            "linear",
+            "jira",
             "none"
           ]
         },
@@ -143,6 +145,32 @@
               }
             }
           },
+          "additionalProperties": false
+        },
+        "linear": {
+          "type": "object",
+          "properties": {
+            "team": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{0,19}$"
+            }
+          },
+          "required": [
+            "team"
+          ],
+          "additionalProperties": false
+        },
+        "jira": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{0,19}$"
+            }
+          },
+          "required": [
+            "project"
+          ],
           "additionalProperties": false
         }
       },

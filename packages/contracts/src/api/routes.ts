@@ -22,6 +22,7 @@ import { REQUIREMENT_ROUTES } from "./requirements.js";
 import { defineRoute } from "./route.js";
 import { SHARE_ROUTES } from "./shares.js";
 import { TASK_GIT_ROUTES } from "./task-links.js";
+import { TASK_TRACKER_ROUTES } from "./task-trackers.js";
 import { TASK_ROUTES } from "./tasks.js";
 import { TOKEN_ROUTES } from "./tokens.js";
 import { TRACEABILITY_ROUTES } from "./traceability.js";
@@ -62,6 +63,7 @@ export const ROUTES = [
   ...SHARE_ROUTES,
   ...NOTIFICATION_ROUTES,
   ...DOCUMENTATION_SOURCE_ROUTES,
+  ...TASK_TRACKER_ROUTES,
   ...ACTIVITY_ROUTES,
   ...CONFLICT_ROUTES,
   ...AUDIT_ROUTES,

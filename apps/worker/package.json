@@ -26,6 +26,14 @@
       "source": "./src/adapters/github-issues/index.ts",
       "default": "./dist/adapters/github-issues/index.js"
     },
+    "./adapters/jira": {
+      "source": "./src/adapters/jira/index.ts",
+      "default": "./dist/adapters/jira/index.js"
+    },
+    "./adapters/linear": {
+      "source": "./src/adapters/linear/index.ts",
+      "default": "./dist/adapters/linear/index.js"
+    },
     "./adapters/notion": {
       "source": "./src/adapters/notion/index.ts",
       "default": "./dist/adapters/notion/index.js"

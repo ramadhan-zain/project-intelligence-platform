@@ -67,5 +67,6 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Source reference | Pointer from a record to its origin (repository, path, reference, commit) | §4.6 | provenance (wider) |
 | SSE | Server-Sent Events, one-way HTTP stream used for realtime dashboard updates | §11.3 | WebSocket |
 | T-nnn | Bootstrap development task of this repository in `docs/tasks/` | — | platform task |
+| Task tracker | Linear or Jira as a repository's task source, read with the project's credentials for it (`task_trackers`, OQ-188) | §15 Phase 5 | integration (the repository's connection record) |
 | Traceability chain | A requirement's links in order: design specification → tasks → branch / pull request → merged → QA result → client acceptance; each step done, in progress, failed or a gap (OQ-186) | §7.4 | `docs/fsd/traceability.md` (requirement → bootstrap task coverage) |
 | Trace gap | A step of the traceability chain with nothing linked to it, shown rather than left out | §7.4 | risk flag |

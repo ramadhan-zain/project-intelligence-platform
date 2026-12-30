@@ -24,6 +24,7 @@ import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerRequirementRoutes } from "./routes/requirements.js";
 import { registerShareRoutes } from "./routes/shares.js";
 import { registerTaskLinkRoutes } from "./routes/task-links.js";
+import { registerTaskTrackerRoutes } from "./routes/task-trackers.js";
 import { registerTaskRoutes } from "./routes/tasks.js";
 import { registerTokenRoutes } from "./routes/tokens.js";
 import { registerTraceabilityRoutes } from "./routes/traceability.js";
@@ -91,6 +92,10 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerShareRoutes(app, { db: deps.auth.db });
     registerNotificationRoutes(app, { db: deps.auth.db });
     registerDocumentationSourceRoutes(app, {
+      db: deps.auth.db,
+      ...(deps.keyring ? { keyring: deps.keyring } : {}),
+    });
+    registerTaskTrackerRoutes(app, {
       db: deps.auth.db,
       ...(deps.keyring ? { keyring: deps.keyring } : {}),
     });

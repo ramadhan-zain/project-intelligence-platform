@@ -14,8 +14,10 @@ import {
   disconnectGithubIntegration,
   Keyring,
   removeDocumentationSource,
+  removeTaskTracker,
   revokeApiToken,
   revokeIntegrationToken,
+  setTaskTracker,
   storeIntegrationSecret,
   type TenantTransaction,
   withTenant,
@@ -391,6 +393,14 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     );
     await asOwner((tx) => removeDocumentationSource(tx, project.id as string, docSource.id));
 
+    // Task trackers (T-124, OQ-188): set, replaced, removed; never with the token.
+    const tracker = { projectId: project.id as string, provider: "jira" as const, site: "https://acme.test" };
+    await asOwner((tx) => setTaskTracker(tx, keyring, { ...tracker, email: "a@acme.test", token: SECRET }));
+    await asOwner((tx) =>
+      setTaskTracker(tx, keyring, { ...tracker, email: "b@acme.test", token: `${SECRET}-2` }),
+    );
+    await asOwner((tx) => removeTaskTracker(tx, project.id as string, "jira"));
+
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
 
@@ -547,6 +557,10 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     expect(one("documentation_source.removed", docSource.id)).toMatchObject({
       before: { provider: "notion", name: "Handbook" },
     });
+    expect(one("task_tracker.set")).toMatchObject({ after: { provider: "jira", email: "a@acme.test" } });
+    expect(one("task_tracker.rotated")).toMatchObject({ after: { provider: "jira", email: "b@acme.test" } });
+    expect(one("task_tracker.removed")).toMatchObject({ before: { provider: "jira", email: "b@acme.test" } });
+    expect(JSON.stringify(entries.filter((e) => e.action.startsWith("task_tracker.")))).not.toContain(SECRET);
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },
       after: { kind: "full", repository_id: repository.id, job_id: resync.json().jobs[0].job_id },

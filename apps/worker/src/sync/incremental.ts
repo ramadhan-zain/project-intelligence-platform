@@ -27,9 +27,13 @@ export async function runIncrementalSync(
   const startedAt = new Date();
   const head = await reader.headCommit(target.repository.defaultBranch);
   if (head.sha === base) {
-    // Issues change without a commit (T-096, OQ-174): a source of issues is read even when the head did not move,
-    // with no file changed. Whether it is one is what the last sync stored, so no file is read to tell (FR-3.16).
-    if (reader.listIssues && readsIssues(target.configuration)) {
+    // Issues change without a commit (T-096, OQ-174; Linear and Jira, T-124): a source of issues is read even when
+    // the head did not move, with no file changed. Whether it is one is what the last sync stored, so no file is
+    // read to tell (FR-3.16).
+    if (
+      (reader.listIssues && readsIssues(target.configuration)) ||
+      (reader.listTrackerIssues && readsTracker(target.configuration))
+    ) {
       return runRepositorySync(tx, target, reader, "incremental", now, { head, changed: new Set() });
     }
     return unchanged(tx, target, head.sha, startedAt, now);
@@ -89,4 +93,10 @@ async function unchanged(
 function readsIssues(configuration: unknown): boolean {
   const stored = (configuration ?? {}) as { task_id_pattern?: unknown };
   return stored.task_id_pattern === GITHUB_ISSUE_ID_PATTERN;
+}
+
+/** Whether the last sync found the configuration takes its tasks from Linear or Jira (T-124). */
+function readsTracker(configuration: unknown): boolean {
+  const stored = (configuration ?? {}) as { task_source?: unknown };
+  return stored.task_source === "linear" || stored.task_source === "jira";
 }

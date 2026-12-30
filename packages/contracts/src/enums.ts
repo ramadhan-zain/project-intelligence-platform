@@ -197,6 +197,10 @@ export const AUDIT_ACTIONS = [
   "project_share.revoked",
   "documentation_source.created",
   "documentation_source.removed",
+  // Linear and Jira credentials of a project (T-124, OQ-188); never with the token.
+  "task_tracker.set",
+  "task_tracker.rotated",
+  "task_tracker.removed",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 
