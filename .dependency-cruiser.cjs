@@ -1,4 +1,5 @@
-/** Architecture rules (NFR-3, NFR-11, BR-001); T-103: no LLM on sync, T-107: providers behind adapters. */
+/** Architecture rules (NFR-3, NFR-11, BR-001); T-103: no LLM on sync, T-107: providers behind adapters,
+ * T-087: no LLM in reports. */
 module.exports = {
   forbidden: [
     {
@@ -46,6 +47,20 @@ module.exports = {
       severity: "error",
       from: { path: "^(apps/worker/src/(processors|sync|adapters)|packages/(domain|db)/src)/" },
       to: {
+        path:
+          "(^|node_modules/)(@anthropic-ai|openai|@google/genai|@google/generative-ai|@mistralai|cohere-ai|" +
+          "ollama|@ai-sdk|ai|langchain|@langchain)(/|$)|(^|/)llm(/|\\.[cm]?[jt]s$|$)",
+      },
+    },
+    {
+      name: "no-llm-in-reports",
+      comment:
+        "Reports are built from structured records (FR-12.3, FR-12.4, T-087): nothing the reports job reaches, " +
+        "directly or through other modules, is an LLM SDK or a first-party llm/ module.",
+      severity: "error",
+      from: { path: "^apps/worker/src/jobs/reports/" },
+      to: {
+        reachable: true,
         path:
           "(^|node_modules/)(@anthropic-ai|openai|@google/genai|@google/generative-ai|@mistralai|cohere-ai|" +
           "ollama|@ai-sdk|ai|langchain|@langchain)(/|$)|(^|/)llm(/|\\.[cm]?[jt]s$|$)",

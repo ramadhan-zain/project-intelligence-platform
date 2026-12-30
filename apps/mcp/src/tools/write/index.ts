@@ -1,7 +1,8 @@
 // The MCP write tools (T-064, FR-8.2, FR-8.3, FR-8.5, BR-012, AC-16, AC-17, OQ-050, OQ-146). Each needs a `write`
 // token and the user's own project permission, refuses a field the record's source owns (FR-8.3) with the reason,
 // writes as an agent (agent-generated until a person accepts it) and is audited with actor type `agent`, all in one
-// tenant transaction. Change requests come with T-081: the tool answers `unavailable` until then.
+// tenant transaction. `create_change_request` stores a draft change request (T-081, OQ-176): agent-generated until
+// a person submits it.
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@pip/api/errors";
 import { type Caller, requireProject, requireTask } from "@pip/api/membership";
@@ -15,8 +16,11 @@ import {
 } from "@pip/contracts";
 import {
   addTaskComment,
+  ChangeRequestStateError,
+  createChangeRequest,
   createDocument,
   type Database,
+  findRequirementScope,
   getTaskView,
   markEventsEnqueued,
   type NewProjectEvent,
@@ -29,12 +33,13 @@ import {
   updateTask,
   withTenant,
 } from "@pip/db";
+import { can } from "@pip/domain";
 import type { z } from "zod";
 
 /** A refusal the server turns into a tool error; mirrors `ToolError` in `server.ts`. */
 export class WriteToolError extends Error {
   constructor(
-    readonly code: "forbidden" | "not_found" | "source_owned" | "unavailable",
+    readonly code: "forbidden" | "not_found" | "source_owned" | "unavailable" | "invalid_arguments",
     message: string,
   ) {
     super(message);
@@ -244,12 +249,56 @@ export function writeTools(db: Database, caller: Caller, grant: WriteGrant) {
       });
     },
 
-    create_change_request: async (_a: Args<"create_change_request">) => {
+    create_change_request: async (a: Args<"create_change_request">) => {
       assertWriteScope();
-      throw new WriteToolError(
-        "unavailable",
-        "Change requests come with requirements management in release 4; nothing was stored",
+      const scope = await findRequirementScope(db, grant.userId, a.requirement_id);
+      if (!scope || scope.orgId !== grant.organizationId) {
+        throw new WriteToolError("not_found", "Requirement not found");
+      }
+      const standing = await requireProject(
+        db,
+        caller,
+        scope.projectId,
+        "change_request.create",
+        "Your project role does not allow raising change requests",
       );
+      if (!can(standing.actor, "requirement.read", standing.resource)) {
+        throw new WriteToolError("not_found", "Requirement not found");
+      }
+      return withTenant(db, tenant(standing.orgId), async (tx) => {
+        try {
+          const cr = await createChangeRequest(tx, {
+            organizationId: standing.orgId,
+            projectId: scope.projectId,
+            requirementId: a.requirement_id,
+            title: a.title ?? noteTitle(a.description),
+            description: a.description,
+            reason: a.reason,
+            impact: a.impact,
+            proposed: a.proposed ?? null,
+            submit: false,
+            via: "agent",
+          });
+          if (!cr) throw new WriteToolError("not_found", "Requirement not found");
+          return {
+            change_request: {
+              id: cr.id,
+              code: cr.code,
+              status: cr.status,
+              requirement_id: cr.requirementId,
+              base_version: cr.baseVersion,
+            },
+          };
+        } catch (err) {
+          if (err instanceof ChangeRequestStateError) {
+            throw new WriteToolError(
+              "invalid_arguments",
+              "The requirement has no approved version: change its draft directly instead",
+            );
+          }
+          throw err;
+        }
+      });
     },
 
     submit_implementation_summary: async (a: Args<"submit_implementation_summary">) => {

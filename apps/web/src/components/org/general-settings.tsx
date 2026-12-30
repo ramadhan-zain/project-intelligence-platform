@@ -8,13 +8,31 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/select";
 import { api, errorMessage } from "@/lib/api";
 import { SESSION_KEY } from "@/lib/session";
 import { orgKey } from "./use-org";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 
-/** S-04 General: name and slug (`If-Match`). A new slug changes every URL, so the page moves with it. */
+/** Reports run in UTC when the organization names no time zone (OQ-180). */
+const DEFAULT_TIME_ZONE = "UTC";
+
+/** The browser's IANA names, with `UTC` (which `supportedValuesOf` leaves out) first (OQ-183). */
+const TIME_ZONES = [
+  DEFAULT_TIME_ZONE,
+  ...Intl.supportedValuesOf("timeZone").filter((tz) => tz !== DEFAULT_TIME_ZONE),
+];
+
+function storedTimeZone(org: Organization): string {
+  const tz = org.settings.time_zone;
+  return typeof tz === "string" && tz ? tz : DEFAULT_TIME_ZONE;
+}
+
+/**
+ * S-04 General: name, slug and report time zone (`If-Match`). A new slug changes every URL, so the page moves
+ * with it.
+ */
 export function GeneralSettings({ orgId }: { orgId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -24,12 +42,14 @@ export function GeneralSettings({ orgId }: { orgId: string }) {
   });
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
+  const [timeZone, setTimeZone] = useState(DEFAULT_TIME_ZONE);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     if (org.data) {
       setName(org.data.name);
       setSlug(org.data.slug);
+      setTimeZone(storedTimeZone(org.data));
     }
   }, [org.data]);
 
@@ -41,6 +61,7 @@ export function GeneralSettings({ orgId }: { orgId: string }) {
       const body = {
         ...(name !== org.data.name ? { name } : {}),
         ...(slug !== org.data.slug ? { slug } : {}),
+        ...(timeZone !== storedTimeZone(org.data) ? { settings: { time_zone: timeZone } } : {}),
       };
       if (Object.keys(body).length === 0) return;
       const saved = await api.call(
@@ -83,6 +104,26 @@ export function GeneralSettings({ orgId }: { orgId: string }) {
               required
             />
             <span className="text-xs text-muted-foreground">Changes every URL; old links stop working.</span>
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor="org-time-zone" className="text-sm font-medium">
+              Time zone
+            </label>
+            <NativeSelect
+              id="org-time-zone"
+              value={timeZone}
+              onChange={(e) => setTimeZone(e.target.value)}
+              aria-describedby="org-time-zone-hint"
+            >
+              {(TIME_ZONES.includes(timeZone) ? TIME_ZONES : [timeZone, ...TIME_ZONES]).map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </NativeSelect>
+            <span id="org-time-zone-hint" className="text-xs text-muted-foreground">
+              Daily and weekly reports are made at 08:00 in this time zone.
+            </span>
           </div>
           {org.data ? (
             <p className="text-sm text-muted-foreground">

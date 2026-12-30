@@ -18,6 +18,7 @@
 | [integrations/github.md](integrations/github.md) | user guide: setting up the GitHub App, connecting a repository, what syncs (T-040, T-053) |
 | [integrations/gitlab.md](integrations/gitlab.md) | user guide: GitLab tokens and webhooks, connecting a repository, what differs from GitHub (T-095) |
 | [integrations/notion.md](integrations/notion.md) | user guide: a Notion integration as a documentation source, categories, what is read (T-097) |
+| [integrations/linear-jira.md](integrations/linear-jira.md) | user guide: Linear and Jira as a repository's task source, credentials, status mapping (T-124) |
 | [integrations/claude-code.md](integrations/claude-code.md) | `pip-sync` CLI and the Claude Code hooks snippet (T-049) |
 | [integrations/mcp.md](integrations/mcp.md) | user guide: connecting Claude Code or another agent to the MCP server: API token, config, tools (T-063) |
 | [design/screens.md](design/screens.md) | screens, flows, UI states and the REST needs R-01 – R-nn each screen relies on; wireframes in `design/wireframes/` |

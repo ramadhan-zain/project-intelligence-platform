@@ -14,8 +14,10 @@ import {
   disconnectGithubIntegration,
   Keyring,
   removeDocumentationSource,
+  removeTaskTracker,
   revokeApiToken,
   revokeIntegrationToken,
+  setTaskTracker,
   storeIntegrationSecret,
   type TenantTransaction,
   withTenant,
@@ -330,9 +332,53 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     );
     await ok(
       call("PATCH", `${projectUrl}/shares/${share.id}`, o.cookie, {
-        permissions: ["task_visibility", "document_visibility"],
+        permissions: ["task_visibility", "document_visibility", "approval"],
       }),
     );
+
+    // Change requests and approvals (T-081, OQ-177, OQ-178): one approved, one rejected, one withdrawn; a
+    // client's, audited here with the client as its author; approvals asked of the client, decided and withdrawn.
+    const crsUrl = `${projectUrl}/change-requests`;
+    const proposal = {
+      requirement_id: requirement.id,
+      title: "Any card",
+      proposed: { title: "Pay by any card" },
+    };
+    const crApproved = await ok(call("POST", crsUrl, o.cookie, proposal));
+    await ok(call("POST", `/api/change-requests/${crApproved.id}/submit`, o.cookie));
+    await ok(
+      call("POST", `/api/change-requests/${crApproved.id}/decision`, o.cookie, { decision: "approved" }),
+    );
+    const crRejected = await ok(call("POST", crsUrl, o.cookie, { ...proposal, submit: true }));
+    await ok(
+      call("POST", `/api/change-requests/${crRejected.id}/decision`, o.cookie, { decision: "rejected" }),
+    );
+    const crWithdrawn = await ok(call("POST", crsUrl, o.cookie, proposal));
+    await ok(call("POST", `/api/change-requests/${crWithdrawn.id}/withdraw`, o.cookie));
+    const crClient = await ok(
+      call("POST", `/api/portal/projects/${project.id}/change-requests`, client.cookie, proposal),
+    );
+    const askClient = () =>
+      ok(
+        call("POST", `${projectUrl}/approvals`, o.cookie, {
+          entity_type: "requirement",
+          entity_id: requirement.id,
+          approval_type: "client",
+        }),
+      );
+    const portalDecision = (id: string, decision: string) =>
+      ok(
+        call("POST", `/api/portal/projects/${project.id}/approvals/${id}/decision`, client.cookie, {
+          decision,
+        }),
+      );
+    const clientApproved = await askClient();
+    await portalDecision(clientApproved.id, "approved");
+    const clientRejected = await askClient();
+    await portalDecision(clientRejected.id, "rejected");
+    const clientWithdrawn = await askClient();
+    await ok(call("POST", `/api/approvals/${clientWithdrawn.id}/withdraw`, o.cookie));
+
     await ok(call("DELETE", `${projectUrl}/shares/${share.id}`, o.cookie));
 
     // Documentation sources (T-097, OQ-175): added with a token, removed.
@@ -346,6 +392,14 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
       }),
     );
     await asOwner((tx) => removeDocumentationSource(tx, project.id as string, docSource.id));
+
+    // Task trackers (T-124, OQ-188): set, replaced, removed; never with the token.
+    const tracker = { projectId: project.id as string, provider: "jira" as const, site: "https://acme.test" };
+    await asOwner((tx) => setTaskTracker(tx, keyring, { ...tracker, email: "a@acme.test", token: SECRET }));
+    await asOwner((tx) =>
+      setTaskTracker(tx, keyring, { ...tracker, email: "b@acme.test", token: `${SECRET}-2` }),
+    );
+    await asOwner((tx) => removeTaskTracker(tx, project.id as string, "jira"));
 
     // member.removed last: the member held a project role above.
     await ok(call("DELETE", memberUrl, a.cookie));
@@ -450,7 +504,48 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     });
     expect(one("project_share.changed", share.id)).toMatchObject({
       before: { permissions: ["task_visibility"] },
-      after: { permissions: ["task_visibility", "document_visibility"] },
+      after: { permissions: ["task_visibility", "document_visibility", "approval"] },
+    });
+    expect(one("change_request.created", crApproved.id)).toMatchObject({
+      actor: { type: "user", id: o.userId },
+      after: { code: "CR-1", requirement_id: requirement.id, status: "draft", created_via: "user" },
+    });
+    expect(one("change_request.submitted", crApproved.id)).toMatchObject({
+      before: { status: "draft" },
+      after: { status: "submitted" },
+    });
+    expect(one("change_request.approved", crApproved.id)).toMatchObject({
+      after: { status: "approved", requirement_id: requirement.id, requirement_version: 3 },
+    });
+    expect(one("change_request.rejected", crRejected.id)).toMatchObject({
+      after: { status: "rejected", requirement_version: null },
+    });
+    expect(one("change_request.withdrawn", crWithdrawn.id)).toMatchObject({
+      before: { status: "draft" },
+      after: { status: "withdrawn" },
+    });
+    expect(one("change_request.created", crClient.id)).toMatchObject({
+      actor: { type: "user", id: client.userId },
+      after: { status: "submitted", created_via: "share" },
+    });
+    expect(one("change_request.submitted", crClient.id)).toMatchObject({ actor: { id: client.userId } });
+    expect(one("approval.requested", clientApproved.id)).toMatchObject({
+      actor: { id: o.userId },
+      after: {
+        entity_type: "requirement",
+        entity_id: requirement.id,
+        entity_version: 3,
+        approval_type: "client",
+      },
+    });
+    expect(one("approval.approved", clientApproved.id)).toMatchObject({
+      actor: { type: "user", id: client.userId, name: "Cleo Client" },
+      after: { status: "approved", entity_version: 3 },
+    });
+    expect(one("approval.rejected", clientRejected.id)).toMatchObject({ actor: { id: client.userId } });
+    expect(one("approval.withdrawn", clientWithdrawn.id)).toMatchObject({
+      actor: { id: o.userId },
+      after: { status: "withdrawn" },
     });
     expect(one("project_share.revoked", share.id)).toMatchObject({
       before: { shared_with_organization_id: client.orgId },
@@ -462,6 +557,10 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     expect(one("documentation_source.removed", docSource.id)).toMatchObject({
       before: { provider: "notion", name: "Handbook" },
     });
+    expect(one("task_tracker.set")).toMatchObject({ after: { provider: "jira", email: "a@acme.test" } });
+    expect(one("task_tracker.rotated")).toMatchObject({ after: { provider: "jira", email: "b@acme.test" } });
+    expect(one("task_tracker.removed")).toMatchObject({ before: { provider: "jira", email: "b@acme.test" } });
+    expect(JSON.stringify(entries.filter((e) => e.action.startsWith("task_tracker.")))).not.toContain(SECRET);
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },
       after: { kind: "full", repository_id: repository.id, job_id: resync.json().jobs[0].job_id },

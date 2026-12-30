@@ -76,6 +76,30 @@ export async function setTaskIdPattern(
     );
 }
 
+/**
+ * Keeps which tracker the integration's tasks come from (`linear`, `jira`; T-124), so an incremental sync whose
+ * head did not move still reads it; null removes it.
+ */
+export async function setTaskSource(
+  tx: TenantTransaction,
+  integrationId: string,
+  source: string | null,
+): Promise<void> {
+  const value =
+    source === null
+      ? sql`${repositoryIntegrations.configuration} - 'task_source'`
+      : sql`${repositoryIntegrations.configuration} || jsonb_build_object('task_source', ${source}::text)`;
+  await tx
+    .update(repositoryIntegrations)
+    .set({ configuration: value })
+    .where(
+      and(
+        eq(repositoryIntegrations.id, integrationId),
+        sql`${repositoryIntegrations.configuration}->>'task_source' is distinct from ${source}::text`,
+      ),
+    );
+}
+
 /** Tasks of the project by integration and external id; the key is `integrationId + "\n" + externalId`. */
 export async function resolveTaskRefs(
   tx: TenantTransaction,

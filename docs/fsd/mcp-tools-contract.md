@@ -1,8 +1,9 @@
 # MCP tools contract
 
-**Version:** 1.3 (2026-12-28) — read tools frozen by T-063, write tools added by T-064; a change is a new minor
+**Version:** 1.4 (2026-12-30) — read tools frozen by T-063, write tools added by T-064; a change is a new minor
 (additive) or major version.
-**Changelog:** 1.3 `related_by` and `linked_by` may be `link`, the explicit requirement ↔ task link (T-080,
+**Changelog:** 1.4 `create_change_request` stores a real change request, a draft, and takes `title?` and
+`proposed?` (T-081, OQ-176) · 1.3 `related_by` and `linked_by` may be `link`, the explicit requirement ↔ task link (T-080,
 OQ-152) · 1.2 `submit_implementation_summary` takes `commits[]?` and answers the stored summary
 (`implementation_summary { id, created }`) (T-065, OQ-149) · 1.1 the five write tools, their inputs, results and errors `source_owned`, `unavailable` (T-064,
 OQ-146) · 1.0 the eight read tools, their inputs, results and errors, transport and auth (T-063, OQ-143) ·
@@ -59,7 +60,7 @@ token may not accept). Annotations: `readOnlyHint: false`, `destructiveHint: fal
 | `update_task_status` | `task_id`, `status` (canonical), `note?` | `task.write` | `{ task: { id, status, version, agent }, changed, comment_id }` | the task's next version with `via = agent`, the task's agent mark reset to unaccepted; the note as an agent comment. A status the task's source owns → `source_owned` (FR-8.3) |
 | `add_project_note` | `project_id`, `text`, `task_id?` | `document.write`; with a task `comment.write` | `{ note: { type: document \| task_comment, id, … } }` | a `development_notes` document, `origin = agent`, titled by the text's first line (≤ 120 characters); with a task of the project an agent comment |
 | `publish_progress` | `project_id`, `task_id?`, `summary`, `status?` | `task.write` | `{ event: { id, type, occurred_at } }` | a `progress.published` event (source `agent` / `mcp`, no integration), sync result `applied`; `status` is the agent's report and never changes the task |
-| `create_change_request` | `requirement_id`, `description`, `reason`, `impact[]` | — | `unavailable` until T-081 | nothing |
+| `create_change_request` | `requirement_id`, `title?`, `description`, `reason`, `impact[]`, `proposed?` | `change_request.create` | `{ change_request: { id, code, status: draft, requirement_id, base_version } }`; a requirement without an approved version → `invalid_arguments` | the project's next `CR-<n>`, a draft (`created_via = agent`, agent-generated until a person submits it, BR-012), titled `title` or the description's first line (≤ 120 characters); `proposed` (any of `title`, `description`, `acceptance_criteria`, `priority`) becomes the requirement's next version when the change request is approved (OQ-176); audited `change_request.created`, actor type `agent` |
 | `submit_implementation_summary` | `task_id`, `summary`, `changed_files[]`, `pull_request?`, `commits[]?` | `task.write` | `{ event: { id, type, occurred_at }, implementation_summary: { id, created } }` | an `implementation.summary` event (source `agent` / `mcp`, sync result `applied`) and the task's summary record, linked to its pull request and commits; the same summary again (text, commits, pull request) is stored once, `created: false` (T-065, OQ-149) |
 
 Event payloads carry `task_external_id` (the task's external id, or its id for a platform-native task) and

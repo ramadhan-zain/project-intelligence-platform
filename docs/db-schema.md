@@ -2,7 +2,7 @@
 
 Generated from migrations by `make db-schema`; regenerate whenever a migration lands. Do not edit by hand.
 
-Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`, `0028_design_reference_feedback.sql`, `0029_qa_result_bugs.sql`, `0030_client_portal.sql`, `0031_notifications.sql`, `0032_gitlab_provider.sql`, `0033_documentation_sources.sql`. Tenant context functions (`app.current_org_id()`,
+Migrations: `0000_tenant_context.sql`, `0001_tenancy.sql`, `0002_tasks.sql`, `0003_events.sql`, `0004_documents.sql`, `0005_credentials.sql`, `0006_auth.sql`, `0007_invitations.sql`, `0008_organization_version.sql`, `0009_project_version.sql`, `0010_task_scope.sql`, `0011_collaboration.sql`, `0012_document_deletion.sql`, `0013_planning.sql`, `0014_git.sql`, `0015_event_processing.sql`, `0016_decision_blob_sha.sql`, `0017_sync_runs.sql`, `0018_retention.sql`, `0019_repository_removal.sql`, `0020_github_webhooks.sql`, `0021_incremental_sync.sql`, `0022_sync_recovery.sql`, `0023_release_commits.sql`, `0024_agent_marks.sql`, `0025_context_cache.sql`, `0026_implementation_summaries.sql`, `0027_requirement_task_links.sql`, `0028_design_reference_feedback.sql`, `0029_qa_result_bugs.sql`, `0030_client_portal.sql`, `0031_notifications.sql`, `0032_gitlab_provider.sql`, `0033_documentation_sources.sql`, `0034_change_requests.sql`, `0035_task_trackers.sql`. Tenant context functions (`app.current_org_id()`,
 `app.current_user_id()`) come from `0000_tenant_context.sql`.
 
 ## accounts
@@ -95,6 +95,8 @@ Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 - `share_read` (select): using `app.share_allows(project_id, null) and approval_type = 'client'`
+- `share_insert` (insert): check `app.share_writes(project_id, 'approval') and organization_id = app.share_organization_id() and approval_type = 'internal' and entity_type = 'change_request' and status = 'pending' and requested_by = app.current_user_id() and approver_id is null`
+- `share_update` (update): using `app.share_writes(project_id, 'approval') and approval_type = 'client' and status = 'pending'`; check `app.share_writes(project_id, 'approval') and approval_type = 'client' and status in ('approved', 'rejected') and approver_id = app.current_user_id()`
 
 ## audit_log
 
@@ -124,6 +126,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_insert` (insert): check `organization_id = app.share_organization_id() and project_id = app.current_share_project_id() and actor_type = 'user' and actor_id = app.current_user_id()`
 
 ## auth_rate_limits
 
@@ -185,8 +188,11 @@ RLS: enabled
 | description | text | no | `''` |  |
 | reason | text | no | `''` |  |
 | impact | jsonb | no | `'[]'::jsonb` |  |
+| proposed | jsonb | yes |  |  |
+| base_version | integer | yes |  |  |
 | status | text | no | `'draft'` |  |
 | created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_via | text | no | `'user'` |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 | updated_at | timestamp with time zone | no | `now()` |  |
 
@@ -199,11 +205,15 @@ Constraints:
 - check `change_requests_code_check`: `code ~ '^CR-[1-9][0-9]*$'`
 - check `change_requests_status_check`: `status in ('draft', 'submitted', 'approved', 'rejected', 'implemented', 'withdrawn')`
 - check `change_requests_impact_check`: `jsonb_typeof(impact) = 'array'`
+- check `change_requests_proposed_check`: `proposed is null or jsonb_typeof(proposed) = 'object'`
+- check `change_requests_base_version_check`: `base_version is null or base_version >= 1`
+- check `change_requests_created_via_check`: `created_via in ('user', 'agent', 'share')`
 
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
 - `share_read` (select): using `app.share_allows(project_id, null) and status <> 'draft'`
+- `share_insert` (insert): check `app.share_writes(project_id, 'approval') and organization_id = app.share_organization_id() and status = 'submitted' and created_by = app.current_user_id() and created_via = 'share'`
 
 ## commits
 
@@ -287,6 +297,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_bump` (all): using `organization_id = app.share_organization_id() and project_id = app.current_share_project_id() and kind = 'requirements'`; check `organization_id = app.share_organization_id() and project_id = app.current_share_project_id() and kind = 'requirements'`
 
 ## dead_letter_events
 
@@ -1243,12 +1254,14 @@ RLS: enabled
 | approved_by | uuid | yes |  | → users.id |
 | approved_at | timestamp with time zone | yes |  |  |
 | changed_by | uuid | yes | `app.current_user_id()` | → users.id |
+| change_request_id | uuid | yes |  |  |
 | created_at | timestamp with time zone | no | `now()` |  |
 
 Constraints:
 
 - unique `requirement_versions_requirement_version_key` (requirement_id, version)
 - foreign key `requirement_versions_requirement_fk` (requirement_id, project_id, organization_id) → requirements (id, project_id, organization_id)
+- foreign key `requirement_versions_change_request_fk` (change_request_id, project_id, organization_id) → change_requests (id, project_id, organization_id)
 - check `requirement_versions_version_check`: `version >= 1`
 - check `requirement_versions_status_check`: `status in ('draft', 'in_review', 'approved', 'implemented', 'verified', 'obsolete')`
 - check `requirement_versions_priority_check`: `priority in ('low', 'medium', 'high', 'urgent')`
@@ -1258,6 +1271,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, 'approval') and (approval_status = 'approved' or exists (select 1 from approvals a where a.entity_type = 'requirement' and a.entity_id = requirement_versions.requirement_id and a.entity_version = requirement_versions.version and a.approval_type = 'client'))`
 
 ## requirements
 
@@ -1294,6 +1308,7 @@ Constraints:
 Policies:
 
 - `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+- `share_read` (select): using `app.share_allows(project_id, 'approval') and ( exists (select 1 from requirement_versions v where v.requirement_id = requirements.id and v.approval_status = 'approved') or exists (select 1 from approvals a where a.entity_type = 'requirement' and a.entity_id = requirements.id and a.entity_version = requirements.version and a.approval_type = 'client' and a.status = 'pending'))`
 
 ## sessions
 
@@ -1550,6 +1565,37 @@ Constraints:
 - check `task_pull_requests_source_check`: `source in ('manual', 'adapter', 'branch', 'description', 'message')`
 - check `task_pull_requests_suppressed_check`: `not suppressed or source = 'manual'`
 - index `task_pull_requests_item_idx` (pull_request_id)
+
+Policies:
+
+- `tenant_isolation` (all): using `organization_id = app.current_org_id()`; check `organization_id = app.current_org_id()`
+
+## task_trackers
+
+RLS: enabled
+
+| Column | Type | Null | Default | Key |
+|---|---|---|---|---|
+| id | uuid | no | `gen_random_uuid()` | PK |
+| organization_id | uuid | no |  |  |
+| project_id | uuid | no |  |  |
+| provider | text | no |  |  |
+| site | text | yes |  |  |
+| email | text | yes |  |  |
+| token_key_id | text | no |  |  |
+| token_ciphertext | bytea | no |  |  |
+| created_by | uuid | yes | `app.current_user_id()` | → users.id |
+| created_at | timestamp with time zone | no | `now()` |  |
+| updated_at | timestamp with time zone | no | `now()` |  |
+
+Constraints:
+
+- unique `task_trackers_project_provider_key` (project_id, provider)
+- foreign key `task_trackers_project_fk` (project_id, organization_id) → projects (id, organization_id)
+- check `task_trackers_provider_check`: `provider in ('linear', 'jira')`
+- check `task_trackers_jira_site_check`: `(provider = 'jira') = (site is not null and email is not null)`
+- check `task_trackers_token_key_id_check`: `token_key_id ~ '^[0-9a-f]{16}$'`
+- index `task_trackers_token_key_idx` (token_key_id)
 
 Policies:
 

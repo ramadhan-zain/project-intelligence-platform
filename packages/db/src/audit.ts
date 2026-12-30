@@ -20,12 +20,18 @@ export interface AuditEntry {
   actorType?: AuditActorType;
   /** Default: the acting user of the tenant context (`app.current_user_id()`). */
   actorId?: string | null;
+  /**
+   * Default: the current organization. A client's write through a share (`withShare`) is audited in the
+   * project's organization instead (T-081, OQ-178): pass `share`.
+   */
+  organization?: "current" | "share";
 }
 
-/** Appends one audit entry for the current organization. */
+/** Appends one audit entry for the current organization, or for the shared project's one. */
 export async function recordAudit(tx: TenantTransaction, entry: AuditEntry): Promise<void> {
   await tx.insert(auditLog).values({
-    organizationId: sql`app.current_org_id()`,
+    organizationId:
+      entry.organization === "share" ? sql`app.share_organization_id()` : sql`app.current_org_id()`,
     projectId: entry.projectId ?? null,
     actorType: entry.actorType ?? sql`case when app.current_user_id() is null then 'system' else 'user' end`,
     ...(entry.actorId !== undefined ? { actorId: entry.actorId } : {}),

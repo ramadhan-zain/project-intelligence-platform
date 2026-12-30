@@ -1,10 +1,10 @@
-// Requirements (T-080, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12) against the dev stack: create a requirement, approve
-// it, edit it into a new draft version while the approved one stays, compare the two, link a task and see the
-// requirement from the task's side.
+// Requirements (T-080, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12) and change requests (T-081, FR-5.9, BR-011) against
+// the dev stack: create a requirement, approve it, change it through an approved change request into v2 while v1
+// stays, compare the two, link a task and see the requirement from the task's side.
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test("create, approve, edit as a new version, compare, and link a task", async ({ page }) => {
+test("create, approve, change through a change request, compare, and link a task", async ({ page }) => {
   const id = randomUUID().slice(0, 8);
   await page.goto("/sign-up");
   await page.getByLabel("Your name").fill("Rita Requirements");
@@ -43,17 +43,24 @@ test("create, approve, edit as a new version, compare, and link a task", async (
   await expect(page.getByText("v1 approved.")).toBeVisible();
   await expect(page.getByText("v1 approved", { exact: true })).toBeVisible();
 
-  // Edit: the approved version stays, the edit is v2, a draft.
-  await page.getByRole("button", { name: "Edit" }).click();
-  await expect(page.getByText("saving makes v2, a draft to approve again")).toBeVisible();
-  await page.getByLabel("Acceptance criteria").fill("Visa and Mastercard are accepted.");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Saved as v2, a draft.")).toBeVisible();
-  await expect(page.getByText("v2 draft")).toBeVisible();
-  await expect(page.getByText("v1 is the approved version")).toBeVisible();
+  // Approved: no direct edit; the change goes through a change request, and its approval makes v2.
+  await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "+ Propose change" }).click();
+  const proposal = page.getByRole("form", { name: "Propose a change" });
+  await proposal.getByLabel("Change request title").fill("Accept Mastercard");
+  await proposal.getByLabel("Reason").fill("Asked by the client");
+  await proposal.getByLabel("Acceptance criteria").fill("Visa and Mastercard are accepted.");
+  await proposal.getByRole("button", { name: "Submit for decision" }).click();
+  await expect(page.getByText("Change request submitted for decision.")).toBeVisible();
+  await expect(page.getByText("v1 approved", { exact: true })).toBeVisible();
+  const changes = page.getByRole("region", { name: "Change requests" });
+  await changes.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("dialog", { name: "Approve CR-1?" }).getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("CR-1 approved: the requirement has a new version.")).toBeVisible();
+  await expect(page.getByText("v2 approved", { exact: true })).toBeVisible();
 
   // Compare v1 and v2.
-  await page.getByRole("link", { name: "Compare" }).click();
+  await changes.getByRole("link", { name: "made v2" }).click();
   await expect(page.getByText("v1 → v2")).toBeVisible();
   const criteria = page.getByRole("figure", { name: "Acceptance criteria" });
   await expect(criteria.getByText("Acceptance criteria · changed")).toBeVisible();
@@ -63,7 +70,7 @@ test("create, approve, edit as a new version, compare, and link a task", async (
   ).toBeVisible();
   await expect(page.getByRole("figure", { name: "Title" }).getByText("Title · unchanged")).toBeVisible();
   const versions = page.getByRole("table", { name: "Versions" });
-  await expect(versions.getByText(/approved by Rita Requirements/)).toBeVisible();
+  await expect(versions.getByText(/approved by Rita Requirements/).first()).toBeVisible();
 
   // Link the task, then see the requirement from the task.
   await page.getByRole("link", { name: "Back to requirement" }).click();
@@ -77,5 +84,5 @@ test("create, approve, edit as a new version, compare, and link a task", async (
   const fromTask = page.getByRole("region", { name: "Requirements" });
   await expect(fromTask.getByText("REQ-1")).toBeVisible();
   await expect(fromTask.getByRole("link", { name: "Pay by card" })).toBeVisible();
-  await expect(fromTask.getByText("v2 not requested")).toBeVisible();
+  await expect(fromTask.getByText("v2 approved")).toBeVisible();
 });

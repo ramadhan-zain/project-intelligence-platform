@@ -14,6 +14,7 @@ import {
   index,
   integer,
   jsonb,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
@@ -287,5 +288,11 @@ export const auditLog = pgTable(
     check("audit_log_actor_type_check", oneOf("actor_type", AUDIT_ACTOR_TYPES)),
     check("audit_log_actor_check", sql`actor_type = 'system' or actor_id is not null`),
     tenantIsolation(),
+    // A client's write through a share is audited in the project's organization, as its author (T-081, OQ-178).
+    pgPolicy("share_insert", {
+      for: "insert",
+      withCheck: sql`organization_id = app.share_organization_id() and project_id = app.current_share_project_id()
+        and actor_type = 'user' and actor_id = app.current_user_id()`,
+    }),
   ],
 );

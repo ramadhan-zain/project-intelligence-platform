@@ -1,7 +1,8 @@
 // Requirements, versions, diff, approval decisions and task links (T-080, FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11,
 // AC-12; OQ-152 – OQ-155). Reading needs `requirement.read`; creating, editing and setting a status need
 // `requirement.create`; a decision needs `approval.decide` on a requirement; linking a task needs `task.write`.
-// An edit of the content makes the next version, a draft; an approved version never changes.
+// An edit of the content makes the next version, a draft; an approved version never changes. Once a version is
+// approved the content changes only through an approved change request (T-081, BR-011, OQ-176).
 import { z } from "zod";
 import { DiffLine } from "./documents.js";
 import { ListQuery, listOf, repeated, sortBy } from "./list.js";
@@ -72,6 +73,12 @@ export const Requirement = z.object({
   can_decide: z.boolean(),
   /** The caller may link tasks to the requirement and unlink them. */
   can_link: z.boolean(),
+  /** A version is approved: the content changes only through a change request (OQ-176). */
+  change_request_required: z.boolean(),
+  /** The caller may raise a change request against it (`change_request.create`), and it has an approved version. */
+  can_propose_change: z.boolean(),
+  /** The caller may ask for an approval of the latest version, internal or of a client (`project.manage`). */
+  can_request_approval: z.boolean(),
   created_at: Iso,
   updated_at: Iso,
 });
@@ -115,8 +122,9 @@ export const CreateRequirementBody = z.object({
 export type CreateRequirementBody = z.infer<typeof CreateRequirementBody>;
 
 /**
- * Send with `If-Match: <version>`. Content fields make the next version, a draft not requested for approval;
- * `status` alone changes the requirement only (`implemented` and `verified` need the latest version approved).
+ * Send with `If-Match: <version>`. Content fields make the next version, a draft not requested for approval, until
+ * a version is approved (then `409 change_request_required`); `status` alone changes the requirement only
+ * (`implemented` and `verified` need the latest version approved).
  */
 export const UpdateRequirementBody = z
   .object({
@@ -244,7 +252,15 @@ export const updateRequirementRoute = defineRoute({
   params: RequirementParams,
   body: UpdateRequirementBody,
   responses: { 200: RequirementDetail },
-  errors: ["validation_failed", "unauthorized", "forbidden", "not_found", "version_conflict", "not_approved"],
+  errors: [
+    "validation_failed",
+    "unauthorized",
+    "forbidden",
+    "not_found",
+    "version_conflict",
+    "not_approved",
+    "change_request_required",
+  ],
 });
 
 export const listRequirementVersionsRoute = defineRoute({

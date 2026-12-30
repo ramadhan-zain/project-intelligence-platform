@@ -353,6 +353,10 @@ export interface PortalOverview {
     entityType: string;
     /** The change request decided on, when the approval is for one. */
     changeRequest: { id: string; code: string; title: string } | null;
+    /** The requirement version decided on, when the approval is for one (T-081). */
+    requirement: { id: string; code: string; title: string; version: number } | null;
+    /** The milestone decided on, when the approval is for a deliverable (T-081). */
+    milestone: { id: string; name: string } | null;
     createdAt: Date;
   }[];
   changeRequests: {
@@ -480,11 +484,19 @@ export async function getPortalOverview(
       id: approvals.id,
       entityType: approvals.entityType,
       entityId: approvals.entityId,
+      entityVersion: approvals.entityVersion,
       createdAt: approvals.createdAt,
+      // RLS shows the client the version a client approval names (OQ-178).
+      requirementCode: sql<
+        string | null
+      >`(select q.code from requirements q where q.id = ${approvals.entityId})`,
+      requirementTitle: sql<string | null>`(select v.title from requirement_versions v
+        where v.requirement_id = ${approvals.entityId} and v.version = ${approvals.entityVersion})`,
     })
     .from(approvals)
     .where(and(eq(approvals.projectId, projectId), eq(approvals.status, "pending")))
     .orderBy(asc(approvals.createdAt), asc(approvals.id));
+  const milestoneName = new Map(milestoneRows.map((m) => [m.id, m.name]));
 
   const releaseRows = await tx
     .select({ id: releases.id, tag: releases.tag, name: releases.name, publishedAt: releases.publishedAt })
@@ -510,6 +522,19 @@ export async function getPortalOverview(
         id: a.id,
         entityType: a.entityType,
         changeRequest: cr ? { id: cr.id, code: cr.code, title: cr.title } : null,
+        requirement:
+          a.entityType === "requirement" && a.requirementCode !== null && a.entityVersion !== null
+            ? {
+                id: a.entityId,
+                code: a.requirementCode,
+                title: a.requirementTitle ?? "",
+                version: a.entityVersion,
+              }
+            : null,
+        milestone:
+          a.entityType === "deliverable" && milestoneName.has(a.entityId)
+            ? { id: a.entityId, name: milestoneName.get(a.entityId) ?? "" }
+            : null,
         createdAt: a.createdAt,
       };
     }),

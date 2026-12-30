@@ -268,6 +268,85 @@ export async function listDocumentLinks(
     .orderBy(asc(documentLinks.createdAt));
 }
 
+/** A document linked to an entity, as the entity shows it. */
+export interface LinkedDocument {
+  id: string;
+  title: string;
+  type: string;
+  visibility: string;
+  linkedAt: Date;
+}
+
+/** The documents within `reach` linked to the entity, of `types` when given, oldest link first; deleted ones never. */
+export async function listLinkedDocuments(
+  tx: TenantTransaction,
+  entity: { type: string; id: string },
+  reach: DocumentReach,
+  types?: string[],
+): Promise<LinkedDocument[]> {
+  const conditions: (SQL | undefined)[] = [
+    eq(documentLinks.entityType, entity.type),
+    eq(documentLinks.entityId, entity.id),
+    isNull(documents.deletedAt),
+    reachCondition(reach),
+  ];
+  if (types?.length) conditions.push(inArray(documents.type, types));
+  return tx
+    .select({
+      id: documents.id,
+      title: documents.title,
+      type: documents.type,
+      visibility: documents.visibility,
+      linkedAt: documentLinks.createdAt,
+    })
+    .from(documentLinks)
+    .innerJoin(documents, eq(documents.id, documentLinks.documentId))
+    .where(and(...conditions))
+    .orderBy(asc(documentLinks.createdAt), asc(documents.id));
+}
+
+/**
+ * Links a document to an entity of its own project; the caller checks the entity is in that project (OQ-045).
+ * Linking twice changes nothing.
+ */
+export async function linkDocument(
+  tx: TenantTransaction,
+  document: Pick<Document, "id" | "projectId" | "organizationId">,
+  entity: { type: string; id: string },
+): Promise<{ created: boolean }> {
+  const inserted = await tx
+    .insert(documentLinks)
+    .values({
+      organizationId: document.organizationId,
+      projectId: document.projectId,
+      documentId: document.id,
+      entityType: entity.type,
+      entityId: entity.id,
+    })
+    .onConflictDoNothing()
+    .returning({ id: documentLinks.id });
+  return { created: inserted.length > 0 };
+}
+
+/** Removes the link; false when there was none. */
+export async function unlinkDocument(
+  tx: TenantTransaction,
+  documentId: string,
+  entity: { type: string; id: string },
+): Promise<boolean> {
+  const deleted = await tx
+    .delete(documentLinks)
+    .where(
+      and(
+        eq(documentLinks.documentId, documentId),
+        eq(documentLinks.entityType, entity.type),
+        eq(documentLinks.entityId, entity.id),
+      ),
+    )
+    .returning({ id: documentLinks.id });
+  return deleted.length > 0;
+}
+
 export interface DocumentVersionEntry {
   version: number;
   title: string;

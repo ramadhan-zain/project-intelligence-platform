@@ -432,14 +432,14 @@ describe("tasks ready for testing (OQ-162) and regressions (OQ-165)", () => {
       decision: "approved",
     });
     expect(approved.statusCode, approved.body).toBe(200);
-    const edited = await call(
-      "PATCH",
-      `/api/requirements/${reqId}`,
-      w.o.cookie,
-      { acceptance_criteria: "Charged once, receipt shown" },
-      { "if-match": "1" },
-    );
-    expect(edited.statusCode, edited.body).toBe(200);
+    // A newer draft after the approved version, as data from before change requests (T-081) may hold: the API
+    // now changes an approved requirement only through a change request (OQ-176).
+    await owner`insert into requirement_versions (organization_id, project_id, requirement_id, version, title,
+        description, acceptance_criteria, status, approval_status)
+      select organization_id, project_id, id, 2, title, description, 'Charged once, receipt shown', 'draft',
+        'not_requested' from requirements where id = ${reqId}`;
+    await owner`update requirements set version = 2, status = 'draft', approval_status = 'not_requested',
+      acceptance_criteria = 'Charged once, receipt shown' where id = ${reqId}`;
 
     const res = await call("GET", queueUrl(w.projectId), w.qa.cookie);
     expect(res.json().items[0].requirements).toEqual([

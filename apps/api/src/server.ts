@@ -5,6 +5,7 @@ import { HttpError, installErrorHandlers } from "./errors.js";
 import { releaseVersion } from "./lib/version.js";
 import { registerActivityRoutes } from "./routes/activity.js";
 import { registerAuditRoutes } from "./routes/audit.js";
+import { registerChangeRequestRoutes } from "./routes/change-requests.js";
 import { registerConflictRoutes } from "./routes/conflicts.js";
 import { registerContextRoutes } from "./routes/context.js";
 import { registerDesignReferenceRoutes } from "./routes/design-references.js";
@@ -23,8 +24,10 @@ import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerRequirementRoutes } from "./routes/requirements.js";
 import { registerShareRoutes } from "./routes/shares.js";
 import { registerTaskLinkRoutes } from "./routes/task-links.js";
+import { registerTaskTrackerRoutes } from "./routes/task-trackers.js";
 import { registerTaskRoutes } from "./routes/tasks.js";
 import { registerTokenRoutes } from "./routes/tokens.js";
+import { registerTraceabilityRoutes } from "./routes/traceability.js";
 import { type GithubWebhookDeps, registerGithubWebhookRoutes } from "./routes/webhooks-github.js";
 import { type GitlabWebhookDeps, registerGitlabWebhookRoutes } from "./routes/webhooks-gitlab.js";
 import { registerStreamRoutes, type StreamDeps } from "./sse/stream.js";
@@ -81,12 +84,18 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerImplementationSummaryRoutes(app, { db: deps.auth.db });
     registerDocumentRoutes(app, { db: deps.auth.db });
     registerRequirementRoutes(app, { db: deps.auth.db });
+    registerTraceabilityRoutes(app, { db: deps.auth.db });
+    registerChangeRequestRoutes(app, { db: deps.auth.db });
     registerDesignReferenceRoutes(app, { db: deps.auth.db });
     registerQaResultRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerShareRoutes(app, { db: deps.auth.db });
     registerNotificationRoutes(app, { db: deps.auth.db });
     registerDocumentationSourceRoutes(app, {
+      db: deps.auth.db,
+      ...(deps.keyring ? { keyring: deps.keyring } : {}),
+    });
+    registerTaskTrackerRoutes(app, {
       db: deps.auth.db,
       ...(deps.keyring ? { keyring: deps.keyring } : {}),
     });

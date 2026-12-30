@@ -11,7 +11,7 @@ export {
   type SyncDiagnostic,
   type SyncReport,
 } from "./initial.js";
-export { createSyncJobHandler, recordFailedSync, type SyncJobData } from "./job.js";
+export { createSyncJobHandler, recordFailedSync, type SyncJobData, type SyncJobOptions } from "./job.js";
 export type {
   ChangedFile,
   HeadCommit,
@@ -22,6 +22,7 @@ export type {
   RepositoryDescription,
   RepositoryFile,
   RepositoryReader,
+  TrackerIssue,
 } from "./reader.js";
 export {
   type EnqueueEventJobs,
@@ -41,3 +42,4 @@ export {
   runConsistencyPulls,
   syncQueueProducer,
 } from "./schedule.js";
+export { type TaskTrackerOptions, type TrackerIssueReader, taskTrackerReader } from "./trackers.js";

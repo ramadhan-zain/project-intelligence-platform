@@ -58,6 +58,7 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | QA result | Record of one test of a task and/or requirement: status, result, notes, tester, time; final once completed (FR-2.8, OQ-163) | §5.1 | test scenario |
 | Ready for testing | Task not cancelled that is `in_review` or has a merged pull request, until its latest QA result passes (OQ-162) | §8.4 | `in_review` alone |
 | Regression | Failed QA result after an earlier pass on the same task or requirement (OQ-165) | §8.4 | failed result |
+| Report | `generated` document built on schedule from structured records, never by an LLM: one per report type and period (daily, weekly), in the organization's time zone (FR-12.3, OQ-179 – OQ-181) | §14.2 | AI-generated summary |
 | Requirement | Versioned business requirement record with code `REQ-nnn` inside the product | §7.2 | `FR-x.y` IDs of this repository's own spec |
 | Requirement version | One numbered state of a requirement's title, description, acceptance criteria and priority; every edit makes the next one, a draft; an approved version never changes (OQ-153) | §7.2 | document version |
 | Row-Level Security (RLS) | PostgreSQL feature that filters rows per session settings; used for tenant isolation | §12.3 | application-level authorization |
@@ -66,3 +67,6 @@ One meaning per term. Code, UI labels and docs use the spelling in the **Term** 
 | Source reference | Pointer from a record to its origin (repository, path, reference, commit) | §4.6 | provenance (wider) |
 | SSE | Server-Sent Events, one-way HTTP stream used for realtime dashboard updates | §11.3 | WebSocket |
 | T-nnn | Bootstrap development task of this repository in `docs/tasks/` | — | platform task |
+| Task tracker | Linear or Jira as a repository's task source, read with the project's credentials for it (`task_trackers`, OQ-188) | §15 Phase 5 | integration (the repository's connection record) |
+| Traceability chain | A requirement's links in order: design specification → tasks → branch / pull request → merged → QA result → client acceptance; each step done, in progress, failed or a gap (OQ-186) | §7.4 | `docs/fsd/traceability.md` (requirement → bootstrap task coverage) |
+| Trace gap | A step of the traceability chain with nothing linked to it, shown rather than left out | §7.4 | risk flag |

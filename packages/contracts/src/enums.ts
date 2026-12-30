@@ -177,6 +177,17 @@ export const AUDIT_ACTIONS = [
   // Requirement approval decisions (T-080, OQ-030, OQ-154).
   "requirement.approved",
   "requirement.rejected",
+  // Change requests and approvals (T-081, OQ-030, OQ-080, OQ-177): a client's are audited in the project's
+  // organization (OQ-178).
+  "change_request.created",
+  "change_request.submitted",
+  "change_request.approved",
+  "change_request.rejected",
+  "change_request.withdrawn",
+  "approval.requested",
+  "approval.approved",
+  "approval.rejected",
+  "approval.withdrawn",
   // Design reference decisions (T-083, OQ-030, OQ-157).
   "design_reference.approved",
   "design_reference.rejected",
@@ -186,6 +197,10 @@ export const AUDIT_ACTIONS = [
   "project_share.revoked",
   "documentation_source.created",
   "documentation_source.removed",
+  // Linear and Jira credentials of a project (T-124, OQ-188); never with the token.
+  "task_tracker.set",
+  "task_tracker.rotated",
+  "task_tracker.removed",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 

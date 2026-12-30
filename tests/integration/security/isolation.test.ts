@@ -131,6 +131,26 @@ async function seed(name: string, text: string) {
       notes: text,
     }),
   );
+  // A change request against the requirement, approved first, and an approval asked of a client (T-081).
+  await ok(
+    send("POST", `/api/requirements/${requirement.id}/versions/1/decision`, as, { decision: "approved" }),
+  );
+  const changeRequest = await ok(
+    send("POST", `${p}/change-requests`, as, {
+      requirement_id: requirement.id,
+      title: `${text} change`,
+      reason: text,
+      proposed: { description: text },
+      submit: true,
+    }),
+  );
+  const approval = await ok(
+    send("POST", `${p}/approvals`, as, {
+      entity_type: "change_request",
+      entity_id: changeRequest.id,
+      approval_type: "client",
+    }),
+  );
   // A partner organization the project is shared with (T-082): Alpha is not it.
   const partner = await signUp(`${name}Partner`);
   const [partnerOrg] = await owner`select slug from organizations where id = ${partner.org}`;
@@ -183,6 +203,8 @@ async function seed(name: string, text: string) {
     comment: comment.id as string,
     document: document.id as string,
     requirement: requirement.id as string,
+    changeRequest: changeRequest.id as string,
+    approval: approval.id as string,
     design: design.id as string,
     qaResult: qaResult.id as string,
     share: share.id as string,
@@ -242,6 +264,12 @@ afterAll(async () => {
   await api?.close();
   // Foreign keys between tenant tables: delete what can go, again, until nothing is left.
   const orgs = [alpha?.org, bravo?.org].filter(Boolean) as string[];
+  // An approved requirement version is frozen by a trigger, the owner included: skip triggers for this one
+  // transaction-local delete (T-081 approves one in the seed).
+  await owner.begin(async (t) => {
+    await t`set local session_replication_role = replica`;
+    await t`delete from requirement_versions where organization_id = any(${orgs})`;
+  });
   let tables = await tenantTables();
   for (let pass = 0; pass < 10 && tables.length > 0; pass++) {
     const left: string[] = [];
@@ -344,7 +372,24 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "POST /api/requirements/:requirementId/versions/:version/decision": { body: { decision: "approved" } },
     "PUT /api/requirements/:requirementId/tasks/:taskId": {},
     "DELETE /api/requirements/:requirementId/tasks/:taskId": {},
+    "GET /api/requirements/:requirementId/trace": {},
+    "PUT /api/requirements/:requirementId/specifications/:documentId": {},
+    "DELETE /api/requirements/:requirementId/specifications/:documentId": {},
     "GET /api/tasks/:taskId/requirements": {},
+    "GET /api/projects/:projectId/change-requests": {},
+    "POST /api/projects/:projectId/change-requests": {
+      body: { requirement_id: b.requirement, title: "Hijacked", proposed: { title: "Hijacked" } },
+    },
+    "GET /api/change-requests/:changeRequestId": {},
+    "PATCH /api/change-requests/:changeRequestId": { body: { title: "Hijacked" } },
+    "POST /api/change-requests/:changeRequestId/submit": {},
+    "POST /api/change-requests/:changeRequestId/withdraw": {},
+    "POST /api/change-requests/:changeRequestId/decision": { body: { decision: "approved" } },
+    "GET /api/projects/:projectId/approvals": {},
+    "POST /api/projects/:projectId/approvals": {
+      body: { entity_type: "requirement", entity_id: b.requirement, approval_type: "client" },
+    },
+    "POST /api/approvals/:approvalId/withdraw": {},
     "GET /api/projects/:projectId/design-references": {},
     "POST /api/projects/:projectId/design-references": {
       body: { title: "Hijacked", url: "https://example.test/x" },
@@ -379,10 +424,19 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
       },
     },
     "DELETE /api/projects/:projectId/documentation-sources/:sourceId": {},
+    "GET /api/projects/:projectId/task-trackers": {},
+    "PUT /api/projects/:projectId/task-trackers/:provider": { body: { token: "lin_x" } },
+    "DELETE /api/projects/:projectId/task-trackers/:provider": {},
     "GET /api/organizations/:orgId/shared-projects": {},
     "GET /api/portal/projects/:projectId": {},
     "GET /api/portal/projects/:projectId/documents": {},
     "GET /api/portal/projects/:projectId/documents/:documentId": {},
+    "GET /api/portal/projects/:projectId/requirements": {},
+    "GET /api/portal/projects/:projectId/approvals/:approvalId": {},
+    "POST /api/portal/projects/:projectId/approvals/:approvalId/decision": { body: { decision: "approved" } },
+    "POST /api/portal/projects/:projectId/change-requests": {
+      body: { requirement_id: b.requirement, title: "Hijacked" },
+    },
     "GET /api/notifications": { query: `organization_id=${b.org}` },
     "POST /api/notifications/read": { body: { organization_id: b.org } },
     "GET /api/notification-settings": { query: `organization_id=${b.org}` },
@@ -427,10 +481,13 @@ function bravoUrl(path: string, query?: string): string {
     itemId: b.commit,
     documentId: b.document,
     requirementId: b.requirement,
+    changeRequestId: b.changeRequest,
+    approvalId: b.approval,
     designReferenceId: b.design,
     qaResultId: b.qaResult,
     shareId: b.share,
     sourceId: randomUUID(),
+    provider: "linear",
     version: "1",
     milestoneId: b.milestone,
     conflictId: b.conflict,
@@ -605,7 +662,7 @@ describe("MCP: every tool with another organization's ids (FR-8.1, FR-8.2)", () 
     update_task_status: { task_id: bravo.task, status: "done", note: "Hijacked" },
     add_project_note: { project_id: bravo.project, text: "Hijacked" },
     publish_progress: { project_id: bravo.project, summary: "Hijacked" },
-    create_change_request: { requirement_id: randomUUID(), description: "x", reason: "y", impact: [] },
+    create_change_request: { requirement_id: bravo.requirement, description: "x", reason: "y", impact: [] },
     submit_implementation_summary: { task_id: bravo.task, summary: "Hijacked", changed_files: [] },
   });
 
@@ -632,14 +689,7 @@ describe("MCP: every tool with another organization's ids (FR-8.1, FR-8.2)", () 
       expect(text, name).not.toContain(SECRET);
       answers[name] = result.isError ? (JSON.parse(text).error as string) : "answered";
     }
-    expect(answers).toEqual(
-      Object.fromEntries(
-        Object.keys(cases()).map((name) => [
-          name,
-          name === "create_change_request" ? "unavailable" : "not_found",
-        ]),
-      ),
-    );
+    expect(answers).toEqual(Object.fromEntries(Object.keys(cases()).map((name) => [name, "not_found"])));
     expect(await bravoCounts()).toEqual(before);
   });
 });

@@ -1,7 +1,7 @@
 // Requirement API (T-080, FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11, AC-12; OQ-152 – OQ-155) against real PostgreSQL:
-// codes, an edit as the next draft version with the approved one kept unchanged, decisions once on the latest
-// version only, the approval record and audit row, history and diff, task links seen from both sides, statuses,
-// permissions and tenant isolation.
+// codes, an edit as the next draft version until one is approved (then only a change request, T-081), decisions
+// once on the latest version only, the approval record and audit row, history and diff, task links seen from both
+// sides, statuses, permissions and tenant isolation.
 import { randomBytes, randomUUID } from "node:crypto";
 import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
 import { createDatabase, createSql } from "@pip/db";
@@ -172,24 +172,9 @@ describe("requirements and versions", () => {
     expect(found.json().items.map((r: { code: string }) => r.code)).toEqual(["REQ-9"]);
   });
 
-  it("keeps the approved version and makes every edit the next draft version (AC-11)", async () => {
+  it("makes every edit the next draft version and keeps the approved one unchanged (AC-11)", async () => {
     const w = await world();
     const r = await create(w.mgr, w.projectId, { description: "Visa only." });
-
-    const approved = await decide(w.o, r.id, 1, "approved", "Agreed with the client");
-    expect(approved.statusCode, approved.body).toBe(200);
-    expect(approved.json()).toMatchObject({
-      status: "approved",
-      approval_status: "approved",
-      version: 1,
-      approved_version: 1,
-      can_decide: false,
-    });
-
-    const stale = await patch(w.mgr, r.id, 0, { description: "Visa and Mastercard." });
-    expect(stale.statusCode).toBe(409);
-    expect(stale.json()).toMatchObject({ error: "version_conflict", current: { version: 1 } });
-    expect((await call("PATCH", reqUrl(r.id), w.mgr.cookie, { title: "X" })).statusCode).toBe(400);
 
     const edited = await patch(w.mgr, r.id, 1, { description: "Visa and Mastercard.", priority: "high" });
     expect(edited.statusCode, edited.body).toBe(200);
@@ -199,23 +184,51 @@ describe("requirements and versions", () => {
       approval_status: "not_requested",
       description: "Visa and Mastercard.",
       priority: "high",
-      approved_version: 1,
+      approved_version: null,
+      change_request_required: false,
       can_decide: true,
     });
+    const stale = await patch(w.mgr, r.id, 1, { description: "Any card." });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json()).toMatchObject({ error: "version_conflict", current: { version: 2 } });
+    expect((await call("PATCH", reqUrl(r.id), w.mgr.cookie, { title: "X" })).statusCode).toBe(400);
     // Nothing changed: no version.
     expect((await patch(w.mgr, r.id, 2, { priority: "high" })).json().version).toBe(2);
+
+    const approved = await decide(w.o, r.id, 2, "approved", "Agreed with the client");
+    expect(approved.statusCode, approved.body).toBe(200);
+    expect(approved.json()).toMatchObject({
+      status: "approved",
+      approval_status: "approved",
+      version: 2,
+      approved_version: 2,
+      change_request_required: true,
+      can_decide: false,
+    });
+    // From now on the content changes only through a change request (T-081, BR-011, OQ-176).
+    const locked = await patch(w.mgr, r.id, 2, { description: "Any card." });
+    expect(locked.statusCode).toBe(409);
+    expect(locked.json().error).toBe("change_request_required");
 
     const v1 = await call("GET", reqUrl(r.id, "/versions/1"), w.viewer.cookie);
     expect(v1.json()).toMatchObject({
       version: 1,
       description: "Visa only.",
-      status: "approved",
-      approval_status: "approved",
-      approved_by: { id: w.o.userId, name: "Olive Owner" },
+      status: "draft",
+      approval_status: "not_requested",
+      approved_by: null,
       changed_by: { id: w.mgr.userId },
       changed_fields: ["title", "description"],
     });
-    expect(v1.json().approved_at).not.toBeNull();
+    const v2 = await call("GET", reqUrl(r.id, "/versions/2"), w.viewer.cookie);
+    expect(v2.json()).toMatchObject({
+      version: 2,
+      description: "Visa and Mastercard.",
+      status: "approved",
+      approval_status: "approved",
+      approved_by: { id: w.o.userId, name: "Olive Owner" },
+    });
+    expect(v2.json().approved_at).not.toBeNull();
 
     const versions = await call("GET", reqUrl(r.id, "/versions"), w.viewer.cookie);
     expect(versions.json().total).toBe(2);
@@ -233,8 +246,8 @@ describe("requirements and versions", () => {
 
     // The database refuses any change to the approved version, whoever asks.
     await expect(
-      owner`update requirement_versions set description = 'Rewritten' where requirement_id = ${r.id} and version = 1`,
-    ).rejects.toThrow(/requirement version 1 is approved and cannot change/);
+      owner`update requirement_versions set description = 'Rewritten' where requirement_id = ${r.id} and version = 2`,
+    ).rejects.toThrow(/requirement version 2 is approved and cannot change/);
   });
 
   it("decides once, on the latest version only, records the approval and audits it", async () => {
@@ -294,12 +307,14 @@ describe("requirements and versions", () => {
       approval_status: "approved",
     });
     expect((await patch(w.mgr, r.id, 1, { status: "verified" })).json().status).toBe("verified");
-    // A new edit starts a new draft.
-    expect((await patch(w.mgr, r.id, 1, { title: "Pay by any card" })).json()).toMatchObject({
-      status: "draft",
-      version: 2,
+    // The approved content changes only through a change request (T-081, OQ-176); statuses still change.
+    expect((await patch(w.mgr, r.id, 1, { title: "Pay by any card" })).json().error).toBe(
+      "change_request_required",
+    );
+    expect((await patch(w.mgr, r.id, 1, { status: "obsolete" })).json()).toMatchObject({
+      status: "obsolete",
+      version: 1,
     });
-    expect((await patch(w.mgr, r.id, 2, { status: "obsolete" })).json().status).toBe("obsolete");
   });
 });
 

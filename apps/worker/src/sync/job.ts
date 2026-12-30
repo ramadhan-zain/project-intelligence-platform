@@ -23,6 +23,7 @@ import { runFullResync } from "./full.js";
 import { runIncrementalSync } from "./incremental.js";
 import { runInitialSync } from "./initial.js";
 import type { ReaderFactory, RepositoryReader } from "./reader.js";
+import type { TrackerIssueReader } from "./trackers.js";
 
 /** What a `sync` job carries. */
 export interface SyncJobData extends TenantJobData {
@@ -30,13 +31,20 @@ export interface SyncJobData extends TenantJobData {
   integration_id: string;
 }
 
+export interface SyncJobOptions {
+  /** Reads Linear and Jira issues with the project's credentials (T-124); without it those sources are not read. */
+  trackers?: TrackerIssueReader;
+}
+
 /**
  * The `sync` queue handler: refuses a job of an unknown kind or without a known integration of its organization,
- * leaves a paused integration alone, and otherwise runs the sync through the reader of the repository's provider.
+ * leaves a paused integration alone, and otherwise runs the sync through the reader of the repository's provider,
+ * with the project's Linear and Jira issues when the worker can read them.
  */
 export function createSyncJobHandler(
   readerFor: ReaderFactory,
   log: (entry: Record<string, unknown>) => void = (entry) => console.log(JSON.stringify(entry)),
+  options: SyncJobOptions = {},
 ): JobHandler<SyncJobData> {
   return async ({ job, tx }) => {
     const kind = SyncRunKind.safeParse(job.data.kind);
@@ -48,13 +56,20 @@ export function createSyncJobHandler(
     if (!target) throw new JobRefusedError(`job refused: integration ${job.data.integration_id} not found`);
     if (target.status === "paused") return { skipped: "integration_paused" };
 
-    const reader = await readerFor({
+    const opened = await readerFor({
       provider: target.repository.provider,
       externalId: target.repository.externalId,
       url: target.repository.url,
       integrationId: target.integrationId,
       configuration: target.configuration,
     });
+    const { trackers } = options;
+    const reader: RepositoryReader = trackers
+      ? {
+          ...opened,
+          listTrackerIssues: (provider, key) => trackers(tx, target.projectId, provider, key),
+        }
+      : opened;
     if (kind.data === "initial") await recordConnected(tx, target, reader);
     const run =
       kind.data === "full"

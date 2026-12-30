@@ -40,8 +40,19 @@ export const API_ERROR_STATUS = {
   already_decided: 409,
   /** Deciding on a requirement version that is no longer the latest one (T-080, OQ-154). */
   version_superseded: 409,
-  /** Setting a requirement `implemented` or `verified` while its latest version is not approved (T-080, OQ-155). */
+  /** Setting a requirement `implemented` or `verified` while its latest version is not approved (T-080, OQ-155), or
+   * raising a change request against a requirement without an approved version (T-081, OQ-176). */
   not_approved: 409,
+  /** Editing the content of a requirement that has an approved version: raise a change request (T-081, OQ-176). */
+  change_request_required: 409,
+  /** Changing a change request or approval that is decided or withdrawn already (T-081, OQ-177). */
+  not_open: 409,
+  /** Deciding on a change request that is still a draft (T-081, OQ-177). */
+  not_submitted: 409,
+  /** Approving a change request that proposes no requirement content (T-081, OQ-176). */
+  nothing_proposed: 409,
+  /** Asking for an approval that is pending already (T-081, OQ-177). */
+  already_requested: 409,
   /** Approving or rejecting a design reference nobody asked to review (T-083, OQ-157). */
   not_in_review: 409,
   /** Editing a QA result that is completed: retest by recording a new one (T-084, OQ-163). */

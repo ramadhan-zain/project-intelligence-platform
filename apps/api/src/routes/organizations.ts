@@ -121,7 +121,11 @@ export function registerOrganizationRoutes(app: FastifyInstance, { db }: Organiz
     const version = ifMatchVersion(req);
     try {
       const org = await withTenant(db, tenant(principal, params.orgId), (tx) =>
-        updateOrganization(tx, version, { name: body.name, slug: body.slug }),
+        updateOrganization(tx, version, {
+          name: body.name,
+          slug: body.slug,
+          timeZone: body.settings?.time_zone,
+        }),
       );
       if (!org) throw organizationNotFound();
       return toOrganizationBody(org);

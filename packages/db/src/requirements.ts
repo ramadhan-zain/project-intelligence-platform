@@ -1,8 +1,9 @@
 // Requirements, their versions, approval decisions and task links (T-080, FR-2.3, FR-5.6, FR-5.7, FR-5.11, AC-11,
 // AC-12; OQ-152 – OQ-155). The `requirements` row is the latest version; `requirement_versions` keeps every version.
 // An edit of the content never changes a version: it inserts the next one, as a draft not yet requested for approval
-// (OQ-153). An approved version is frozen by a trigger (migration 0011); a decision is taken once, on the latest
-// version only, and is recorded as an `approvals` row and in the audit log (OQ-154).
+// (OQ-153). Once a version is approved the content changes only through an approved change request (BR-011,
+// OQ-176; `change-requests.ts`). An approved version is frozen by a trigger (migration 0011); a decision is taken
+// once, on the latest version only, and is recorded as an `approvals` row and in the audit log (OQ-154).
 import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import { recordAudit } from "./audit.js";
 import { isUniqueViolation } from "./auth.js";
@@ -40,10 +41,13 @@ export class RequirementCodeTakenError extends Error {
 
 /**
  * A decision that cannot be taken: the version was decided already, or it is not the latest one. `implemented`
- * and `verified` need the latest version to be approved (`not_approved`).
+ * and `verified` need the latest version to be approved (`not_approved`). A requirement with an approved version
+ * changes its content only through a change request (`change_request_required`, BR-011, OQ-176).
  */
 export class RequirementStateError extends Error {
-  constructor(readonly reason: "already_decided" | "version_superseded" | "not_approved") {
+  constructor(
+    readonly reason: "already_decided" | "version_superseded" | "not_approved" | "change_request_required",
+  ) {
     super(reason);
     this.name = "RequirementStateError";
   }
@@ -112,6 +116,36 @@ export async function createRequirement(tx: TenantTransaction, input: NewRequire
   return requirement;
 }
 
+/** Whether the requirement has an approved version. */
+export async function hasApprovedVersion(tx: TenantTransaction, requirementId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: requirementVersions.id })
+    .from(requirementVersions)
+    .where(
+      and(
+        eq(requirementVersions.requirementId, requirementId),
+        eq(requirementVersions.approvalStatus, "approved"),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/** Withdraws the internal approvals still pending on the requirement: a newer version replaces what they ask. */
+async function withdrawPendingApprovals(tx: TenantTransaction, requirementId: string): Promise<void> {
+  await tx
+    .update(approvals)
+    .set({ status: "withdrawn" })
+    .where(
+      and(
+        eq(approvals.entityType, "requirement"),
+        eq(approvals.entityId, requirementId),
+        eq(approvals.approvalType, "internal"),
+        eq(approvals.status, "pending"),
+      ),
+    );
+}
+
 async function writeVersion(tx: TenantTransaction, r: Requirement): Promise<void> {
   await tx.insert(requirementVersions).values({
     organizationId: r.organizationId,
@@ -142,8 +176,10 @@ export interface RequirementPatch extends Partial<RequirementContent> {
 
 /**
  * Applies `patch`. A change of the content writes the next version, a draft not requested for approval, and the
- * requirement follows it; the versions before stay as they were (OQ-153). A status alone changes the requirement
- * only: `implemented` and `verified` need its latest version approved. A patch that changes nothing writes nothing.
+ * requirement follows it; the versions before stay as they were (OQ-153). Once a version is approved the content
+ * changes only through a change request: throws `RequirementStateError("change_request_required")` (OQ-176). A
+ * status alone changes the requirement only: `implemented` and `verified` need its latest version approved. A
+ * patch that changes nothing writes nothing.
  * Null when the organization has no such requirement; `expectedVersion` other than the current one throws
  * `VersionConflictError`.
  */
@@ -161,6 +197,10 @@ export async function updateRequirement(
 
   const changed = REQUIREMENT_CONTENT_FIELDS.filter((f) => patch[f] !== undefined && patch[f] !== current[f]);
   if (changed.length > 0) {
+    if (await hasApprovedVersion(tx, requirementId)) {
+      throw new RequirementStateError("change_request_required");
+    }
+    await withdrawPendingApprovals(tx, requirementId);
     const [updated] = await tx
       .update(requirements)
       .set({
@@ -231,18 +271,34 @@ export async function decideRequirementVersion(
     .where(eq(requirements.id, requirementId))
     .returning();
   if (!updated) throw new Error("requirement update returned no row");
-  await tx.insert(approvals).values({
-    organizationId: current.organizationId,
-    projectId: current.projectId,
-    entityType: "requirement",
-    entityId: requirementId,
-    entityVersion: version,
-    approvalType: "internal",
-    status: input.decision,
-    approverId: input.userId,
-    decidedAt,
-    comment: input.comment,
-  });
+  // An approval asked for this version (T-081) records the decision; without one, the decision is its own record.
+  const settled = await tx
+    .update(approvals)
+    .set({ status: input.decision, approverId: input.userId, decidedAt, comment: input.comment })
+    .where(
+      and(
+        eq(approvals.entityType, "requirement"),
+        eq(approvals.entityId, requirementId),
+        eq(approvals.entityVersion, version),
+        eq(approvals.approvalType, "internal"),
+        eq(approvals.status, "pending"),
+      ),
+    )
+    .returning({ id: approvals.id });
+  if (settled.length === 0) {
+    await tx.insert(approvals).values({
+      organizationId: current.organizationId,
+      projectId: current.projectId,
+      entityType: "requirement",
+      entityId: requirementId,
+      entityVersion: version,
+      approvalType: "internal",
+      status: input.decision,
+      approverId: input.userId,
+      decidedAt,
+      comment: input.comment,
+    });
+  }
   await recordAudit(tx, {
     action: approved ? "requirement.approved" : "requirement.rejected",
     targetType: "requirement",

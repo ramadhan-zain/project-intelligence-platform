@@ -1,9 +1,11 @@
 // How a pull sync reads a repository (OQ-034, OQ-126): one port per provider. The GitHub reader over the App
 // installation token is `providers/github/reader.ts` (T-040), the GitLab one over an access token
 // `providers/gitlab/reader.ts` (T-095); `folder-reader.ts` reads a local folder for tests and development.
+import type { TaskTrackerProvider } from "@pip/db";
 import type { RepositoryFile } from "../adapters/docs-discovery/index.js";
+import type { TrackerIssue } from "../adapters/tracker-tasks/index.js";
 
-export type { RepositoryFile };
+export type { RepositoryFile, TrackerIssue };
 
 /** The commit a branch points at. */
 export interface HeadCommit {
@@ -91,6 +93,11 @@ export interface RepositoryReader {
   compare?(base: string, head: string): Promise<ChangedFile[] | null>;
   /** Every issue, open and closed (T-096); a provider without issues has none. */
   listIssues?(): Promise<ReaderIssue[]>;
+  /**
+   * The issues of a Linear team or Jira project (T-124, OQ-188), read with the project's credentials; null when the
+   * project has none. Not the provider's: the sync job adds it when the worker can decrypt credentials.
+   */
+  listTrackerIssues?(provider: TaskTrackerProvider, key: string): Promise<TrackerIssue[] | null>;
 }
 
 /** The repository a reader is opened for. */
