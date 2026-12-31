@@ -30,6 +30,7 @@ import { registerTokenRoutes } from "./routes/tokens.js";
 import { registerTraceabilityRoutes } from "./routes/traceability.js";
 import { type GithubWebhookDeps, registerGithubWebhookRoutes } from "./routes/webhooks-github.js";
 import { type GitlabWebhookDeps, registerGitlabWebhookRoutes } from "./routes/webhooks-gitlab.js";
+import { registerTrackerWebhookRoutes, type TrackerWebhookDeps } from "./routes/webhooks-trackers.js";
 import { registerStreamRoutes, type StreamDeps } from "./sse/stream.js";
 
 export { authenticateApiToken } from "./auth/api-tokens.js";
@@ -44,6 +45,7 @@ export type { EnqueueEvents, EventJob, IntegrationEventDeps } from "./routes/int
 export type { EnqueueSync, SyncJob } from "./routes/integration-health.js";
 export type { GithubWebhookDeps, GithubWebhookResult } from "./routes/webhooks-github.js";
 export type { GitlabWebhookDeps, GitlabWebhookResult } from "./routes/webhooks-gitlab.js";
+export type { TrackerWebhookDeps, TrackerWebhookResult } from "./routes/webhooks-trackers.js";
 export { registerRoute } from "./routes.js";
 
 export interface ServerDeps {
@@ -62,6 +64,8 @@ export interface ServerDeps {
   githubWebhooks?: GithubWebhookDeps;
   /** GitLab webhooks `POST /api/webhooks/gitlab` (T-095); registered only with the webhook secret token. */
   gitlabWebhooks?: GitlabWebhookDeps;
+  /** Linear and Jira webhooks `POST /api/webhooks/{linear,jira}/:projectId` (T-128); needs the keyring. */
+  trackerWebhooks?: TrackerWebhookDeps;
   /** Encrypts external documentation source tokens (T-097); from SECRETS_ENCRYPTION_KEY. */
   keyring?: Keyring;
 }
@@ -110,6 +114,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
   if (deps.intake) registerIntegrationEventRoutes(app, deps.intake);
   if (deps.githubWebhooks) registerGithubWebhookRoutes(app, deps.githubWebhooks);
   if (deps.gitlabWebhooks) registerGitlabWebhookRoutes(app, deps.gitlabWebhooks);
+  if (deps.trackerWebhooks) registerTrackerWebhookRoutes(app, deps.trackerWebhooks);
 
   registerHealthRoute(app, { checks: deps.checks, version: releaseVersion() });
 

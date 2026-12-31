@@ -1,7 +1,8 @@
-// Project and repository screens (T-072, T-122, T-125, FR-1.3, FR-1.6, FR-3.19, FR-11.7; S-05, S-06, S-07) against
+// Project and repository screens (T-072, T-122, T-125, T-127, FR-1.3, FR-1.6, FR-3.19, FR-11.7; S-05, S-06, S-07) against
 // the dev stack: create a project from the project list, edit it, register two repositories, edit one's default
 // branch and remove it, see an integration's health and last errors, and start a full resync that the audit log
-// records; add, read and remove a Notion documentation source.
+// records; add, read and remove a Notion documentation source; set, replace and remove the Linear and Jira
+// credentials and a webhook signing secret.
 // Integrations are connected by the GitHub App (T-040), so this test writes one with a failed run as the owner role
 // (`make test-e2e` loads infra/.env).
 import { randomUUID } from "node:crypto";
@@ -178,4 +179,82 @@ test("add a Notion source, see its status and last error, remove it", async ({ p
   await remove.getByRole("button", { name: "Remove source" }).click();
   await expect(remove).toBeHidden();
   await expect(page.getByText("No documentation sources yet.")).toBeVisible();
+});
+
+// T-127 (FR-13.1, OQ-188): the project's Linear and Jira credentials in project settings: set them through the
+// dialog (the token never shown again), see Jira's site and email and when they changed, replace and remove them
+// with a confirm saying the tasks stay and the next sync reports them missing; set a webhook signing secret (T-128).
+test("set, replace and remove Linear and Jira credentials", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  const linearKey = `lin_api_e2e${randomUUID().replace(/-/g, "")}`;
+  const jiraToken = `ATATTe2e${randomUUID().replace(/-/g, "")}`;
+  const hookSecret = `lin_wh_e2e${randomUUID().replace(/-/g, "")}`;
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Tara Tracker");
+  await page.getByLabel("E-mail").fill(`trackers-${id}@example.test`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Organization name").fill(`Trackers ${id}`);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await page.getByRole("button", { name: "New project" }).click();
+  const create = page.getByRole("dialog", { name: "New project" });
+  await create.getByLabel("Name").fill(`Tracked ${id}`);
+  await create.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { name: "Project settings" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Task trackers" }).click();
+  const linear = page.getByRole("row", { name: /^Linear/ });
+  const jira = page.getByRole("row", { name: /^Jira/ });
+  await expect(linear.getByText("Not set")).toBeVisible();
+  await expect(jira.getByText("Not set")).toBeVisible();
+
+  await linear.getByRole("button", { name: "Set credentials" }).click();
+  const setLinear = page.getByRole("dialog", { name: "Set Linear credentials" });
+  await expect(setLinear.getByLabel("Site")).toHaveCount(0);
+  await setLinear.getByLabel("API key").fill(linearKey);
+  await setLinear.getByRole("button", { name: "Save credentials" }).click();
+  await expect(setLinear).toBeHidden();
+  await expect(linear.getByText("Set", { exact: true })).toBeVisible();
+  await expect(linear.getByText("Never")).toHaveCount(0);
+
+  await jira.getByRole("button", { name: "Set credentials" }).click();
+  const setJira = page.getByRole("dialog", { name: "Set Jira credentials" });
+  await setJira.getByLabel("Site").fill("https://acme.atlassian.net/");
+  await setJira.getByLabel("Account email").fill("bot@acme.test");
+  await setJira.getByLabel("API token").fill(jiraToken);
+  await setJira.getByRole("button", { name: "Save credentials" }).click();
+  await expect(setJira).toBeHidden();
+  await expect(jira.getByText("https://acme.atlassian.net", { exact: true })).toBeVisible();
+  await expect(jira.getByText("bot@acme.test")).toBeVisible();
+
+  // Replacing names the same tracker; the email changes, the token is written again.
+  await jira.getByRole("button", { name: "Replace" }).click();
+  const replace = page.getByRole("dialog", { name: "Replace Jira credentials" });
+  await replace.getByLabel("Site").fill("https://acme.atlassian.net");
+  await replace.getByLabel("Account email").fill("ops@acme.test");
+  await replace.getByLabel("API token").fill(`${jiraToken}2`);
+  await replace.getByRole("button", { name: "Save credentials" }).click();
+  await expect(replace).toBeHidden();
+  await expect(jira.getByText("ops@acme.test")).toBeVisible();
+
+  // The webhook: its URL names this project; the signing secret is written once.
+  await expect(linear.getByText("Off")).toBeVisible();
+  await linear.getByRole("button", { name: "Webhook" }).click();
+  const hook = page.getByRole("dialog", { name: "Linear webhook" });
+  await expect(hook.getByLabel("Webhook URL")).toHaveValue(/\/api\/webhooks\/linear\/[0-9a-f-]{36}$/);
+  await hook.getByLabel("Signing secret").fill(hookSecret);
+  await hook.getByRole("button", { name: "Save secret" }).click();
+  await expect(hook).toBeHidden();
+  await expect(linear.getByText("On", { exact: true })).toBeVisible();
+
+  const content = await page.content();
+  for (const secret of [linearKey, jiraToken, hookSecret]) expect(content).not.toContain(secret);
+
+  await linear.getByRole("button", { name: "Remove" }).click();
+  const remove = page.getByRole("dialog", { name: "Remove the Linear credentials?" });
+  await expect(remove.getByText(/tasks already read stay/)).toBeVisible();
+  await expect(remove.getByText(/reports the credentials missing/)).toBeVisible();
+  await remove.getByRole("button", { name: "Remove credentials" }).click();
+  await expect(remove).toBeHidden();
+  await expect(linear.getByText("Not set")).toBeVisible();
+  await expect(jira.getByText("Set", { exact: true })).toBeVisible();
 });

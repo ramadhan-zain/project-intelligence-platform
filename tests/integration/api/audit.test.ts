@@ -15,9 +15,11 @@ import {
   Keyring,
   removeDocumentationSource,
   removeTaskTracker,
+  removeTaskTrackerWebhook,
   revokeApiToken,
   revokeIntegrationToken,
   setTaskTracker,
+  setTaskTrackerWebhook,
   storeIntegrationSecret,
   type TenantTransaction,
   withTenant,
@@ -399,6 +401,15 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     await asOwner((tx) =>
       setTaskTracker(tx, keyring, { ...tracker, email: "b@acme.test", token: `${SECRET}-2` }),
     );
+    // Its webhook signing secret (T-128, OQ-189): set, removed; never with the secret.
+    await asOwner((tx) =>
+      setTaskTrackerWebhook(tx, keyring, {
+        projectId: tracker.projectId,
+        provider: "jira",
+        secret: `${SECRET}-hook`,
+      }),
+    );
+    await asOwner((tx) => removeTaskTrackerWebhook(tx, tracker.projectId, "jira"));
     await asOwner((tx) => removeTaskTracker(tx, project.id as string, "jira"));
 
     // member.removed last: the member held a project role above.
@@ -560,6 +571,8 @@ describe("every audited action writes its entry (OQ-030, OQ-080, AC-30)", () => 
     expect(one("task_tracker.set")).toMatchObject({ after: { provider: "jira", email: "a@acme.test" } });
     expect(one("task_tracker.rotated")).toMatchObject({ after: { provider: "jira", email: "b@acme.test" } });
     expect(one("task_tracker.removed")).toMatchObject({ before: { provider: "jira", email: "b@acme.test" } });
+    expect(one("task_tracker.webhook_set")).toMatchObject({ after: { provider: "jira", replaced: false } });
+    expect(one("task_tracker.webhook_removed")).toMatchObject({ before: { provider: "jira" } });
     expect(JSON.stringify(entries.filter((e) => e.action.startsWith("task_tracker.")))).not.toContain(SECRET);
     expect(one("integration.sync_requested", integrationId)).toMatchObject({
       actor: { type: "user", id: o.userId },

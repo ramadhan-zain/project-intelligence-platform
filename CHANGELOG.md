@@ -413,6 +413,16 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   list the project's Notion sources with their status, last read and last error, add one (name, a write-only
   token, pages and databases as links or ids, categories per parent id) and remove one, its documents kept
   (FR-11.7, OQ-175) [T-125].
+- **Task trackers screen:** project settings has a _Task trackers_ tab where owners, admins and managers see whether
+  the project's Linear and Jira credentials are set, with Jira's site and email and when they changed, set or
+  replace them (tokens write-only) and remove them, after a confirm saying the tasks already read stay
+  (FR-13.1, OQ-188) [T-127].
+- **Linear and Jira webhooks:** `POST /api/webhooks/linear/:projectId` and `/api/webhooks/jira/:projectId` verify
+  each delivery with the tracker's signing secret (HMAC of the body; Linear's within a minute) and queue an
+  incremental sync of every repository reading that tracker, once per delivery, so a change arrives within a minute;
+  an unsigned or wrongly signed one is refused. Managers paste the secret in the screen's _Webhook_ dialog or through
+  `PUT /api/projects/:projectId/task-trackers/:provider/webhook`, stored encrypted and never answered. REST contract
+  1.33 (`docs/integrations/linear-jira.md`; FR-13.1, FR-3.16, OQ-189) [T-128].
 
 ### Changed
 
@@ -487,6 +497,9 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   before starting the apps and the worker. Linear and Jira sources are read only by a worker with
   `SECRETS_ENCRYPTION_KEY` set, the same key as the API's; `make db-rotate-secrets` re-encrypts their tokens too
   [T-124].
+- New migration `0036_task_tracker_webhooks` (three columns on `task_trackers`, one lookup function): applied by the
+  `migrate` service, or `make db-migrate` locally, before starting the API. The tracker webhooks are served only
+  when the API has `SECRETS_ENCRYPTION_KEY`; `make db-rotate-secrets` re-encrypts their secrets too [T-128].
 - GitLab: set `GITLAB_WEBHOOK_SECRET` for the API (`/api/webhooks/gitlab` is served only with it) and
   `GITLAB_TOKEN` (and `GITLAB_API_URL` for self-managed) for the worker (`docs/integrations/gitlab.md`) [T-095].
 - GitHub App: subscribe to the **Issues** event for issue-sourced tasks [T-096].

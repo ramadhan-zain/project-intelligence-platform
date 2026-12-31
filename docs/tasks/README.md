@@ -100,7 +100,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-096](done/T-096-external-task-adapters.md) external task adapters | R5 | L | done 2026-12-30 | FR-13.1 |
 | [T-097](done/T-097-external-documentation-adapters.md) external documentation adapters | R5 | L | done 2026-12-30 | FR-11.7, FR-11.1 |
 | [T-124](done/T-124-linear-and-jira-task-adapters.md) linear and jira task adapters | R5 | L | done 2026-12-30 | FR-13.1 |
-| [T-128](backlog/T-128-linear-and-jira-webhooks.md) linear and jira webhooks | R5 | M | ready | FR-13.1, FR-3.16 |
+| [T-128](done/T-128-linear-and-jira-webhooks.md) linear and jira webhooks | R5 | M | done 2026-12-30 | FR-13.1, FR-3.16 |
 
 ## Phase 6 — Workers / background
 
@@ -139,7 +139,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-084](done/T-084-qa-interface-and-results.md) qa interface and results | R4 | L | done 2026-12-29 | FR-6.4, FR-2.8, AC-22 |
 | [T-125](done/T-125-documentation-sources-screen.md) documentation sources screen | R5 | S | done 2026-12-30 | FR-11.7 |
 | [T-126](done/T-126-report-time-zone-setting.md) report time zone setting | R4 | S | done 2026-12-30 | FR-12.3 |
-| [T-127](backlog/T-127-task-trackers-screen.md) task trackers screen | R5 | S | ready | FR-13.1 |
+| [T-127](done/T-127-task-trackers-screen.md) task trackers screen | R5 | S | done 2026-12-30 | FR-13.1 |
 | [T-085](done/T-085-traceability-chain-view.md) traceability chain view | R4 | L | done 2026-12-30 | FR-5.10 |
 | [T-088](backlog/T-088-management-view-risks-allocation.md) management view risks allocation | R4 | L | gated (by OQ-015) | FR-6.6, FR-6.2 |
 | [T-094](backlog/T-094-cross-project-reporting.md) cross project reporting | R5 | L | blocked (by T-088) | FR-12.5, AC-25 |

@@ -52,7 +52,7 @@ export function useProjectDetail(projectId: string) {
 export function SettingsTabs({
   current,
 }: {
-  current: "general" | "repositories" | "documentation" | "sharing";
+  current: "general" | "repositories" | "documentation" | "task-trackers" | "sharing";
 }) {
   const { orgSlug, projectId } = useParams<{ orgSlug: string; projectId: string }>();
   const base = `/${orgSlug}/p/${projectId}/settings`;
@@ -74,6 +74,7 @@ export function SettingsTabs({
       {tab(base, "General & members", current === "general")}
       {tab(`${base}/repositories`, "Repositories", current === "repositories")}
       {tab(`${base}/documentation`, "Documentation", current === "documentation")}
+      {tab(`${base}/task-trackers`, "Task trackers", current === "task-trackers")}
       {tab(`${base}/sharing`, "Sharing", current === "sharing")}
     </nav>
   );

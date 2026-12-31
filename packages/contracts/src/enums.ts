@@ -201,6 +201,9 @@ export const AUDIT_ACTIONS = [
   "task_tracker.set",
   "task_tracker.rotated",
   "task_tracker.removed",
+  // Their webhook signing secrets (T-128, OQ-189); never with the secret.
+  "task_tracker.webhook_set",
+  "task_tracker.webhook_removed",
 ] as const;
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 

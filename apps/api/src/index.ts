@@ -31,7 +31,8 @@ const app = buildServer({
   enqueueSync,
   ...(githubSecret ? { githubWebhooks: { db, secret: githubSecret, enqueue, enqueueSync } } : {}),
   ...(gitlabSecret ? { gitlabWebhooks: { db, secret: gitlabSecret, enqueue, enqueueSync } } : {}),
-  ...(keyring ? { keyring } : {}),
+  // Linear and Jira webhooks (T-128) verify with secrets encrypted under the same key.
+  ...(keyring ? { keyring, trackerWebhooks: { db, keyring, enqueueSync } } : {}),
   checks: {
     postgres: () => pingDatabase(sql),
     redis: async () => (await redis.ping().catch(() => "")) === "PONG",
