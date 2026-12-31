@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.32 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.33 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -71,6 +71,9 @@ milestone; error codes `change_request_required`, `not_open`, `not_submitted`, `
 1.32 a project's Linear and Jira credentials `GET /api/projects/:projectId/task-trackers`, `PUT`/`DELETE
 …/task-trackers/:provider` (`linear` takes `token`; `jira` takes `site`, `email`, `token`); the token is never
 answered (T-124, OQ-188).
+1.33 a task tracker's webhook signing secret `PUT`/`DELETE /api/projects/:projectId/task-trackers/:provider/webhook`
+(`secret`, 16–500 characters, never answered; trackers answer `webhook_secret_set_at`); Linear and Jira webhooks
+`POST /api/webhooks/linear/:projectId`, `POST /api/webhooks/jira/:projectId` (T-128, OQ-189).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -184,6 +187,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |
 | POST | `/api/integrations/events` | event intake (event-envelope-contract.md): integration token, not a session; its errors use the event contract's codes (`validation`, `unauthenticated`, `forbidden`, `unavailable`) with `message`, not the table above (OQ-116); not in `openapi.json` | R2 |
 | POST | `/api/webhooks/github` | GitHub webhooks (github-integration.md) | R2 |
+| POST | `/api/webhooks/linear/:projectId`, `/api/webhooks/jira/:projectId` | Linear and Jira webhooks: HMAC-SHA256 of the raw body with the tracker's signing secret (`Linear-Signature` hex, `webhookTimestamp` within a minute; Jira `X-Hub-Signature: sha256=…`); `401` when unsigned, wrongly signed or the project has no secret; a signed issue delivery queues one incremental sync per connected repository reading that tracker, job id from `Linear-Delivery` / `X-Atlassian-Webhook-Identifier` (else the body's hash); `202` `{ delivery, result: queued \| ignored, queued }` (T-128, OQ-189) | R5 |
 | POST | `/api/webhooks/gitlab` | GitLab webhooks (`X-Gitlab-Token`; push, merge request, release hooks), the same platform events as GitHub's; the first delivery for a registered GitLab repository connects it (T-095, OQ-173) | R5 |
 | POST | `/api/repositories/:repositoryId/sync` | full resync (FR-3.17): body `{ kind: "full" }` (the default); `202` with one queued job per integration that is not paused (`{ integration_id, job_id }`), each audited `integration.sync_requested`; no integration → `409 no_integration`, all paused → `409 integration_paused`, queue down → `503 unavailable` (nothing audited); `project.manage` (403 for other project members, 404 outside the project) (OQ-130) | R2 |
 | GET | `/api/repositories/:repositoryId/health` | integration health (FR-3.18, FR-3.19): per integration `health` (`ok`, `degraded`, `down`), `reasons`, `paused`, `adapter_version`, `sync_mode`, `status`, `last_success_at`, the 10 latest runs (kind, result, commit, adapter version, times, counts, `diagnostic_counts`, error) and the latest run's `diagnostics` and `task_sources`; `project.manage` (OQ-132–OQ-134) | R2 |
@@ -221,8 +225,9 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET, PUT | `/api/notification-settings` | the caller's settings in the organization: `disabled_kinds` for every project, and per project `muted` / `disabled_kinds`; `PUT` with `project_id` null sets the default; `muted` needs a project the caller reads (`404` otherwise); a project back to defaults is removed (FR-12.2, OQ-171) | R4 |
 | GET, POST | `/api/projects/:projectId/documentation-sources` | the project's Notion sources without tokens / add one: `name`, `token`, `pages`, `databases` (at least one), `categories` per parent id (OQ-151); `201`; owners, admins, managers; audited `documentation_source.created` (FR-11.7, OQ-175) | R5 |
 | DELETE | `/api/projects/:projectId/documentation-sources/:sourceId` | remove a source: no longer read, its documents stay; `204`; audited `documentation_source.removed` | R5 |
-| GET | `/api/projects/:projectId/task-trackers` | the project's Linear and Jira credentials without tokens: `provider`, `site`, `email`, `updated_at`; owners, admins, managers (FR-13.1, OQ-188) | R5 |
+| GET | `/api/projects/:projectId/task-trackers` | the project's Linear and Jira credentials without tokens: `provider`, `site`, `email`, `updated_at`, `webhook_secret_set_at`; owners, admins, managers (FR-13.1, OQ-188) | R5 |
 | PUT, DELETE | `/api/projects/:projectId/task-trackers/:provider` | set or replace (`linear`: `token`; `jira`: `https://` `site`, `email`, `token`; `200`, `503` without `SECRETS_ENCRYPTION_KEY`) / remove (`204`: the next sync reports them missing, tasks stay); audited `task_tracker.set`, `.rotated`, `.removed`, never with the token | R5 |
+| PUT, DELETE | `/api/projects/:projectId/task-trackers/:provider/webhook` | set or replace the tracker's webhook signing secret (`secret`; `404` without credentials, `503` without `SECRETS_ENCRYPTION_KEY`) / remove it (`204`, `404` when none; deliveries are refused again); audited `task_tracker.webhook_set`, `.webhook_removed`, never with the secret (T-128, OQ-189) | R5 |
 | GET | `/api/reports/*` | reports | R4 |
 
 ## SSE

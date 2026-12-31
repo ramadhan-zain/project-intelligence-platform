@@ -111,7 +111,7 @@ export async function storeProviderEvents(
 
 /** Queues sync jobs; a queue failure is logged and left to the consistency pull or a manual resync (OQ-017). */
 export async function queueSyncs(
-  deps: WebhookIntakeDeps,
+  deps: Pick<WebhookIntakeDeps, "enqueueSync">,
   jobs: { id: string; data: SyncJob }[],
   log: FastifyInstance["log"],
   message: string,

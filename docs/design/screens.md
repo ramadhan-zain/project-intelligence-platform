@@ -33,6 +33,7 @@ Shell navigation reserves a "Views" group in the project sidebar: R1 fills it wi
 | `/:orgSlug/p/:projectId/activity` | S-11 |
 | `/:orgSlug/p/:projectId/settings`, `…/settings/members`, `…/settings/repositories` | S-06, S-07 |
 | `/:orgSlug/p/:projectId/settings/documentation` | S-07a |
+| `/:orgSlug/p/:projectId/settings/task-trackers` | S-07b |
 
 Filters, sort and view live in the query string so a view can be linked and survives reload.
 
@@ -271,6 +272,17 @@ default `limit`.
 | Actions | add (dialog: name, integration token write-only, pages and databases as links or ids one per line, categories per parent id); remove (confirm: its documents stay) |
 | Filters / sort / pagination | all sources of the project, oldest first |
 | SSE | — (the job reads every 15 minutes; the list refreshes on focus) |
+
+### S-07b Task trackers · T-127, T-124, T-128
+
+| | |
+|---|---|
+| Roles | O/A, M only; others see that only they manage task trackers |
+| Purpose | the project's Linear and Jira credentials that repositories with `tasks.source: linear` / `jira` are read with (FR-13.1, OQ-188), and the webhook that syncs a change at once (FR-3.16, OQ-189) |
+| Data | per tracker (Linear, Jira, always both rows): credentials set or not, Jira's site and account email, when they changed, webhook on or off; never a token or secret |
+| Actions | set / replace (dialog: Linear API key; Jira site, email, API token; write-only); webhook (dialog: the URL to register, signing secret write-only, turn off); remove (confirm: the tasks already read stay, the next sync reports the credentials missing) |
+| Filters / sort / pagination | — (two rows) |
+| SSE | — |
 
 ### S-08 Task board · T-073, T-034 · wireframes: [list](wireframes/08-board-list.html) · [Kanban](wireframes/08-board-kanban.html) · [states](wireframes/08-board-states.html)
 

@@ -427,6 +427,8 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "GET /api/projects/:projectId/task-trackers": {},
     "PUT /api/projects/:projectId/task-trackers/:provider": { body: { token: "lin_x" } },
     "DELETE /api/projects/:projectId/task-trackers/:provider": {},
+    "PUT /api/projects/:projectId/task-trackers/:provider/webhook": { body: { secret: "x".repeat(16) } },
+    "DELETE /api/projects/:projectId/task-trackers/:provider/webhook": {},
     "GET /api/organizations/:orgId/shared-projects": {},
     "GET /api/portal/projects/:projectId": {},
     "GET /api/portal/projects/:projectId/documents": {},

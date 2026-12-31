@@ -3,12 +3,13 @@
 // answered back, audited); a repository whose `.project-sync.yaml` says `tasks.source: jira` gets the project's
 // issues as tasks, each status mapped to a canonical one with its name kept; the token only goes to the site the
 // manager set; an issue gone from Jira is a `task.deleted` (cancelled) on a full resync; a failing Jira removes
-// nothing.
-import { randomBytes, randomUUID } from "node:crypto";
+// nothing. A webhook Jira signs (`X-Hub-Signature`) with the secret a manager set queues an incremental sync of the
+// repository once per delivery (T-128, OQ-189); an unsigned or wrongly signed one is refused and queues nothing.
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
+import { type AuthConfig, buildServer, CaptureMailer, type SyncJob } from "@pip/api/server";
 import { createDatabase, createSql, Keyring, withTenant } from "@pip/db";
 import { adfToText, type JiraIssue, jiraIssuesToTasks } from "@pip/worker/adapters/jira";
 import type { JobContext } from "@pip/worker/runtime";
@@ -37,6 +38,7 @@ const quiet = () => {};
 const TOKEN = `ATATT${randomBytes(20).toString("hex")}`;
 const EMAIL = "bot@acme.test";
 const SITE = "https://acme.atlassian.test";
+const WEBHOOK_SECRET = randomBytes(24).toString("hex");
 
 const CONFIG = `version: 1
 platform:
@@ -344,5 +346,111 @@ describe("Jira issues as tasks (FR-13.1)", () => {
     expect(tasks.find((t) => t.external_id === "SHOP-2")).toMatchObject({ status: "cancelled" });
     // SHOP-1 has no new version at Jira's end (same `updated`): a duplicate, still in review.
     expect(tasks.find((t) => t.external_id === "SHOP-1")).toMatchObject({ status: "in_review" });
+  });
+});
+
+describe("the Jira webhook (T-128, OQ-189)", () => {
+  const jobs: { id: string; data: SyncJob }[] = [];
+  let hooks: FastifyInstance;
+  beforeAll(() => {
+    hooks = buildServer({
+      checks: {},
+      trackerWebhooks: { db, keyring, enqueueSync: async (queued) => void jobs.push(...queued) },
+    });
+  });
+  afterAll(() => hooks.close());
+
+  const issueUpdated = {
+    timestamp: Date.now(),
+    webhookEvent: "jira:issue_updated",
+    issue: { key: "SHOP-1" },
+  };
+  const deliver = (
+    body: object,
+    opts: { identifier?: string | null; secret?: string; signature?: null; project?: string } = {},
+  ) => {
+    const payload = JSON.stringify(body);
+    const signature = createHmac("sha256", opts.secret ?? WEBHOOK_SECRET)
+      .update(payload)
+      .digest("hex");
+    return hooks.inject({
+      method: "POST",
+      url: `/api/webhooks/jira/${opts.project ?? projectId}`,
+      headers: {
+        "content-type": "application/json",
+        ...(opts.identifier === null
+          ? {}
+          : { "x-atlassian-webhook-identifier": opts.identifier ?? randomUUID() }),
+        ...(opts.signature === null ? {} : { "x-hub-signature": `sha256=${signature}` }),
+      },
+      payload,
+    });
+  };
+
+  it("refuses every delivery until a manager sets the signing secret", async () => {
+    const res = await deliver(issueUpdated);
+    expect(res.statusCode).toBe(401);
+    const set = await call("PUT", `/api/projects/${projectId}/task-trackers/jira/webhook`, {
+      secret: WEBHOOK_SECRET,
+    });
+    expect(set.statusCode, set.body).toBe(200);
+    expect(set.body).not.toContain(WEBHOOK_SECRET);
+    const list = await call("GET", `/api/projects/${projectId}/task-trackers`);
+    expect(list.json().items).toEqual([
+      expect.objectContaining({ provider: "jira", webhook_secret_set_at: expect.any(String) }),
+    ]);
+    expect(jobs).toEqual([]);
+  });
+
+  it("queues an incremental sync for a signed issue event, once per delivery", async () => {
+    const identifier = "17654321";
+    const first = await deliver(issueUpdated, { identifier });
+    expect(first.statusCode, first.body).toBe(202);
+    expect(first.json()).toMatchObject({ delivery: identifier, result: "queued", queued: 1 });
+    await deliver(issueUpdated, { identifier });
+    const expected = {
+      id: `jira-${integrationId}-${identifier}`,
+      data: {
+        organization_id: orgId,
+        project_id: projectId,
+        kind: "incremental",
+        integration_id: integrationId,
+      },
+    };
+    expect(jobs).toEqual([expected, expected]);
+
+    // Without Jira's delivery id, the same body is the same delivery.
+    jobs.length = 0;
+    await deliver(issueUpdated, { identifier: null });
+    await deliver(issueUpdated, { identifier: null });
+    expect(new Set(jobs.map((j) => j.id)).size).toBe(1);
+
+    jobs.length = 0;
+    const project = await deliver({ ...issueUpdated, webhookEvent: "project_updated" });
+    expect(project.statusCode).toBe(202);
+    expect(project.json()).toMatchObject({ result: "ignored", queued: 0 });
+    expect(jobs).toEqual([]);
+  });
+
+  it("refuses an unsigned or wrongly signed delivery and queues nothing", async () => {
+    const unsigned = await deliver(issueUpdated, { signature: null });
+    const wrong = await deliver(issueUpdated, { secret: randomBytes(24).toString("hex") });
+    const unknownProject = await deliver(issueUpdated, { project: randomUUID() });
+    const notAProject = await deliver(issueUpdated, { project: "not-a-uuid" });
+    for (const res of [unsigned, wrong, unknownProject, notAProject]) expect(res.statusCode).toBe(401);
+    expect(jobs).toEqual([]);
+  });
+
+  it("refuses deliveries again once the secret is removed (audited)", async () => {
+    const removed = await call("DELETE", `/api/projects/${projectId}/task-trackers/jira/webhook`);
+    expect(removed.statusCode).toBe(204);
+    const res = await deliver(issueUpdated);
+    expect(res.statusCode).toBe(401);
+    expect(jobs).toEqual([]);
+    const again = await call("DELETE", `/api/projects/${projectId}/task-trackers/jira/webhook`);
+    expect(again.statusCode).toBe(404);
+    const audits = await owner`select action from audit_log
+      where organization_id = ${orgId} and action like 'task_tracker.webhook%' order by created_at`;
+    expect(audits.map((a) => a.action)).toEqual(["task_tracker.webhook_set", "task_tracker.webhook_removed"]);
   });
 });

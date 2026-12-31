@@ -2,7 +2,9 @@
 // email and API token, that the worker reads a repository's tasks with when its `.project-sync.yaml` says
 // `tasks.source: linear` or `jira`. One per provider per project. The token is written, never answered back; the
 // site is set here and never by a repository file, so a token is only ever sent to the host a manager named.
-// Owners, admins and the project's managers list, set and remove them; setting and removing are audited.
+// Owners, admins and the project's managers list, set and remove them; setting and removing are audited. They also
+// set the tracker's webhook signing secret (T-128, OQ-189), with which `POST /api/webhooks/<provider>/<project id>`
+// verifies a delivery before it queues the incremental sync of the repositories reading that tracker.
 import { z } from "zod";
 import { defineRoute } from "./route.js";
 
@@ -33,6 +35,8 @@ export const TaskTracker = z.object({
   /** Jira only: the account the API token belongs to. */
   email: z.string().nullable(),
   updated_at: z.iso.datetime({ offset: true }),
+  /** When the webhook signing secret was set; null while no webhook is accepted (T-128). */
+  webhook_secret_set_at: z.iso.datetime({ offset: true }).nullable(),
 });
 export type TaskTracker = z.infer<typeof TaskTracker>;
 
@@ -42,6 +46,10 @@ export const SetTaskTrackerBody = z.union([
   z.strictObject({ site: JiraSite, email: z.email().max(320), token: Token }),
 ]);
 export type SetTaskTrackerBody = z.infer<typeof SetTaskTrackerBody>;
+
+/** The signing secret Linear shows for the webhook, or the secret given to Jira's; stored encrypted. */
+export const SetTaskTrackerWebhookBody = z.strictObject({ secret: z.string().trim().min(16).max(500) });
+export type SetTaskTrackerWebhookBody = z.infer<typeof SetTaskTrackerWebhookBody>;
 
 export const listTaskTrackersRoute = defineRoute({
   method: "GET",
@@ -81,8 +89,37 @@ export const removeTaskTrackerRoute = defineRoute({
   errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
 });
 
+export const setTaskTrackerWebhookRoute = defineRoute({
+  method: "PUT",
+  path: "/api/projects/:projectId/task-trackers/:provider/webhook",
+  operationId: "setTaskTrackerWebhook",
+  summary:
+    "Set or replace the tracker's webhook signing secret; signed deliveries then queue an incremental sync; audited (FR-3.16)",
+  tag: "repositories",
+  auth: "member",
+  params: TrackerParams,
+  body: SetTaskTrackerWebhookBody,
+  responses: { 200: TaskTracker },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found", "unavailable"],
+});
+
+export const removeTaskTrackerWebhookRoute = defineRoute({
+  method: "DELETE",
+  path: "/api/projects/:projectId/task-trackers/:provider/webhook",
+  operationId: "removeTaskTrackerWebhook",
+  summary:
+    "Remove the webhook signing secret: deliveries are refused, the consistency pull still reads; audited",
+  tag: "repositories",
+  auth: "member",
+  params: TrackerParams,
+  responses: { 204: z.null() },
+  errors: ["validation_failed", "unauthorized", "forbidden", "not_found"],
+});
+
 export const TASK_TRACKER_ROUTES = [
   listTaskTrackersRoute,
   setTaskTrackerRoute,
   removeTaskTrackerRoute,
+  setTaskTrackerWebhookRoute,
+  removeTaskTrackerWebhookRoute,
 ] as const;

@@ -3,12 +3,14 @@
 // repository whose `.project-sync.yaml` says `tasks.source: linear` gets the team's issues as tasks, each state
 // mapped to a canonical status with its name kept; an issue changed at Linear is read by the next incremental sync
 // though the head did not move; one gone from Linear is a `task.deleted` (cancelled) on a full resync; without
-// credentials the sync says so and removes nothing.
-import { randomBytes, randomUUID } from "node:crypto";
+// credentials the sync says so and removes nothing. A webhook signed with the signing secret a manager set queues an
+// incremental sync of the repository once per delivery (T-128, OQ-189); an unsigned, wrongly signed or stale one is
+// refused and queues nothing.
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type AuthConfig, buildServer, CaptureMailer } from "@pip/api/server";
+import { type AuthConfig, buildServer, CaptureMailer, type SyncJob } from "@pip/api/server";
 import { createDatabase, createSql, Keyring, withTenant } from "@pip/db";
 import { type LinearIssue, linearIssuesToTasks } from "@pip/worker/adapters/linear";
 import type { JobContext } from "@pip/worker/runtime";
@@ -36,6 +38,7 @@ const config: AuthConfig = {
 const quiet = () => {};
 const TOKEN = `lin_api_${randomBytes(20).toString("hex")}`;
 const LINEAR_URL = "https://api.linear.test/graphql";
+const WEBHOOK_SECRET = `lin_wh_${randomBytes(24).toString("hex")}`;
 
 const CONFIG = `version: 1
 platform:
@@ -294,6 +297,78 @@ describe("Linear issues as tasks (FR-13.1)", () => {
     expect(deleted?.n).toBe(1);
   });
 
+  it("keeps the webhook signing secret encrypted, never answered, audited without it (T-128)", async () => {
+    const res = await call("PUT", `/api/projects/${projectId}/task-trackers/linear/webhook`, {
+      secret: WEBHOOK_SECRET,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.body).not.toContain(WEBHOOK_SECRET);
+    expect(res.json().webhook_secret_set_at).toEqual(expect.any(String));
+    const [row] = await owner`select webhook_secret_ciphertext, webhook_secret_key_id from task_trackers
+      where project_id = ${projectId}`;
+    expect(Buffer.from(row?.webhook_secret_ciphertext as Buffer).includes(Buffer.from(WEBHOOK_SECRET))).toBe(
+      false,
+    );
+    expect(row?.webhook_secret_key_id).toBe(keyring.currentKeyId);
+    const audits = await owner`select action, after from audit_log
+      where organization_id = ${orgId} and action = 'task_tracker.webhook_set'`;
+    expect(audits).toEqual([expect.objectContaining({ after: { provider: "linear", replaced: false } })]);
+    expect(JSON.stringify(audits)).not.toContain(WEBHOOK_SECRET);
+    const tooShort = await call("PUT", `/api/projects/${projectId}/task-trackers/linear/webhook`, {
+      secret: "x",
+    });
+    expect(tooShort.statusCode).toBe(400);
+  });
+
+  it("queues an incremental sync for a signed issue delivery, once per delivery", async () => {
+    const { jobs, deliver, close } = webhookServer();
+    try {
+      const delivery = randomUUID();
+      const first = await deliver(issueDelivery(), { delivery });
+      expect(first.statusCode, first.body).toBe(202);
+      expect(first.json()).toMatchObject({ delivery, result: "queued", queued: 1 });
+      // A redelivery names the same job, which the queue keeps once.
+      const again = await deliver(issueDelivery(), { delivery });
+      expect(again.statusCode).toBe(202);
+      const expected = {
+        id: `linear-${integrationId}-${delivery}`,
+        data: {
+          organization_id: orgId,
+          project_id: projectId,
+          kind: "incremental",
+          integration_id: integrationId,
+        },
+      };
+      expect(jobs).toEqual([expected, expected]);
+
+      // Not about an issue: signed, answered, nothing queued.
+      const comment = await deliver({ ...issueDelivery(), type: "Comment" });
+      expect(comment.statusCode).toBe(202);
+      expect(comment.json()).toMatchObject({ result: "ignored", queued: 0 });
+      expect(jobs).toHaveLength(2);
+    } finally {
+      await close();
+    }
+  });
+
+  it("refuses an unsigned, wrongly signed or stale delivery and queues nothing", async () => {
+    const { jobs, deliver, close } = webhookServer();
+    try {
+      const unsigned = await deliver(issueDelivery(), { signature: null });
+      const wrong = await deliver(issueDelivery(), { secret: `${WEBHOOK_SECRET}x` });
+      const stale = await deliver({ ...issueDelivery(), webhookTimestamp: Date.now() - 5 * 60_000 });
+      const unknownProject = await deliver(issueDelivery(), { project: randomUUID() });
+      // Jira's route has no secret for this project: a Linear-signed body is refused there too.
+      const otherTracker = await deliver(issueDelivery(), { provider: "jira" });
+      for (const res of [unsigned, wrong, stale, unknownProject, otherTracker]) {
+        expect(res.statusCode, res.body).toBe(401);
+      }
+      expect(jobs).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
+
   it("without credentials reports them missing and removes nothing", async () => {
     const removed = await call("DELETE", `/api/projects/${projectId}/task-trackers/linear`);
     expect(removed.statusCode).toBe(204);
@@ -308,4 +383,52 @@ describe("Linear issues as tasks (FR-13.1)", () => {
       where organization_id = ${orgId} and action = 'task_tracker.removed'`;
     expect(audit?.before).toMatchObject({ provider: "linear" });
   });
+
+  it("refuses deliveries once the credentials, with their webhook secret, are removed", async () => {
+    const { jobs, deliver, close } = webhookServer();
+    try {
+      const res = await deliver(issueDelivery());
+      expect(res.statusCode).toBe(401);
+      expect(jobs).toEqual([]);
+    } finally {
+      await close();
+    }
+  });
 });
+
+const issueDelivery = () => ({
+  action: "update",
+  type: "Issue",
+  data: { identifier: "ENG-3" },
+  webhookTimestamp: Date.now(),
+});
+
+/** A server with the tracker webhooks only, capturing the sync jobs it queues. */
+function webhookServer() {
+  const jobs: { id: string; data: SyncJob }[] = [];
+  const server = buildServer({
+    checks: {},
+    trackerWebhooks: { db, keyring, enqueueSync: async (queued) => void jobs.push(...queued) },
+  });
+  const deliver = (
+    body: object,
+    opts: { delivery?: string; secret?: string; signature?: null; project?: string; provider?: string } = {},
+  ) => {
+    const payload = JSON.stringify(body);
+    const signature = createHmac("sha256", opts.secret ?? WEBHOOK_SECRET)
+      .update(payload)
+      .digest("hex");
+    return server.inject({
+      method: "POST",
+      url: `/api/webhooks/${opts.provider ?? "linear"}/${opts.project ?? projectId}`,
+      headers: {
+        "content-type": "application/json",
+        "linear-delivery": opts.delivery ?? randomUUID(),
+        "linear-event": "Issue",
+        ...(opts.signature === null ? {} : { "linear-signature": signature }),
+      },
+      payload,
+    });
+  };
+  return { jobs, deliver, close: () => server.close() };
+}

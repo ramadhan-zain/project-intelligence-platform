@@ -1,5 +1,5 @@
-// `make db-rotate-secrets`: re-encrypt every integration secret, documentation source token (T-097) and task tracker
-// token (T-124) under the current SECRETS_ENCRYPTION_KEY, as the owner role, which crosses organizations (T-027,
+// `make db-rotate-secrets`: re-encrypt every integration secret, documentation source token (T-097), task tracker
+// token (T-124) and tracker webhook signing secret (T-128) under the current SECRETS_ENCRYPTION_KEY, as the owner role, which crosses organizations (T-027,
 // OQ-046). Run after moving the old key to SECRETS_ENCRYPTION_PREVIOUS_KEYS; remove the old key once this reports 0
 // left.
 
@@ -29,7 +29,8 @@ try {
   const left =
     (await db.$count(integrationSecrets, ne(integrationSecrets.keyId, keyring.currentKeyId))) +
     (await db.$count(documentationSources, ne(documentationSources.tokenKeyId, keyring.currentKeyId))) +
-    (await db.$count(taskTrackers, ne(taskTrackers.tokenKeyId, keyring.currentKeyId)));
+    (await db.$count(taskTrackers, ne(taskTrackers.tokenKeyId, keyring.currentKeyId))) +
+    (await db.$count(taskTrackers, ne(taskTrackers.webhookSecretKeyId, keyring.currentKeyId)));
   console.log(
     `re-encrypted ${rotated} secret(s) with key ${keyring.currentKeyId}; ${left} left on other keys`,
   );

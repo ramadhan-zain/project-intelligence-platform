@@ -547,11 +547,15 @@ export {
   writeItemTaskLinks,
 } from "./task-links.js";
 export {
+  findTaskTrackerWebhook,
   listTaskTrackers,
+  listTrackerIntegrations,
   readTaskTracker,
   removeTaskTracker,
+  removeTaskTrackerWebhook,
   rotateTaskTrackerTokens,
   setTaskTracker,
+  setTaskTrackerWebhook,
   type TaskTracker,
   type TaskTrackerProvider,
 } from "./task-trackers.js";
