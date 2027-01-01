@@ -15,6 +15,7 @@ import { type DependencyCheck, registerHealthRoute } from "./routes/health.js";
 import { registerImplementationSummaryRoutes } from "./routes/implementation-summaries.js";
 import { type IntegrationEventDeps, registerIntegrationEventRoutes } from "./routes/integration-events.js";
 import { type EnqueueSync, registerIntegrationHealthRoutes } from "./routes/integration-health.js";
+import { registerManagementRoutes } from "./routes/management.js";
 import { registerNotificationRoutes } from "./routes/notifications.js";
 import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
@@ -93,6 +94,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerDesignReferenceRoutes(app, { db: deps.auth.db });
     registerQaResultRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
+    registerManagementRoutes(app, { db: deps.auth.db });
     registerShareRoutes(app, { db: deps.auth.db });
     registerNotificationRoutes(app, { db: deps.auth.db });
     registerDocumentationSourceRoutes(app, {

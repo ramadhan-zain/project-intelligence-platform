@@ -60,3 +60,59 @@ test("progress explains its rule and inputs, and follows a change of rule", asyn
   await expect(page).toHaveURL(/\/board\?status=todo/);
   await expect(page.getByRole("link", { name: `Next ${id}` })).toBeVisible();
 });
+
+test("delivery risks name the rule, the item and its inputs; outstanding approvals are listed", async ({
+  page,
+}) => {
+  const id = randomUUID().slice(0, 8);
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Pam Risks");
+  await page.getByLabel("E-mail").fill(`pm-risks-${id}@example.test`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Organization name").fill(`Risks ${id}`);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  const session = await (await page.request.get("/api/auth/session")).json();
+  const slug = session.memberships[0].organization.slug as string;
+  const project = await (
+    await page.request.post("/api/projects", {
+      data: { organization_id: session.memberships[0].organization.id, name: `Risky ${id}` },
+    })
+  ).json();
+  const base = `/${slug}/p/${project.id}`;
+  // Two days back, so no time zone puts the due date on today.
+  const past = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const overdue = await page.request.post(`/api/projects/${project.id}/tasks`, {
+    data: { title: `Late ${id}`, status: "todo", due_date: past },
+  });
+  expect(overdue.status()).toBe(201);
+  const milestone = await (
+    await page.request.post(`/api/projects/${project.id}/milestones`, { data: { name: `Launch ${id}` } })
+  ).json();
+  const approval = await page.request.post(`/api/projects/${project.id}/approvals`, {
+    data: { entity_type: "deliverable", entity_id: milestone.id, approval_type: "internal" },
+  });
+  expect(approval.status()).toBe(201);
+
+  await page.goto(`${base}/overview`);
+  const risks = page.getByRole("region", { name: "Delivery risks" });
+  const flags = risks.getByRole("list", { name: "Risk flags" });
+  await expect(flags.getByRole("listitem")).toHaveCount(1);
+  await expect(flags.getByText("Overdue task")).toBeVisible();
+  await expect(
+    flags.getByText(/Rule: due date passed and the task is not done or cancelled\./),
+  ).toBeVisible();
+  await risks.getByText("How risks are found").click();
+  await expect(risks.getByRole("list", { name: "Risk rules" }).getByRole("listitem")).toHaveCount(4);
+  await expect(risks.getByText(/Thresholds: blocked 3 days, approval pending 5 days/)).toBeVisible();
+
+  const approvals = page.getByRole("region", { name: "Outstanding approvals" });
+  await expect(approvals.getByRole("link", { name: `Launch ${id}` })).toBeVisible();
+  await expect(approvals.getByText("internal")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Requirement changes" }).getByText("None.").first(),
+  ).toBeVisible();
+
+  await flags.getByRole("link", { name: `Late ${id}` }).click();
+  await expect(page).toHaveURL(/\/tasks\//);
+});

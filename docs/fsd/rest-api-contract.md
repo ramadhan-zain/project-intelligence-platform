@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.33 (2026-12-30) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.35 (2027-01-01) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -74,6 +74,12 @@ answered (T-124, OQ-188).
 1.33 a task tracker's webhook signing secret `PUT`/`DELETE /api/projects/:projectId/task-trackers/:provider/webhook`
 (`secret`, 16–500 characters, never answered; trackers answer `webhook_secret_set_at`); Linear and Jira webhooks
 `POST /api/webhooks/linear/:projectId`, `POST /api/webhooks/jira/:projectId` (T-128, OQ-189).
+1.34 a project's delivery risks `GET /api/projects/:projectId/risks`: flags with rule, item, inputs and related
+tasks, every rule checked with its count, thresholds and the organization's calendar date (T-088, OQ-014, OQ-097,
+OQ-098, OQ-191).
+1.35 the management view `GET /api/organizations/:orgId/management` (R-27): projects with health, risk counts, late
+milestones, client approvals, change requests, latest reports; late milestones; open tasks per assignee per project
+(T-088, OQ-190 – OQ-193, D-011).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -165,6 +171,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/PATCH | `/api/organizations/:orgId` | settings; any active member reads, owner and admin change name, slug and `settings.time_zone` (report time zone, IANA, `null` = UTC) with `If-Match` (R-03, OQ-069, OQ-183) | R1 |
 | GET/PATCH/DELETE | `/api/organizations/:orgId/members`, `…/:memberId` | members (`q`, `role`, `status`, sort `name`, `role`, `joined_at`, `total`); owner and admin change role, suspend, reactivate, remove; audited (R-04, OQ-067, OQ-068) | R1 |
 | POST | `/api/organizations` | create another organization; any signed-in user, who becomes its owner; `slug` optional (derived from the name), a taken one → `409 slug_taken`; audited (OQ-055, OQ-078) | R1 |
+| GET | `/api/organizations/:orgId/management` | management view (T-088, S-14, R-27, FR-6.6): owners and admins see every project, other members the projects they are a member of (OQ-190), archived left out, at most 200 (`truncated`); per project `health` (`on_track` · `at_risk` · `off_track` from the risk flags, OQ-192), `risk_counts` per rule, `thresholds`, `late_milestones`, `client_approvals { pending, oldest_requested_at }`, `change_requests { waiting, decided_recently }` (30 days, OQ-193), `reports { daily, weekly }` (latest daily development summary and weekly project summary), `progress` as the project list; `late_milestones` oldest target first (≤ 50); `allocation` open tasks per assignee per project, no unassigned row (D-011); `health`, `mine=true`, sort `health` (worst first, default), `name`, `target_date`; `today`, `time_zone` of the organization | R4 |
 | GET | `/api/organizations/:orgId/audit-log` | audit log (FR-10.5), newest first: `action` (repeated, from `AUDIT_ACTIONS`), `actor_id`, `project_id`, `target_type`, `target_id`, `from` / `to` (inclusive); entry = action, actor `{ type, id, name }`, project, target, `before` / `after`, `created_at`; owner and admin only, read-only (OQ-079, OQ-080) | R1 |
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
@@ -182,6 +189,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/POST/PATCH | `/api/projects/:projectId/milestones[/:milestoneId]` | milestones by position with `task_counts { done, total }` and `is_late` (R-19, OQ-107); `project.manage` to create and change (`If-Match`) | R1 |
 | GET | `/api/projects/:projectId/schedule` | Gantt (S-13, R-20): tasks with `start`, `due`, `start_derivation` (OQ-035), `is_blocked`, `version` and dependency edges; `milestone_id` / `assignee` / `repository` / `status` filters plus the task list's `q`, `priority`, `type`, `label`, `blocked`, `agent`; pages of 100 | R1 |
 | GET | `/api/projects/:projectId/progress` | PM overview (S-12, R-21): rule, value, inputs, tiles, milestones, blocked (≤ 20), 12-week trend; `?explain=1` adds counted task ids (OQ-006, OQ-107, OQ-108) | R1 |
+| GET | `/api/projects/:projectId/risks` | delivery risks (T-088, FR-6.2): `flags` of `task_overdue`, `task_blocked` (time from task history: the latest blocked stretch), `milestone_overdue` (`related` = its unfinished tasks), `approval_pending`, each with `rule`, `entity { type, id, title }` and `inputs`; `rules` every rule with its `count`; `thresholds` from `settings.risk_thresholds` over the defaults (a refused value = defaults); `today` and `time_zone` of the organization (OQ-014, OQ-097, OQ-098, OQ-191); `task.read` | R4 |
 | GET | `/api/projects/:projectId/activity` | timeline (S-11, R-25, FR-1.8): newest first, `repository_id`, `entity_type`, `source_type` (repeated), `from` / `to` (inclusive); keyset cursor so new events do not shift older pages; entry = event type, entity `{ type, id, external_id, title }` (id and title when the platform holds it), source, repository, actor derived from the source, summary, `sync_result` for `project.manage` only; a private document's events reach only its author; `activity.read` (OQ-099, OQ-100) | R1 |
 | GET/POST | `/api/projects/:projectId/conflicts`, `/api/projects/:projectId/conflicts/:conflictId/resolve` | sync conflict review (BR-006, FR-9.9): newest first, open ones unless `resolved=true`, keyset cursor; entry = event, entity `{ type, id, external_id }`, field, reason, owner rule, `incoming` and `current` values, `resolved_at` / `resolved_by`; resolve sets both for the caller, is audited `sync_conflict.resolved` once (resolving again returns it unchanged) and never changes the stored value; `project.manage` (403 for other project members, 404 outside the project) (OQ-111, OQ-124) | R2 |
 | GET | `/api/events/stream?project_id=` | SSE stream (FR-9.13), see §SSE: anyone who reads the project | R1 |

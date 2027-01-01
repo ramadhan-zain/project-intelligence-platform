@@ -13,6 +13,7 @@ export * from "./implementation-summaries.js";
 export * from "./integrations.js";
 export * from "./invitations.js";
 export * from "./list.js";
+export * from "./management.js";
 export * from "./notifications.js";
 export * from "./organizations.js";
 export * from "./planning.js";

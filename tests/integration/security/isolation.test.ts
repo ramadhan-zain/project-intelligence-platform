@@ -448,6 +448,8 @@ function bravoRequests(): Record<string, { query?: string; body?: object }> {
     "PATCH /api/projects/:projectId/milestones/:milestoneId": { body: { name: "Hijacked" } },
     "GET /api/projects/:projectId/schedule": {},
     "GET /api/projects/:projectId/progress": {},
+    "GET /api/projects/:projectId/risks": {},
+    "GET /api/organizations/:orgId/management": {},
     "GET /api/projects/:projectId/activity": {},
     "GET /api/projects/:projectId/conflicts": {},
     "POST /api/projects/:projectId/conflicts/:conflictId/resolve": {},

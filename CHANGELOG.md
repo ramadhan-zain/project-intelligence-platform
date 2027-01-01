@@ -394,6 +394,14 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   generated documents up to date: project overview, repository overview, current development state, release notes
   and technical summary. All are `generated` documents built from the platform's records, with no LLM call
   (FR-12.3, FR-12.4, FR-11.6; OQ-029, OQ-179 – OQ-182) [T-087].
+- **Delivery risks on the PM overview:** each risk flag names its rule, the item and what the rule looked at
+  (dates, days blocked, threshold), judged on the organization's calendar date; the overview also lists outstanding
+  approvals and requirement changes (submitted, or decided in the last 30 days). `GET /api/projects/:projectId/risks`,
+  REST contract 1.34 (FR-6.2, FR-6.7; OQ-097, OQ-191, OQ-193) [T-088].
+- **Management view:** `/:orgSlug/management` shows every project's health (on track, at risk, off track, from its
+  risk flags), late milestones, client approvals pending, change requests, latest daily and weekly reports, and open
+  tasks per assignee per project. Owners and admins see all projects, other members their own.
+  `GET /api/organizations/:orgId/management`, REST contract 1.35 (FR-6.6; D-011, OQ-190 – OQ-193) [T-088].
 - **Report time zone:** owners and admins pick the organization's report time zone in general settings;
   `PATCH /api/organizations/:orgId` takes `settings.time_zone` (an IANA name, `null` for UTC) with `If-Match` and
   refuses an unknown name with `400 validation_failed`; REST contract 1.30 (FR-12.3, OQ-180, OQ-183) [T-126].

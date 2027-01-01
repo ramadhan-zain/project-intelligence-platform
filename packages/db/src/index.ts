@@ -276,6 +276,14 @@ export {
   revokeInvitation,
   signUpWithInvitation,
 } from "./invitations.js";
+export {
+  type AllocationRow,
+  MANAGEMENT_REPORT_TYPES,
+  type ManagementProjectCounts,
+  managementProjectCounts,
+  openTasksByAssignee,
+  type ReportLink,
+} from "./management.js";
 export { APP_ROLE, type MigrateOptions, runMigrations } from "./migrate.js";
 export {
   deriveNotifications,
@@ -321,12 +329,16 @@ export {
   listDependencyEdges,
   listMilestones,
   listProgressTasks,
+  listRiskInputs,
   listSchedule,
   type Milestone,
   type MilestonePatch,
   type MilestoneView,
   type NewMilestone,
   type ProgressTaskRow,
+  type RiskApprovalRow,
+  type RiskMilestoneRow,
+  type RiskTaskRow,
   type ScheduleFilter,
   type ScheduleRow,
   updateMilestone,

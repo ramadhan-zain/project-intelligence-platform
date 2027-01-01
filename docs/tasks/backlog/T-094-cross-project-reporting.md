@@ -1,6 +1,6 @@
 # T-094 — Cross project reporting
 
-**Phase:** 8 — UI · **Release:** R5 · **Status:** blocked (by T-088) · **Size:** L
+**Phase:** 8 — UI · **Release:** R5 · **Status:** ready · **Size:** L
 **Satisfies:** FR-12.5, AC-25 · **Depends on:** T-087, T-088 · **Gated by:** —
 **Files:** `apps/web/src/app/(org)/reports/`
 

@@ -155,3 +155,18 @@ export function detectRisks(input: RiskInput): RiskFlag[] {
   }
   return flags;
 }
+
+export const PROJECT_HEALTHS = ["on_track", "at_risk", "off_track"] as const;
+export type ProjectHealth = (typeof PROJECT_HEALTHS)[number];
+
+/** Kinds that put a project off track; the others only put it at risk (OQ-192). */
+const OFF_TRACK_KINDS: ReadonlySet<RiskKind> = new Set(["task_overdue", "milestone_overdue"]);
+
+/**
+ * A project's health from its risk flags, no score (OQ-192): `off_track` with any overdue task or milestone,
+ * `at_risk` with only blocked tasks or waiting approvals, `on_track` with no flag.
+ */
+export function projectHealth(flags: readonly Pick<RiskFlag, "kind">[]): ProjectHealth {
+  if (flags.some((f) => OFF_TRACK_KINDS.has(f.kind))) return "off_track";
+  return flags.length > 0 ? "at_risk" : "on_track";
+}

@@ -1,8 +1,9 @@
-// Delivery-risk flags (T-018, FR-6.7, OQ-014, OQ-097, OQ-098).
+// Delivery-risk flags (T-018, FR-6.7, OQ-014, OQ-097, OQ-098) and project health (T-088, OQ-192).
 
 import {
   DEFAULT_RISK_THRESHOLDS,
   detectRisks,
+  projectHealth,
   RISK_RULES,
   RiskConfigError,
   type RiskTask,
@@ -170,5 +171,19 @@ describe("flag order and thresholds (OQ-098)", () => {
     ]) {
       expect(() => riskThresholds(bad)).toThrow(RiskConfigError);
     }
+  });
+});
+
+describe("projectHealth (OQ-192)", () => {
+  it("is on track with no flag", () => {
+    expect(projectHealth([])).toBe("on_track");
+  });
+  it("is at risk with only blocked tasks or waiting approvals", () => {
+    expect(projectHealth([{ kind: "task_blocked" }])).toBe("at_risk");
+    expect(projectHealth([{ kind: "approval_pending" }, { kind: "task_blocked" }])).toBe("at_risk");
+  });
+  it("is off track with any overdue task or milestone", () => {
+    expect(projectHealth([{ kind: "task_blocked" }, { kind: "task_overdue" }])).toBe("off_track");
+    expect(projectHealth([{ kind: "milestone_overdue" }])).toBe("off_track");
   });
 });

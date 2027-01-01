@@ -1,9 +1,10 @@
-// Milestones, schedule and progress (T-117, FR-5.13, FR-6.2, FR-6.7, AC-13; R-19 – R-21). Reading needs
+// Milestones, schedule, progress and risks (T-117, T-088, FR-5.13, FR-6.2, FR-6.7, AC-13; R-19 – R-21). Reading needs
 // `task.read` on the project; milestones change with `project.manage` (OQ-107). Progress comes with its rule and
 // inputs (FR-6.7); the Gantt start rule is `scheduleBar` (OQ-035) and the tiles `progressTiles` (OQ-107).
 import {
   createMilestoneRoute,
   getProgressRoute,
+  getRisksRoute,
   getScheduleRoute,
   listMilestonesRoute,
   type Milestone as MilestoneBody,
@@ -18,9 +19,11 @@ import {
   listDependencyEdges,
   listMilestones,
   listProgressTasks,
+  listRiskInputs,
   listSchedule,
   type MilestoneView,
   notifyProjectChange,
+  organizationTimeZone,
   type TenantTransaction,
   updateMilestone,
   VersionConflictError,
@@ -35,6 +38,7 @@ import { requireProject } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
 import { progressConfig, RULE_NAMES } from "../services/progress.js";
+import { projectRisks, projectRiskThresholds, riskTimeZone } from "../services/risks.js";
 
 export interface PlanningDeps {
   db: Database;
@@ -304,5 +308,22 @@ export function registerPlanningRoutes(app: FastifyInstance, { db }: PlanningDep
       body.counted_task_ids = data.tasks.filter((t) => t.status !== "cancelled").map((t) => t.id);
     }
     return body;
+  });
+
+  registerRoute(app, getRisksRoute, async ({ params, req }) => {
+    const principal = req.principal as Principal;
+    const { orgId, project } = await requireProject(db, principal, params.projectId, "task.read");
+    const { rows, timeZone } = await withTenant(db, tenant(principal, orgId), async (tx) => {
+      const [rows, timeZone] = await Promise.all([
+        listRiskInputs(tx, params.projectId),
+        organizationTimeZone(tx, orgId),
+      ]);
+      return { rows, timeZone };
+    });
+    return projectRisks(rows, {
+      now: new Date(),
+      timeZone: riskTimeZone(timeZone),
+      thresholds: projectRiskThresholds(project.settings),
+    });
   });
 }
