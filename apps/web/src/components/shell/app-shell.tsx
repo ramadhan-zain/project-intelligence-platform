@@ -93,6 +93,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavLink href={`/${org.slug}/management`} active={pathname.startsWith(`/${org.slug}/management`)}>
             Management
           </NavLink>
+          <NavLink href={`/${org.slug}/reports`} active={pathname.startsWith(`/${org.slug}/reports`)}>
+            Reports
+          </NavLink>
           {membership.role === "owner" || membership.role === "admin" ? (
             <NavLink href={`/${org.slug}/settings`} active={pathname.startsWith(`/${org.slug}/settings`)}>
               Settings &amp; members

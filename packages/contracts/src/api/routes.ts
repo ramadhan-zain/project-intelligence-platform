@@ -18,6 +18,7 @@ import { ORGANIZATION_ROUTES } from "./organizations.js";
 import { PLANNING_ROUTES } from "./planning.js";
 import { PROJECT_ROUTES } from "./projects.js";
 import { QA_ROUTES } from "./qa-results.js";
+import { REPORT_ROUTES } from "./reports.js";
 import { REPOSITORY_ROUTES } from "./repositories.js";
 import { REQUIREMENT_ROUTES } from "./requirements.js";
 import { defineRoute } from "./route.js";
@@ -62,6 +63,7 @@ export const ROUTES = [
   ...QA_ROUTES,
   ...PLANNING_ROUTES,
   ...MANAGEMENT_ROUTES,
+  ...REPORT_ROUTES,
   ...SHARE_ROUTES,
   ...NOTIFICATION_ROUTES,
   ...DOCUMENTATION_SOURCE_ROUTES,

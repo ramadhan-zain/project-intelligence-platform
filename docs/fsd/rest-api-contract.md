@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.36 (2027-01-02) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.37 (2027-01-02) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -82,6 +82,9 @@ milestones, client approvals, change requests, latest reports; late milestones; 
 (T-088, OQ-190 – OQ-193, D-011).
 1.36 `PATCH /api/projects/:projectId` takes `settings.risk_thresholds` (`blocked_days`, `approval_pending_days`, whole
 days 1–365, `null` returns the default); `ProjectDetail.settings` carries the stored overrides (T-129, OQ-098, OQ-191).
+1.37 reports across projects `GET /api/organizations/:orgId/reports` (R-28), replacing the `/api/reports/*`
+placeholder: the FR-12.3 reports of the projects the caller sees, filtered by project, type and period (T-094,
+OQ-194 – OQ-197).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -174,6 +177,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET/PATCH/DELETE | `/api/organizations/:orgId/members`, `…/:memberId` | members (`q`, `role`, `status`, sort `name`, `role`, `joined_at`, `total`); owner and admin change role, suspend, reactivate, remove; audited (R-04, OQ-067, OQ-068) | R1 |
 | POST | `/api/organizations` | create another organization; any signed-in user, who becomes its owner; `slug` optional (derived from the name), a taken one → `409 slug_taken`; audited (OQ-055, OQ-078) | R1 |
 | GET | `/api/organizations/:orgId/management` | management view (T-088, S-14, R-27, FR-6.6): owners and admins see every project, other members the projects they are a member of (OQ-190), archived left out, at most 200 (`truncated`); per project `health` (`on_track` · `at_risk` · `off_track` from the risk flags, OQ-192), `risk_counts` per rule, `thresholds`, `late_milestones`, `client_approvals { pending, oldest_requested_at }`, `change_requests { waiting, decided_recently }` (30 days, OQ-193), `reports { daily, weekly }` (latest daily development summary and weekly project summary), `progress` as the project list; `late_milestones` oldest target first (≤ 50); `allocation` open tasks per assignee per project, no unassigned row (D-011); `health`, `mine=true`, sort `health` (worst first, default), `name`, `target_date`; `today`, `time_zone` of the organization | R4 |
+| GET | `/api/organizations/:orgId/reports` | reports across projects (T-094, S-15, R-28, FR-12.5): the FR-12.3 reports (generator `pip-reports`; the FR-11.6 living documents are not listed) of the projects the caller sees as the management view does (owners and admins every project, other members the projects they are a member of, archived left out, at most 200: `truncated`; OQ-194), each only if the caller may read it as a document; `project` and `type` (repeated), `from`, `to` (calendar dates: the period overlaps them); newest period first, then project name, then type in FR-12.3 order (OQ-196); `items [{ id, title, report_type, period_start, period_end, time_zone, project { id, name }, updated_at }]`, `next_cursor`, `total`, `projects [{ id, name }]` | R5 |
 | GET | `/api/organizations/:orgId/audit-log` | audit log (FR-10.5), newest first: `action` (repeated, from `AUDIT_ACTIONS`), `actor_id`, `project_id`, `target_type`, `target_id`, `from` / `to` (inclusive); entry = action, actor `{ type, id, name }`, project, target, `before` / `after`, `created_at`; owner and admin only, read-only (OQ-079, OQ-080) | R1 |
 | GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074); `settings.progress_rule` (OQ-108) and `settings.risk_thresholds` (`blocked_days`, `approval_pending_days`: whole days 1–365, `null` for one or all returns the default; read back as the valid stored overrides; T-129, OQ-098, OQ-191) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
@@ -238,7 +242,6 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | GET | `/api/projects/:projectId/task-trackers` | the project's Linear and Jira credentials without tokens: `provider`, `site`, `email`, `updated_at`, `webhook_secret_set_at`; owners, admins, managers (FR-13.1, OQ-188) | R5 |
 | PUT, DELETE | `/api/projects/:projectId/task-trackers/:provider` | set or replace (`linear`: `token`; `jira`: `https://` `site`, `email`, `token`; `200`, `503` without `SECRETS_ENCRYPTION_KEY`) / remove (`204`: the next sync reports them missing, tasks stay); audited `task_tracker.set`, `.rotated`, `.removed`, never with the token | R5 |
 | PUT, DELETE | `/api/projects/:projectId/task-trackers/:provider/webhook` | set or replace the tracker's webhook signing secret (`secret`; `404` without credentials, `503` without `SECRETS_ENCRYPTION_KEY`) / remove it (`204`, `404` when none; deliveries are refused again); audited `task_tracker.webhook_set`, `.webhook_removed`, never with the secret (T-128, OQ-189) | R5 |
-| GET | `/api/reports/*` | reports | R4 |
 
 ## SSE
 

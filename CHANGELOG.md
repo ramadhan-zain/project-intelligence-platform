@@ -407,6 +407,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   and the management view judge by the saved values. `PATCH /api/projects/:projectId` takes `settings.risk_thresholds`
   (whole days 1–365, `null` for the default) with `If-Match`, audited; REST contract 1.36 (FR-6.2; OQ-098, OQ-191)
   [T-129].
+- **Reports across projects:** `/:orgSlug/reports` lists the daily, weekly, milestone, requirement change,
+  outstanding approval and QA status reports of every project the caller can see, newest period first, filtered by
+  project, report type and period; each opens its document. Owners and admins see all projects, other members their
+  own, and only reports they may read. `GET /api/organizations/:orgId/reports` replaces the `/api/reports/*`
+  placeholder; REST contract 1.37 (FR-12.5, AC-25; OQ-194 – OQ-197) [T-094].
 - **Report time zone:** owners and admins pick the organization's report time zone in general settings;
   `PATCH /api/organizations/:orgId` takes `settings.time_zone` (an IANA name, `null` for UTC) with `If-Match` and
   refuses an unknown name with `400 validation_failed`; REST contract 1.30 (FR-12.3, OQ-180, OQ-183) [T-126].

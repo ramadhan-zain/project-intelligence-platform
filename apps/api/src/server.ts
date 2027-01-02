@@ -21,6 +21,7 @@ import { registerOrganizationRoutes } from "./routes/organizations.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerProjectRoutes } from "./routes/projects.js";
 import { registerQaResultRoutes } from "./routes/qa-results.js";
+import { registerReportRoutes } from "./routes/reports.js";
 import { registerRepositoryRoutes } from "./routes/repositories.js";
 import { registerRequirementRoutes } from "./routes/requirements.js";
 import { registerShareRoutes } from "./routes/shares.js";
@@ -95,6 +96,7 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     registerQaResultRoutes(app, { db: deps.auth.db });
     registerPlanningRoutes(app, { db: deps.auth.db });
     registerManagementRoutes(app, { db: deps.auth.db });
+    registerReportRoutes(app, { db: deps.auth.db });
     registerShareRoutes(app, { db: deps.auth.db });
     registerNotificationRoutes(app, { db: deps.auth.db });
     registerDocumentationSourceRoutes(app, {

@@ -1,6 +1,7 @@
 // Markdown of each report and generated document (T-087, FR-12.3, FR-11.6; OQ-179, OQ-181), built from the
 // structured records alone (FR-12.4): no LLM, no provider, the same records give the same text. Living documents
 // carry no date of their own, so a refresh with nothing changed writes no new version.
+import { REPORT_TYPES, type ReportType } from "@pip/contracts";
 import type {
   Bounded,
   ReportFacts,
@@ -13,15 +14,7 @@ import type {
 import { daysBetween, localDate, localDateTime, type ReportPeriod } from "./period.js";
 
 /** The six FR-12.3 reports; one document per report and period. */
-export const REPORT_TYPES = [
-  "daily_development_summary",
-  "milestone_report",
-  "requirement_change_report",
-  "outstanding_approval_report",
-  "qa_status_report",
-  "weekly_project_summary",
-] as const;
-export type ReportType = (typeof REPORT_TYPES)[number];
+export { REPORT_TYPES, type ReportType };
 
 /** The FR-11.6 documents kept up to date in place; the weekly progress report is `weekly_project_summary`. */
 export const GENERATED_KINDS = [
