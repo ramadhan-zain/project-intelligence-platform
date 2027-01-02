@@ -12,11 +12,13 @@ import { EVENT_ROUTES } from "./events.js";
 import { IMPLEMENTATION_SUMMARY_ROUTES } from "./implementation-summaries.js";
 import { INTEGRATION_ROUTES } from "./integrations.js";
 import { INVITATION_ROUTES } from "./invitations.js";
+import { MANAGEMENT_ROUTES } from "./management.js";
 import { NOTIFICATION_ROUTES } from "./notifications.js";
 import { ORGANIZATION_ROUTES } from "./organizations.js";
 import { PLANNING_ROUTES } from "./planning.js";
 import { PROJECT_ROUTES } from "./projects.js";
 import { QA_ROUTES } from "./qa-results.js";
+import { REPORT_ROUTES } from "./reports.js";
 import { REPOSITORY_ROUTES } from "./repositories.js";
 import { REQUIREMENT_ROUTES } from "./requirements.js";
 import { defineRoute } from "./route.js";
@@ -60,6 +62,8 @@ export const ROUTES = [
   ...DESIGN_REFERENCE_ROUTES,
   ...QA_ROUTES,
   ...PLANNING_ROUTES,
+  ...MANAGEMENT_ROUTES,
+  ...REPORT_ROUTES,
   ...SHARE_ROUTES,
   ...NOTIFICATION_ROUTES,
   ...DOCUMENTATION_SOURCE_ROUTES,

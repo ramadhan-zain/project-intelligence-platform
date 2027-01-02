@@ -24,6 +24,8 @@ Shell navigation reserves a "Views" group in the project sidebar: R1 fills it wi
 | `/invitations/:token` | S-03 |
 | `/:orgSlug` | S-05 project list |
 | `/:orgSlug/settings`, `/:orgSlug/settings/members` | S-04 |
+| `/:orgSlug/management` | S-14 management view |
+| `/:orgSlug/reports` | S-15 reports across projects |
 | `/:orgSlug/p/:projectId` | redirects to `/overview` |
 | `/:orgSlug/p/:projectId/overview` | S-12 |
 | `/:orgSlug/p/:projectId/board?view=list\|kanban` | S-08 |
@@ -352,6 +354,36 @@ default `limit`.
 | Filters / sort / pagination | the board's filters, same query string (T-078): search, repository, status (default hides `cancelled`), assignee, milestone, priority, type, label, blocked, Agent only; groups ordered by milestone `position`, tasks by start date; loads all tasks of the project in pages of 100 (cap 1000; beyond that the chart asks for a milestone filter) |
 | SSE | `task.changed`, `milestone.changed` → refetch affected rows |
 
+### S-14 Management view · T-088, T-018, T-087
+
+Layout follows S-12: summary sentence, tiles, then panels. Organization navigation gains *Management* (the
+reserved *Portfolio* slot) between *Projects* and *Settings*, for every member.
+
+| | |
+|---|---|
+| Roles | O/A see every project of the organization; any other member sees the same view over the projects they are a member of (OQ-190); no new role. Archived projects are left out. Read only |
+| Purpose | the organization's projects side by side: health, delayed milestones, resource allocation, pending client approvals, scope changes, reports (FR-6.6, AC-25) |
+| Data | **summary sentence**: "n projects: a on track, b at risk, c off track; m milestones late; k client approvals waiting". **Tiles**: on track / at risk / off track counts, late milestones, client approvals pending, change requests waiting. **Projects table**, one row per project: name, status, project manager, target date, progress % with rule name (as S-05), health label (OQ-192) with the flag count per rule, late milestones (count), client approvals pending (count, oldest age in days), change requests waiting / decided in the last 30 days (OQ-193), latest daily and weekly report (title, date; OQ-179). **Health panel** (on demand, per project): every rule with its count, the thresholds and the date judged on (same words as S-12 *Delivery risks*), link to S-12. **Delayed milestones**: project, milestone, target date, unfinished task count, oldest target first. **Resource allocation** (D-011): open-task count (not `done` or `cancelled`) per assignee per project as a person × project table with a total per person; people with no open task are left out; nothing about capacity, estimates or load |
+| Actions | project name → S-12; health label → health panel; late milestone → S-13 of its project; client approvals count → S-12 `#approvals`; change requests → S-12 *Requirement changes*; report → S-10 document; allocation cell → S-08 board filtered to that assignee |
+| Filters / sort / pagination | health (all, on track, at risk, off track); "my projects"; sort health (off track first, default), name, target date; all projects the caller sees, no pagination (cap 200, then the table asks for a filter); delayed milestones ≤ 50; allocation all people with an open task |
+| Empty / error | no project visible: "No projects you can see" with a link to S-05; a quiet organization says each panel checked and found nothing; a failed load: retry, as S-12 |
+| SSE | — (organization-wide, like S-05: refreshes on focus and every 60 s while visible) |
+
+### S-15 Reports across projects · T-094, T-087
+
+Layout follows S-10's document list: a summary sentence, the filters, then a table. Organization navigation
+gains *Reports* (the reserved slot) after *Management*, for every member.
+
+| | |
+|---|---|
+| Roles | O/A see the reports of every project of the organization; any other member those of the projects they are a member of (OQ-194, as OQ-190); no new role. Archived projects are left out. Within a project only reports the caller may read as documents. Read only |
+| Purpose | the structured reports of every project the caller may see, side by side (FR-12.5, AC-25); nothing is generated for the page (OQ-197) |
+| Data | **summary sentence**: "n reports from p projects" (with the filters, "matching"). **Reports table**, one row per report (OQ-195): period (a date for the daily reports, "start – end" for the weekly summary), report type, project, title. The time zone the periods are in is named once under the table |
+| Actions | title → S-10 document of its project; project → S-12 |
+| Filters / sort / pagination | project (one, among the projects the caller sees), report type (one, FR-12.3 order; the API takes several of each), period from / to (a report whose period overlaps them); newest period first, then project, then type (OQ-196); 50 per page, "Load more" with the cursor; filters in the query string |
+| Empty / error | no project visible: "No projects you can see" with a link to S-05; projects but no report yet: "No reports yet. Reports are made every day at 08:00 in the organization's time zone"; filters match nothing: "No reports match these filters" with a clear-filters action; a failed load: retry, as S-12 |
+| SSE | — (organization-wide, like S-14: refreshes on focus) |
+
 ## 6. REST needs
 
 What the screens above need from the API. Base conventions stay as in `docs/fsd/rest-api-contract.md`
@@ -402,6 +434,8 @@ What the screens above need from the API. Base conventions stay as in `docs/fsd/
 | R-24 | `GET /api/documents/:id/versions[/:version]`, `GET /api/documents/:id/diff?from=&to=`, `POST /api/documents/:id/versions/:version/restore` | version, created_at, actor, changed_fields, source_commit, note; diff: hunks (line mode) or both contents | — | 50 | S-10 | T-035 |
 | R-25 | `GET /api/projects/:projectId/activity` | id, occurred_at, event_type, entity `{ type, id?, external_id, title? }`, source `{ type, name }`, repository, actor `{ type, id, name }`, summary, sync_result (admins) | repository, entity_type[], source_type[], from, to | 50, newest first | S-11 | T-036 |
 | R-26 | `GET /api/events/stream?project_id=` (SSE) | as in the contract; the UI also needs `version` in `data` to skip echoes of its own writes | — | — | all project screens | T-038 |
+| R-27 | `GET /api/organizations/:orgId/management` | `today`, `time_zone`; `projects [{ id, name, status, project_manager { id, name }, target_date, progress { value, rule_name }, health (`on_track` · `at_risk` · `off_track`), risk_counts { task_overdue, task_blocked, milestone_overdue, approval_pending }, thresholds, late_milestones, client_approvals { pending, oldest_requested_at }, change_requests { waiting, decided_recently }, reports { daily, weekly } (`{ id, title, date }` or null) }]`; `late_milestones [{ project { id, name }, id, name, target_date, open_tasks }]`; `allocation [{ assignee { id, name }, counts [{ project_id, open }], total }]` | `health`, `mine`; sort `health`, `name`, `target_date` | ≤ 200 projects | S-14 | T-088 (OQ-190 – OQ-193, D-011) |
+| R-28 | `GET /api/organizations/:orgId/reports` | `items [{ id, title, report_type, period_start, period_end, time_zone, project { id, name }, updated_at }]`, `next_cursor`, `total`; `projects [{ id, name }]` the caller sees (for the filter), `truncated` | `project[]`, `type[]`, `from`, `to`; newest period first | 50 (≤ 100), over ≤ 200 projects | S-15 | T-094 (OQ-194 – OQ-197) |
 
 Not in the current route list and added by this table: R-02 invitation routes (detail), R-11, R-14,
 R-16, R-17, R-18, R-19, R-20, R-21 and the diff endpoint in R-24.
@@ -413,3 +447,5 @@ R-16, R-17, R-18, R-19, R-20, R-21 and the diff endpoint in R-24.
 - R-19, R-20, R-21: built by T-117 (added at T-069 close); T-077 and T-078 depend on it.
 - SSE has no integration-status change type (S-07); T-054 decides between polling and a new type.
 - Restore permission (S-10) extends the OQ-007 matrix; to be confirmed with OQ-007.
+- S-14 (T-088, 2027-01-01): no wireframe; layout follows S-12. Unassigned open tasks are not in the allocation table
+  (D-011 counts per assignee only); adding an *Unassigned* row would need a D-011 change.

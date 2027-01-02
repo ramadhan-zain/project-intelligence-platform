@@ -17,3 +17,4 @@ The questions that gate release 4 and 5 work are answered: what resource allocat
 ## Notes
 
 - 2026-11-20: created by bootstrap.
+- 2027-01-01: OQ-015 decided — D-011; T-088 moved to `ready`. OQ-019 and OQ-025 still open.

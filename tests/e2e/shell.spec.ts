@@ -28,7 +28,7 @@ test("sign up, open a project, see a new task arrive live, sign out and back in"
   await page.getByRole("link", { name: new RegExp(`Apollo ${id}`) }).click();
   await expect(page).toHaveURL(new RegExp(`/p/${project.id}/overview$`));
   await expect(page.getByRole("heading", { name: `Apollo ${id}` })).toBeVisible();
-  await expect(page.getByText("Live")).toBeVisible();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
   await expect(page.getByText("No tasks yet.")).toBeVisible();
 
   const task = await page.request.post(`/api/projects/${project.id}/tasks`, {

@@ -170,6 +170,47 @@ export const ProjectProgress = z.object({
 });
 export type ProjectProgress = z.infer<typeof ProjectProgress>;
 
+/** Delivery-risk flags (OQ-014), as `detectRisks` of `packages/domain` names them. */
+export const RISK_FLAG_KINDS = [
+  "task_overdue",
+  "task_blocked",
+  "milestone_overdue",
+  "approval_pending",
+] as const;
+export const RiskFlagKind = z.enum(RISK_FLAG_KINDS);
+export type RiskFlagKind = z.infer<typeof RiskFlagKind>;
+
+const Ref = z.object({ id: z.uuid(), title: z.string() });
+
+export const RiskFlag = z.object({
+  kind: RiskFlagKind,
+  /** The rule that fired, in words (FR-6.7). */
+  rule: z.string(),
+  /** The item it fired on. */
+  entity: Ref.extend({ type: z.enum(["task", "milestone", "approval"]) }),
+  /** The inputs the rule read: dates, days elapsed, the threshold, the status (OQ-097). */
+  inputs: z.record(z.string(), z.union([z.string(), z.number(), z.array(z.string())])),
+  /** `milestone_overdue`: its unfinished tasks; empty for the other kinds. */
+  related: z.array(Ref),
+});
+export type RiskFlag = z.infer<typeof RiskFlag>;
+
+export const ProjectRisks = z.object({
+  /** The calendar date the rules used, in the organization's time zone (OQ-097). */
+  today: CalendarDate,
+  time_zone: z.string(),
+  /** The project's thresholds: `settings.risk_thresholds` over the defaults (OQ-098, OQ-191). */
+  thresholds: z.object({
+    blocked_days: z.number().int().positive(),
+    approval_pending_days: z.number().int().positive(),
+  }),
+  /** Every rule checked, with how many flags it raised, in `RISK_FLAG_KINDS` order. */
+  rules: z.array(z.object({ kind: RiskFlagKind, rule: z.string(), count: Count })),
+  /** By kind in `RISK_FLAG_KINDS` order; tasks by due date, milestones by position, approvals oldest first. */
+  flags: z.array(RiskFlag),
+});
+export type ProjectRisks = z.infer<typeof ProjectRisks>;
+
 export const listMilestonesRoute = defineRoute({
   method: "GET",
   path: "/api/projects/:projectId/milestones",
@@ -236,10 +277,24 @@ export const getProgressRoute = defineRoute({
   errors: ["validation_failed", "unauthorized", "not_found"],
 });
 
+export const getRisksRoute = defineRoute({
+  method: "GET",
+  path: "/api/projects/:projectId/risks",
+  operationId: "getRisks",
+  summary:
+    "Delivery-risk flags with the rule, the item and the inputs of each (FR-6.2, OQ-014, OQ-097, OQ-098)",
+  tag: "planning",
+  auth: "member",
+  params: ProjectParams,
+  responses: { 200: ProjectRisks },
+  errors: ["unauthorized", "not_found"],
+});
+
 export const PLANNING_ROUTES = [
   listMilestonesRoute,
   createMilestoneRoute,
   updateMilestoneRoute,
   getScheduleRoute,
   getProgressRoute,
+  getRisksRoute,
 ] as const;

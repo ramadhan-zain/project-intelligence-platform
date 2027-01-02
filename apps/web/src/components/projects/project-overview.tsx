@@ -22,6 +22,7 @@ import { api, errorCode } from "@/lib/api";
 import { projectKey } from "@/lib/sse";
 import { cn } from "@/lib/utils";
 import { useProjectChoices } from "../tasks/use-project-data";
+import { DeliveryRisks, PendingApprovals, RequirementChanges } from "./delivery-panels";
 import { StatusPill } from "./status-pill";
 
 const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
@@ -34,11 +35,11 @@ const day = (d: string | null) => (d ? dayFormat.format(new Date(`${d}T00:00:00Z
 const COUNTED_STATUSES = ["backlog", "todo", "in_progress", "in_review", "blocked", "done"] as const;
 
 /**
- * S-12 PM overview (FR-6.2 R1 part, FR-6.7, AC-13): progress with the rule and inputs that produced it ("How this is
+ * S-12 PM overview (FR-6.2, FR-6.7, AC-13): progress with the rule and inputs that produced it ("How this is
  * counted", with the counted tasks on demand), tiles, distribution by status / assignee / repository, milestones,
  * blocked tasks and the weekly done trend. A milestone filter in the query string scopes the whole page; every
  * segment opens the board filtered the same way. Its queries sit under the project's key, so the project stream
- * refreshes them. Approvals, requirement changes and delivery risks join in T-088.
+ * refreshes them. Delivery risks, outstanding approvals and requirement changes (T-088) cover the whole project.
  */
 export function ProjectOverview() {
   const { orgSlug, projectId } = useParams<{ orgSlug: string; projectId: string }>();
@@ -119,6 +120,7 @@ export function ProjectOverview() {
           <Tiles progress={progress.data} boardHref={boardHref} />
           <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
             <div className="grid content-start gap-6">
+              <DeliveryRisks projectId={projectId} base={base} />
               <Milestones progress={progress.data} base={base} />
               <Distribution projectId={projectId} milestoneId={milestoneId} boardHref={boardHref} />
               <Trend trend={progress.data.trend} />
@@ -131,11 +133,10 @@ export function ProjectOverview() {
                 settingsHref={p.permissions.includes("project.manage") ? `${base}/settings` : null}
               />
               <Blocked progress={progress.data} base={base} boardHref={boardHref} />
+              <PendingApprovals projectId={projectId} base={base} />
+              <RequirementChanges projectId={projectId} base={base} />
             </div>
           </div>
-          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-            Approvals, requirement changes and risks join this page in a later release (T-088).
-          </p>
         </>
       ) : null}
 

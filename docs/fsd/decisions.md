@@ -15,6 +15,7 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
 | D-008 | Source requirements signed off against `PIP-dev-spec.md` v1.2; later requirement changes go through D-numbers | OQ-001 | binding |
 | D-009 | Auth endpoints are REST contract routes calling Better Auth's server API; only the OAuth callback uses its handler | OQ-057 | binding |
 | D-010 | GitHub webhook fixtures come from documented example payloads (octokit/webhooks), not a test GitHub App; a real recording replaces one when needed and before T-040 is verified | OQ-136 | binding |
+| D-011 | Resource allocation in the management view is the open-task count per assignee per project; no capacity model | OQ-015 | binding |
 
 ## D-001 — Deployables and stack
 
@@ -120,3 +121,14 @@ commits. Long-form architecture decisions go to `adr/ADR-nnn-<slug>.md`.
 * **Agreed by:** product owner and tech lead (T-003 session).
 * **Date:** 2026-12-23.
 
+## D-011 — Resource allocation is open-task counts
+
+* **Question:** OQ-015. Source §8.6 lists "Resource allocation" for the management view, but the source
+  has no capacity model: tasks carry an assignee and a status, with no estimates, points, hours or
+  per-person capacity, and §18 keeps cross-project resource planning as future work.
+* **Answer:** Resource allocation (FR-6.6, T-088) shows the open-task count per assignee per project,
+  nothing more. An open task is one that is neither done nor cancelled, as for the risk flags (OQ-097).
+  No estimates, capacity or load-against-capacity; those stay future (§18) and would need their own
+  tasks.
+* **Agreed by:** product owner (T-005 session).
+* **Date:** 2027-01-01.

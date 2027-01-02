@@ -6,9 +6,11 @@ import {
   PROJECT_ROLES,
   PROJECT_STATUSES,
   PROJECT_VISIBILITIES,
+  RISK_THRESHOLD_DEFAULTS,
   UpdateProjectBody,
 } from "@pip/contracts";
 import * as db from "@pip/db";
+import { DEFAULT_RISK_THRESHOLDS } from "@pip/domain";
 import { describe, expect, it } from "vitest";
 
 const ORG = "6f1c2f0e-8a4b-4c55-9a1e-0d2b3c4d5e6f";
@@ -118,5 +120,28 @@ describe("project value lists match the database", () => {
     expect(PROJECT_ROLES).toEqual(db.PROJECT_ROLES);
     expect(PROJECT_STATUSES).toEqual(db.PROJECT_STATUSES);
     expect(PROJECT_VISIBILITIES).toEqual(db.PROJECT_VISIBILITIES);
+  });
+});
+
+// T-129 (OQ-098, OQ-191): the thresholds a project manager sets, and the defaults the settings screen shows.
+describe("risk thresholds", () => {
+  it("takes whole days 1–365 or null, known names only", () => {
+    const parse = (risk_thresholds: unknown) =>
+      UpdateProjectBody.safeParse({ settings: { risk_thresholds } }).success;
+    expect(parse({ blocked_days: 1, approval_pending_days: 365 })).toBe(true);
+    expect(parse({ blocked_days: null })).toBe(true);
+    expect(parse(null)).toBe(true);
+    for (const bad of [
+      { blocked_days: 0 },
+      { blocked_days: 366 },
+      { blocked_days: 1.5 },
+      { overdue_days: 2 },
+    ]) {
+      expect(parse(bad)).toBe(false);
+    }
+  });
+
+  it("shows the defaults @pip/domain judges by", () => {
+    expect(RISK_THRESHOLD_DEFAULTS).toEqual(DEFAULT_RISK_THRESHOLDS);
   });
 });

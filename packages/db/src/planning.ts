@@ -2,6 +2,7 @@
 // project's organization's tenant context; the API checks the caller's grants before calling.
 import { and, asc, eq, inArray, isNull, max, or, type SQL, sql } from "drizzle-orm";
 import { VersionConflictError } from "./organizations.js";
+import { approvals } from "./schema/collaboration.js";
 import { milestones, taskDependencies, tasks } from "./schema/tasks.js";
 import { repositories, repositoryIntegrations, users } from "./schema/tenancy.js";
 import { type TaskAttributeFilter, taskAttributeConditions } from "./tasks.js";
@@ -339,6 +340,94 @@ export async function listBlockedTasks(
     .limit(options.limit ?? 20);
   const [counted] = await tx.select({ total: sql<number>`count(*)::int` }).from(tasks).where(where);
   return { items: rows, total: counted?.total ?? 0 };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Delivery risks (T-088, OQ-014, OQ-097)
+
+export interface RiskTaskRow {
+  id: string;
+  title: string;
+  status: string;
+  dueDate: string | null;
+  milestoneId: string | null;
+  /**
+   * For a `blocked` task, when its current blocked stretch began: the first version of the latest run of versions
+   * with status `blocked` (a task made blocked counts from its creation). Null otherwise.
+   */
+  blockedSince: Date | null;
+}
+
+export interface RiskMilestoneRow {
+  id: string;
+  name: string;
+  targetDate: string | null;
+  status: string;
+}
+
+export interface RiskApprovalRow {
+  id: string;
+  /** What it is about: a requirement or change request code and title, a milestone or design reference title. */
+  title: string;
+  approvalType: string;
+  requestedAt: Date;
+}
+
+const blockedSince = sql<Date | null>`case when "tasks"."status" = 'blocked' then (
+  select min(v.created_at) from task_versions v
+  where v.task_id = "tasks"."id" and v.status = 'blocked'
+    and v.version > coalesce((select max(w.version) from task_versions w
+      where w.task_id = "tasks"."id" and w.status <> 'blocked'), 0)
+) end`;
+
+/** What the risk rules read (OQ-014): unfinished tasks, the milestones and the pending approvals of the project. */
+export async function listRiskInputs(
+  tx: TenantTransaction,
+  projectId: string,
+): Promise<{ tasks: RiskTaskRow[]; milestones: RiskMilestoneRow[]; approvals: RiskApprovalRow[] }> {
+  const [taskRows, milestoneRows, approvalRows] = await Promise.all([
+    tx
+      .select({
+        id: tasks.id,
+        title: tasks.title,
+        status: tasks.status,
+        dueDate: tasks.dueDate,
+        milestoneId: tasks.milestoneId,
+        blockedSince,
+      })
+      .from(tasks)
+      .where(and(eq(tasks.projectId, projectId), sql`${tasks.status} not in ('done', 'cancelled')`))
+      .orderBy(asc(tasks.dueDate), asc(tasks.id)),
+    tx
+      .select({
+        id: milestones.id,
+        name: milestones.name,
+        targetDate: milestones.targetDate,
+        status: milestones.status,
+      })
+      .from(milestones)
+      .where(eq(milestones.projectId, projectId))
+      .orderBy(asc(milestones.position), asc(milestones.id)),
+    tx
+      .select({
+        id: approvals.id,
+        title: sql<string>`coalesce(
+          (select concat_ws(' ', q.code, q.title) from requirements q where q.id = "approvals"."entity_id"),
+          (select concat_ws(' ', c.code, c.title) from change_requests c where c.id = "approvals"."entity_id"),
+          (select m.name from milestones m where m.id = "approvals"."entity_id"),
+          (select d.title from design_references d where d.id = "approvals"."entity_id"), '')`,
+        approvalType: approvals.approvalType,
+        requestedAt: approvals.createdAt,
+      })
+      .from(approvals)
+      .where(and(eq(approvals.projectId, projectId), eq(approvals.status, "pending")))
+      .orderBy(asc(approvals.createdAt), asc(approvals.id)),
+  ]);
+  return {
+    tasks: taskRows.map((t) => ({ ...t, blockedSince: t.blockedSince ? new Date(t.blockedSince) : null })),
+    milestones: milestoneRows,
+    approvals: approvalRows,
+  };
 }
 
 /**

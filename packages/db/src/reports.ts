@@ -1,6 +1,8 @@
 // Structured reports (T-087, FR-12.3, FR-12.4, FR-11.6; OQ-029, OQ-179 – OQ-182): the records a report is built
 // from, read in the organization's tenant context, and the write of a `generated` document. Reads only: no LLM, no
 // provider. Every list is bounded; each says how many there were in all.
+
+import { REPORT_TYPES, type ReportType } from "@pip/contracts";
 import {
   type AnyColumn,
   and,
@@ -13,10 +15,12 @@ import {
   isNull,
   lt,
   ne,
+  or,
   type SQL,
   sql,
 } from "drizzle-orm";
 import { createDocument, type Document, updateDocument } from "./documents.js";
+import { REPORT_GENERATOR_NAME } from "./management.js";
 import {
   approvals,
   changeRequests,
@@ -722,4 +726,106 @@ async function approvalSubjects(
     }
   }
   return out;
+}
+
+/** One project the caller sees, and the document visibilities they read in it (OQ-194). */
+export interface ReportScope {
+  projectId: string;
+  projectName: string;
+  visibilities: readonly string[];
+}
+
+export interface ReportFilter {
+  types?: readonly string[];
+  /** Reports whose period ends on or after this date (`YYYY-MM-DD`). */
+  from?: string;
+  /** Reports whose period starts on or before this date. */
+  to?: string;
+  offset: number;
+  limit: number;
+}
+
+export interface ReportEntry {
+  id: string;
+  title: string;
+  reportType: ReportType;
+  periodStart: string;
+  periodEnd: string;
+  timeZone: string;
+  project: { id: string; name: string };
+  updatedAt: Date;
+}
+
+/**
+ * The FR-12.3 reports of the given projects (T-094, OQ-195, OQ-196): made by `pip-reports`, not deleted, with a
+ * visibility the caller reads in their project; newest period first, then project name, then report type in
+ * FR-12.3 order. The FR-11.6 living documents carry no `report_type` and are left out.
+ */
+export async function listReports(
+  tx: TenantTransaction,
+  scopes: readonly ReportScope[],
+  filter: ReportFilter,
+): Promise<{ items: ReportEntry[]; total: number }> {
+  const readable = scopes.filter((s) => s.visibilities.length > 0);
+  if (readable.length === 0) return { items: [], total: 0 };
+  const reportType = sql`${documents.metadata} ->> 'report_type'`;
+  const periodStart = sql`${documents.metadata} ->> 'period_start'`;
+  const periodEnd = sql`${documents.metadata} ->> 'period_end'`;
+  const types = filter.types?.length ? filter.types : REPORT_TYPES;
+  const where = and(
+    isNull(documents.deletedAt),
+    eq(documents.origin, "generated"),
+    isNull(documents.integrationId),
+    sql`split_part(${documents.generator}, '/', 1) = ${REPORT_GENERATOR_NAME}`,
+    inArray(reportType, [...types]),
+    or(
+      ...readable.map((s) =>
+        and(eq(documents.projectId, s.projectId), inArray(documents.visibility, [...s.visibilities])),
+      ),
+    ),
+    filter.from ? sql`${periodEnd} >= ${filter.from}` : undefined,
+    filter.to ? sql`${periodStart} <= ${filter.to}` : undefined,
+  );
+  const typeOrder = sql`array_position(array[${sql.join(
+    REPORT_TYPES.map((t) => sql`${t}`),
+    sql`, `,
+  )}]::text[], ${reportType})`;
+  const rows = await tx
+    .select({
+      id: documents.id,
+      title: documents.title,
+      projectId: documents.projectId,
+      projectName: projects.name,
+      metadata: documents.metadata,
+      updatedAt: documents.updatedAt,
+    })
+    .from(documents)
+    .innerJoin(projects, eq(projects.id, documents.projectId))
+    .where(where)
+    .orderBy(
+      desc(periodStart),
+      asc(sql`lower(${projects.name})`),
+      asc(projects.id),
+      asc(typeOrder),
+      asc(documents.id),
+    )
+    .offset(filter.offset)
+    .limit(filter.limit);
+  const [counted] = await tx.select({ total: count() }).from(documents).where(where);
+  return {
+    items: rows.map((r) => {
+      const m = r.metadata as Record<string, string>;
+      return {
+        id: r.id,
+        title: r.title,
+        reportType: m.report_type as ReportType,
+        periodStart: m.period_start as string,
+        periodEnd: m.period_end as string,
+        timeZone: m.time_zone ?? "UTC",
+        project: { id: r.projectId, name: r.projectName },
+        updatedAt: r.updatedAt,
+      };
+    }),
+    total: counted?.total ?? 0,
+  };
 }
