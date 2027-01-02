@@ -13,6 +13,8 @@ import {
   PROJECT_VISIBILITIES,
   type ProjectDetail,
   type ProjectMember,
+  RISK_THRESHOLD_DEFAULTS,
+  type RiskThresholdKey,
   removeProjectMemberRoute,
   updateProjectMemberRoute,
   updateProjectRoute,
@@ -38,6 +40,10 @@ const RULE_LABELS: Record<(typeof PROGRESS_RULE_IDS)[number], string> = {
   task_count: "Task count",
   priority_weighted: "Priority-weighted",
 };
+const THRESHOLDS: { id: RiskThresholdKey; field: "blocked" | "pending"; text: string }[] = [
+  { id: "blocked_days", field: "blocked", text: "Blocked for more than (days)" },
+  { id: "approval_pending_days", field: "pending", text: "Approval pending for more than (days)" },
+];
 const label = (value: string) => value.replace(/_/g, " ");
 
 /** The project, with the caller's permissions on it (R-06). */
@@ -123,6 +129,13 @@ function GeneralCard({ project, canManage }: { project: ProjectDetail; canManage
     if (form.rule !== before.rule) {
       body.settings = { progress_rule: form.rule === "task_count" ? null : { rule: form.rule } };
     }
+    const thresholds: Partial<Record<RiskThresholdKey, number | null>> = {};
+    for (const t of THRESHOLDS) {
+      if (form[t.field] !== before[t.field]) thresholds[t.id] = form[t.field] ? Number(form[t.field]) : null;
+    }
+    if (Object.keys(thresholds).length > 0) {
+      body.settings = { ...(body.settings as object | undefined), risk_thresholds: thresholds };
+    }
     if (Object.keys(body).length === 0) return;
     try {
       const saved = await api.call(
@@ -132,6 +145,11 @@ function GeneralCard({ project, canManage }: { project: ProjectDetail; canManage
       );
       queryClient.setQueryData([...projectKey(project.id), "detail"], saved);
       await queryClient.invalidateQueries({ queryKey: orgProjectsKey(project.organization_id) });
+      if (Object.keys(thresholds).length > 0) {
+        // The PM overview's risks and the management view judge by the saved thresholds.
+        await queryClient.invalidateQueries({ queryKey: [...projectKey(project.id), "risks"] });
+        await queryClient.invalidateQueries({ queryKey: ["org", project.organization_id, "management"] });
+      }
       setMessage({ ok: true, text: "Saved." });
     } catch (err) {
       setMessage({ ok: false, text: errorMessage(err) });
@@ -239,6 +257,31 @@ function GeneralCard({ project, canManage }: { project: ProjectDetail; canManage
                 ))}
               </NativeSelect>,
             )}
+            <fieldset className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+              <legend className="mb-1 text-sm font-medium">Delivery risk thresholds</legend>
+              {THRESHOLDS.map((t) => (
+                <div key={t.id} className="grid gap-1.5">
+                  <label htmlFor={`project-${t.field}`} className="text-sm">
+                    {t.text}
+                  </label>
+                  <Input
+                    id={`project-${t.field}`}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={365}
+                    step={1}
+                    placeholder={String(RISK_THRESHOLD_DEFAULTS[t.id])}
+                    aria-describedby={`project-${t.field}-hint`}
+                    value={form[t.field]}
+                    onChange={(e) => set(t.field)(e.target.value)}
+                  />
+                  <p id={`project-${t.field}-hint`} className="text-xs text-muted-foreground">
+                    Default {RISK_THRESHOLD_DEFAULTS[t.id]}. Leave empty to use the default.
+                  </p>
+                </div>
+              ))}
+            </fieldset>
             {field(
               "project-start",
               "Start date",
@@ -285,6 +328,8 @@ function fieldsOf(p: ProjectDetail) {
     start: p.start_date ?? "",
     target: p.target_date ?? "",
     rule: (p.settings.progress_rule?.rule ?? "task_count") as string,
+    blocked: String(p.settings.risk_thresholds?.blocked_days ?? ""),
+    pending: String(p.settings.risk_thresholds?.approval_pending_days ?? ""),
   };
 }
 

@@ -37,8 +37,23 @@ export const ProgressRuleSetting = z.object({
 });
 export type ProgressRuleSetting = z.infer<typeof ProgressRuleSetting>;
 
-/** Per-project options. Absent `progress_rule` = `task_count`. */
-export const ProjectSettings = z.object({ progress_rule: ProgressRuleSetting.optional() });
+/** Delivery-risk thresholds in days (OQ-098); the same values as `DEFAULT_RISK_THRESHOLDS` in @pip/domain. */
+export const RISK_THRESHOLD_DEFAULTS = { blocked_days: 3, approval_pending_days: 5 } as const;
+export type RiskThresholdKey = keyof typeof RISK_THRESHOLD_DEFAULTS;
+const ThresholdDays = z.number().int().min(1).max(365);
+
+/** The thresholds a project overrides; an absent one is its default (OQ-098, OQ-191). */
+export const RiskThresholdsSetting = z.object({
+  blocked_days: ThresholdDays.optional(),
+  approval_pending_days: ThresholdDays.optional(),
+});
+export type RiskThresholdsSetting = z.infer<typeof RiskThresholdsSetting>;
+
+/** Per-project options. Absent `progress_rule` = `task_count`; absent `risk_thresholds` = the defaults. */
+export const ProjectSettings = z.object({
+  progress_rule: ProgressRuleSetting.optional(),
+  risk_thresholds: RiskThresholdsSetting.optional(),
+});
 export type ProjectSettings = z.infer<typeof ProjectSettings>;
 
 export const Project = z.object({
@@ -110,8 +125,22 @@ export const UpdateProjectBody = z
     project_manager_id: z.uuid().nullable().optional(),
     start_date: CalendarDate.nullable().optional(),
     target_date: CalendarDate.nullable().optional(),
-    /** Replaces the given settings; `progress_rule: null` returns to the default rule (OQ-108). */
-    settings: z.object({ progress_rule: ProgressRuleSetting.nullable().optional() }).optional(),
+    /**
+     * Replaces the given settings; `progress_rule: null` returns to the default rule (OQ-108). `risk_thresholds`
+     * changes the thresholds it names, `null` for one returns it to its default, `null` for all returns all (OQ-191).
+     */
+    settings: z
+      .object({
+        progress_rule: ProgressRuleSetting.nullable().optional(),
+        risk_thresholds: z
+          .strictObject({
+            blocked_days: ThresholdDays.nullable().optional(),
+            approval_pending_days: ThresholdDays.nullable().optional(),
+          })
+          .nullable()
+          .optional(),
+      })
+      .optional(),
   })
   .refine((b) => Object.values(b).some((v) => v !== undefined), { message: "Give at least one field" })
   .refine(datesInOrder, DATES_IN_ORDER);

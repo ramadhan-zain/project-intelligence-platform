@@ -140,7 +140,7 @@ Requirement → task coverage: [`../fsd/traceability.md`](../fsd/traceability.md
 | [T-125](done/T-125-documentation-sources-screen.md) documentation sources screen | R5 | S | done 2026-12-30 | FR-11.7 |
 | [T-126](done/T-126-report-time-zone-setting.md) report time zone setting | R4 | S | done 2026-12-30 | FR-12.3 |
 | [T-127](done/T-127-task-trackers-screen.md) task trackers screen | R5 | S | done 2026-12-30 | FR-13.1 |
-| [T-129](backlog/T-129-risk-thresholds-setting.md) risk thresholds setting | R4 | S | ready | FR-6.2 |
+| [T-129](done/T-129-risk-thresholds-setting.md) risk thresholds setting | R4 | S | done 2027-01-02 | FR-6.2 |
 | [T-085](done/T-085-traceability-chain-view.md) traceability chain view | R4 | L | done 2026-12-30 | FR-5.10 |
 | [T-088](done/T-088-management-view-risks-allocation.md) management view risks allocation | R4 | L | done 2027-01-01 — D-011 | FR-6.6, FR-6.2 |
 | [T-094](backlog/T-094-cross-project-reporting.md) cross project reporting | R5 | L | ready | FR-12.5, AC-25 |

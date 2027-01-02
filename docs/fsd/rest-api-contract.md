@@ -1,6 +1,6 @@
 # REST API contract
 
-**Version:** 1.35 (2027-01-01) — grows by minor versions as tasks add routes; a breaking change needs a major
+**Version:** 1.36 (2027-01-02) — grows by minor versions as tasks add routes; a breaking change needs a major
 version.
 **Changelog:** 0.1 initial route list from source §10.2 (FR-8.4). 1.0 base conventions frozen: error envelope
 and codes, lists, filters, sort, versioning, auth, typed client (T-012, input: `docs/design/screens.md` §6).
@@ -80,6 +80,8 @@ OQ-098, OQ-191).
 1.35 the management view `GET /api/organizations/:orgId/management` (R-27): projects with health, risk counts, late
 milestones, client approvals, change requests, latest reports; late milestones; open tasks per assignee per project
 (T-088, OQ-190 – OQ-193, D-011).
+1.36 `PATCH /api/projects/:projectId` takes `settings.risk_thresholds` (`blocked_days`, `approval_pending_days`, whole
+days 1–365, `null` returns the default); `ProjectDetail.settings` carries the stored overrides (T-129, OQ-098, OQ-191).
 **Schema source:** route definitions in `packages/contracts/src/api/` (`ROUTES`), each defined once: `apps/api`
 registers and validates it, `apps/api/src/openapi.ts` documents it, the typed client
 (`packages/contracts/src/client.ts`) derives its types from it. Snapshot `apps/api/openapi.json` (OpenAPI 3.1)
@@ -173,7 +175,7 @@ returns the route's response type; any other status throws `ApiClientError { sta
 | POST | `/api/organizations` | create another organization; any signed-in user, who becomes its owner; `slug` optional (derived from the name), a taken one → `409 slug_taken`; audited (OQ-055, OQ-078) | R1 |
 | GET | `/api/organizations/:orgId/management` | management view (T-088, S-14, R-27, FR-6.6): owners and admins see every project, other members the projects they are a member of (OQ-190), archived left out, at most 200 (`truncated`); per project `health` (`on_track` · `at_risk` · `off_track` from the risk flags, OQ-192), `risk_counts` per rule, `thresholds`, `late_milestones`, `client_approvals { pending, oldest_requested_at }`, `change_requests { waiting, decided_recently }` (30 days, OQ-193), `reports { daily, weekly }` (latest daily development summary and weekly project summary), `progress` as the project list; `late_milestones` oldest target first (≤ 50); `allocation` open tasks per assignee per project, no unassigned row (D-011); `health`, `mine=true`, sort `health` (worst first, default), `name`, `target_date`; `today`, `time_zone` of the organization | R4 |
 | GET | `/api/organizations/:orgId/audit-log` | audit log (FR-10.5), newest first: `action` (repeated, from `AUDIT_ACTIONS`), `actor_id`, `project_id`, `target_type`, `target_id`, `from` / `to` (inclusive); entry = action, actor `{ type, id, name }`, project, target, `before` / `after`, `created_at`; owner and admin only, read-only (OQ-079, OQ-080) | R1 |
-| GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074) | R1 |
+| GET/POST/PATCH | `/api/projects`, `/api/projects/:projectId` | projects (R-05, R-06): list (`organization_id`, `q`, `status`, `mine`, sort `last_activity_at`, `name`, `target_date`, `total`) and create (owner, admin) take the organization; read with the caller's `permissions`; change with `If-Match` (owner, admin, manager); audited (OQ-070, OQ-071, OQ-074); `settings.progress_rule` (OQ-108) and `settings.risk_thresholds` (`blocked_days`, `approval_pending_days`: whole days 1–365, `null` for one or all returns the default; read back as the valid stored overrides; T-129, OQ-098, OQ-191) | R1 |
 | GET/POST/PATCH/DELETE | `/api/projects/:projectId/members`, `…/:memberId` | project members (R-07, `q`, `role`): anyone who reads the project lists; owner, admin and manager add, re-role, remove; audited (OQ-072, OQ-073) | R1 |
 | GET/POST | `/api/projects/:projectId/repositories` | repositories (S-07): anyone who reads the project lists, by `external_id`; owner, admin and manager register (`provider`, `external_id` `owner/name`, optional `url`, `default_branch` default `main`); `integration_status`, `last_synced_at` read-only; one repository once per organization (`409 already_registered`); audited (OQ-075–OQ-077) | R1 |
 | PATCH/DELETE | `/api/projects/:projectId/repositories/:repositoryId` | owner, admin and manager change the default branch (`If-Match`, `409 version_conflict` with `current`) or remove the repository: it stops synchronizing (integrations paused, integration tokens revoked) and leaves the list; its synchronized records stay as history; registering it again to the project brings it back; both audited (T-122, OQ-077) | R1 |

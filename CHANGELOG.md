@@ -402,6 +402,11 @@ git tag `vX.Y.Z`. A version bump and its changelog entry land in the same pull r
   risk flags), late milestones, client approvals pending, change requests, latest daily and weekly reports, and open
   tasks per assignee per project. Owners and admins see all projects, other members their own.
   `GET /api/organizations/:orgId/management`, REST contract 1.35 (FR-6.6; D-011, OQ-190 – OQ-193) [T-088].
+- **Risk thresholds in project settings:** project managers set how many days a task may stay blocked and an
+  approval may wait before they count as a delivery risk, each shown with its default (3 and 5 days); the PM overview
+  and the management view judge by the saved values. `PATCH /api/projects/:projectId` takes `settings.risk_thresholds`
+  (whole days 1–365, `null` for the default) with `If-Match`, audited; REST contract 1.36 (FR-6.2; OQ-098, OQ-191)
+  [T-129].
 - **Report time zone:** owners and admins pick the organization's report time zone in general settings;
   `PATCH /api/organizations/:orgId` takes `settings.time_zone` (an IANA name, `null` for UTC) with `If-Match` and
   refuses an unknown name with `400 validation_failed`; REST contract 1.30 (FR-12.3, OQ-180, OQ-183) [T-126].

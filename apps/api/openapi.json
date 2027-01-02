@@ -3144,6 +3144,22 @@
                           },
                           "required": ["rule"],
                           "additionalProperties": false
+                        },
+                        "risk_thresholds": {
+                          "type": "object",
+                          "properties": {
+                            "blocked_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            "approval_pending_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "additionalProperties": false
@@ -3440,6 +3456,22 @@
                           },
                           "required": ["rule"],
                           "additionalProperties": false
+                        },
+                        "risk_thresholds": {
+                          "type": "object",
+                          "properties": {
+                            "blocked_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            "approval_pending_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            }
+                          },
+                          "additionalProperties": false
                         }
                       },
                       "additionalProperties": false
@@ -3637,6 +3669,43 @@
                               }
                             },
                             "required": ["rule"]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "risk_thresholds": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "blocked_days": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 365
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "approval_pending_days": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 365
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "additionalProperties": false
                           },
                           {
                             "type": "null"
@@ -3847,6 +3916,22 @@
                             }
                           },
                           "required": ["rule"],
+                          "additionalProperties": false
+                        },
+                        "risk_thresholds": {
+                          "type": "object",
+                          "properties": {
+                            "blocked_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            },
+                            "approval_pending_days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 365
+                            }
+                          },
                           "additionalProperties": false
                         }
                       },

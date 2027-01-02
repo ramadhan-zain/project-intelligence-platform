@@ -445,6 +445,106 @@ describe("PATCH /api/projects/:projectId", () => {
     expect(outsider.json().issues[0].field).toBe("body.project_manager_id");
   });
 
+  // T-129 (FR-6.2, OQ-098, OQ-191): the project's risk thresholds; the risks route judges by them.
+  it("changes risk thresholds with If-Match, keeps the others, audits, and null returns the defaults", async () => {
+    const { mgr, viewer, closed } = await world();
+    const patch = (body: object, version: number) =>
+      call("PATCH", projectUrl(closed.id), mgr.cookie, body, { "if-match": String(version) });
+
+    const set = await patch(
+      { settings: { risk_thresholds: { blocked_days: 7, approval_pending_days: 10 } } },
+      1,
+    );
+    expect(set.statusCode).toBe(200);
+    expect(set.json()).toMatchObject({
+      version: 2,
+      settings: { risk_thresholds: { blocked_days: 7, approval_pending_days: 10 } },
+    });
+    expect((await auditFor(closed.id)).at(-1)).toMatchObject({
+      action: "project.updated",
+      actor_id: mgr.userId,
+      before: { settings: {} },
+      after: { settings: { risk_thresholds: { blocked_days: 7, approval_pending_days: 10 } } },
+    });
+    const risks = await call("GET", `${projectUrl(closed.id)}/risks`, viewer.cookie);
+    expect(risks.json().thresholds).toEqual({ blocked_days: 7, approval_pending_days: 10 });
+
+    // One threshold back to its default; the other and the progress rule stay.
+    await patch({ settings: { progress_rule: { rule: "priority_weighted" } } }, 2);
+    const one = await patch({ settings: { risk_thresholds: { blocked_days: null } } }, 3);
+    expect(one.json().settings).toEqual({
+      progress_rule: { rule: "priority_weighted" },
+      risk_thresholds: { approval_pending_days: 10 },
+    });
+    expect((await call("GET", `${projectUrl(closed.id)}/risks`, viewer.cookie)).json().thresholds).toEqual({
+      blocked_days: 3,
+      approval_pending_days: 10,
+    });
+
+    // `null` for all: nothing stored, the defaults apply.
+    const all = await patch({ settings: { risk_thresholds: null } }, 4);
+    expect(all.json().settings).toEqual({ progress_rule: { rule: "priority_weighted" } });
+    const [row] = await owner`select settings from projects where id = ${closed.id}`;
+    expect(row?.settings).toEqual({ progress_rule: { rule: "priority_weighted" } });
+    const stale = await patch({ settings: { risk_thresholds: { blocked_days: 4 } } }, 4);
+    expect(stale.statusCode).toBe(409);
+  });
+
+  it("validates risk thresholds: whole days 1–365, known names only, managers only", async () => {
+    const { dev, mgr, closed } = await world();
+    for (const risk_thresholds of [
+      { blocked_days: 0 },
+      { blocked_days: 366 },
+      { approval_pending_days: 2.5 },
+      { approval_pending_days: "5" },
+      { overdue_days: 2 },
+    ]) {
+      const res = await call(
+        "PATCH",
+        projectUrl(closed.id),
+        mgr.cookie,
+        { settings: { risk_thresholds } },
+        { "if-match": "1" },
+      );
+      expect(res.statusCode, JSON.stringify(risk_thresholds)).toBe(400);
+      expect(res.json().issues[0].field).toMatch(/^body\.settings\.risk_thresholds/);
+    }
+    const edges = await call(
+      "PATCH",
+      projectUrl(closed.id),
+      mgr.cookie,
+      { settings: { risk_thresholds: { blocked_days: 1, approval_pending_days: 365 } } },
+      { "if-match": "1" },
+    );
+    expect(edges.statusCode).toBe(200);
+    const refused = await call(
+      "PATCH",
+      projectUrl(closed.id),
+      dev.cookie,
+      { settings: { risk_thresholds: { blocked_days: 9 } } },
+      { "if-match": "2" },
+    );
+    expect(refused.statusCode).toBe(403);
+  });
+
+  it("shows only valid stored thresholds and drops refused ones on the next change", async () => {
+    const { o, closed } = await world();
+    await owner`update projects set settings = ${owner.json({ risk_thresholds: { blocked_days: 0, approval_pending_days: 8, x: 1 } })}
+      where id = ${closed.id}`;
+    const read = await call("GET", projectUrl(closed.id), o.cookie);
+    expect(read.json().settings).toEqual({ risk_thresholds: { approval_pending_days: 8 } });
+    const changed = await call(
+      "PATCH",
+      projectUrl(closed.id),
+      o.cookie,
+      { settings: { risk_thresholds: { blocked_days: 6 } } },
+      { "if-match": "1" },
+    );
+    expect(changed.json().settings).toEqual({
+      risk_thresholds: { blocked_days: 6, approval_pending_days: 8 },
+    });
+  });
+
   it("hides a project from someone who loses read access by a visibility change", async () => {
     const { o, m, open } = await world();
     expect((await call("GET", projectUrl(open.id), m.cookie)).statusCode).toBe(200);

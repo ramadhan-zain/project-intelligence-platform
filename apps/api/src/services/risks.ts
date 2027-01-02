@@ -1,6 +1,11 @@
 // Delivery risks of a project (T-088, FR-6.2, OQ-014, OQ-097, OQ-098, OQ-191): the rows `listRiskInputs` reads,
 // judged by `detectRisks` of @pip/domain on the organization's calendar date, with each flag's item and inputs.
-import type { ProjectRisks, RiskFlag as RiskFlagBody } from "@pip/contracts";
+import type {
+  ProjectRisks,
+  RiskFlag as RiskFlagBody,
+  RiskThresholdsSetting,
+  UpdateProjectBody,
+} from "@pip/contracts";
 import type { RiskApprovalRow, RiskMilestoneRow, RiskTaskRow } from "@pip/db";
 import {
   DEFAULT_RISK_THRESHOLDS,
@@ -47,6 +52,38 @@ export function projectRiskThresholds(settings: Record<string, unknown>): RiskTh
     if (err instanceof RiskConfigError) return { ...DEFAULT_RISK_THRESHOLDS };
     throw err;
   }
+}
+
+/** The valid thresholds a project stores (OQ-191); a refused one is left out, so it reads as its default. */
+export function storedRiskThresholds(settings: Record<string, unknown>): RiskThresholdsSetting {
+  const stored = settings.risk_thresholds;
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+  const kept: RiskThresholdsSetting = {};
+  for (const key of Object.keys(DEFAULT_RISK_THRESHOLDS) as (keyof RiskThresholds)[]) {
+    const value = (stored as Record<string, unknown>)[key];
+    if (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 365)
+      kept[key] = value as number;
+  }
+  return kept;
+}
+
+type RiskThresholdsPatch = NonNullable<NonNullable<UpdateProjectBody["settings"]>["risk_thresholds"]>;
+
+/** `settings` with `patch` applied to its thresholds: `null` returns one, or all, to the default (OQ-191). */
+export function withRiskThresholds(
+  settings: Record<string, unknown>,
+  patch: RiskThresholdsPatch | null,
+): Record<string, unknown> {
+  const { risk_thresholds: _old, ...rest } = settings;
+  const next: RiskThresholdsSetting = patch === null ? {} : storedRiskThresholds(settings);
+  for (const [key, value] of Object.entries(patch ?? {}) as [
+    keyof RiskThresholds,
+    number | null | undefined,
+  ][]) {
+    if (value === null) delete next[key];
+    else if (value !== undefined) next[key] = value;
+  }
+  return Object.keys(next).length > 0 ? { ...rest, risk_thresholds: next } : rest;
 }
 
 export interface RiskRows {

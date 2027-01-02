@@ -40,6 +40,7 @@ import { projectGrants, requireMember, requireProject } from "../membership.js";
 import type { Principal } from "../principal.js";
 import { registerRoute } from "../routes.js";
 import { projectProgress } from "../services/progress.js";
+import { storedRiskThresholds, withRiskThresholds } from "../services/risks.js";
 
 export interface ProjectDeps {
   db: Database;
@@ -87,10 +88,14 @@ function toProjectDetailBody(project: Project, actor: Actor): ProjectDetailBody 
   const grants = projectGrants(actor, project);
   const permissions = PROJECT_PERMISSIONS.filter((a) => can(grants.actor, a, grants.resource));
   const settings = project.settings as ProjectDetailBody["settings"];
+  const thresholds = storedRiskThresholds(project.settings);
   return {
     ...toProjectBody(project),
     permissions,
-    settings: settings.progress_rule ? { progress_rule: settings.progress_rule } : {},
+    settings: {
+      ...(settings.progress_rule ? { progress_rule: settings.progress_rule } : {}),
+      ...(Object.keys(thresholds).length > 0 ? { risk_thresholds: thresholds } : {}),
+    },
   };
 }
 
@@ -198,6 +203,9 @@ export function registerProjectRoutes(app: FastifyInstance, { db }: ProjectDeps)
     if (body.settings?.progress_rule !== undefined) {
       const { progress_rule: _old, ...rest } = current.settings;
       settings = body.settings.progress_rule ? { ...rest, progress_rule: body.settings.progress_rule } : rest;
+    }
+    if (body.settings?.risk_thresholds !== undefined) {
+      settings = withRiskThresholds(settings ?? current.settings, body.settings.risk_thresholds);
     }
     try {
       const project = await withTenant(db, tenant(principal, orgId), (tx) =>

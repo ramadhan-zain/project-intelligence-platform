@@ -258,3 +258,65 @@ test("set, replace and remove Linear and Jira credentials", async ({ page }) => 
   await expect(linear.getByText("Not set")).toBeVisible();
   await expect(jira.getByText("Set", { exact: true })).toBeVisible();
 });
+
+// T-129 (FR-6.2, OQ-098, OQ-191): the project's risk thresholds in project settings, shown with their defaults; the
+// PM overview and the management view judge by the saved values; emptying a field returns it to its default.
+test("change the risk thresholds; the PM overview and management view use them", async ({ page }) => {
+  const id = randomUUID().slice(0, 8);
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Rita Risk");
+  await page.getByLabel("E-mail").fill(`thresholds-${id}@example.test`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByLabel("Organization name").fill(`Thresholds ${id}`);
+  await page.getByRole("button", { name: "Create organization" }).click();
+  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  const session = await (await page.request.get("/api/auth/session")).json();
+  const slug = session.memberships[0].organization.slug as string;
+  const project = await (
+    await page.request.post("/api/projects", {
+      data: { organization_id: session.memberships[0].organization.id, name: `Gauged ${id}` },
+    })
+  ).json();
+  const base = `/${slug}/p/${project.id}`;
+
+  await page.goto(`${base}/settings`);
+  const blocked = page.getByLabel("Blocked for more than (days)");
+  const pending = page.getByLabel("Approval pending for more than (days)");
+  await expect(blocked).toHaveValue("");
+  await expect(blocked).toHaveAttribute("placeholder", "3");
+  await expect(page.getByText("Default 3. Leave empty to use the default.")).toBeVisible();
+  await expect(pending).toHaveValue("");
+  await expect(page.getByText("Default 5. Leave empty to use the default.")).toBeVisible();
+
+  await blocked.fill("7");
+  await pending.fill("10");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.reload();
+  await expect(blocked).toHaveValue("7");
+  await expect(pending).toHaveValue("10");
+
+  await page.goto(`${base}/overview`);
+  const risks = page.getByRole("region", { name: "Delivery risks" });
+  await risks.getByText("How risks are found").click();
+  await expect(risks.getByText(/Thresholds: blocked 7 days, approval pending 10 days/)).toBeVisible();
+
+  await page.goto(`/${slug}/management`);
+  const row = page
+    .getByRole("table", { name: "Projects" })
+    .locator("tbody tr")
+    .filter({ hasText: `Gauged ${id}` });
+  await row.getByRole("button", { name: /On track/ }).click();
+  const panel = page.getByRole("region", { name: `How the health of Gauged ${id} is found` });
+  await expect(panel.getByText(/blocked for more than 7 days/)).toBeVisible();
+  await expect(panel.getByText(/approval pending for more than 10 days/)).toBeVisible();
+
+  // Emptying a field returns that threshold to its default.
+  await page.goto(`${base}/settings`);
+  await blocked.fill("");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto(`${base}/overview`);
+  await risks.getByText("How risks are found").click();
+  await expect(risks.getByText(/Thresholds: blocked 3 days, approval pending 10 days/)).toBeVisible();
+});
